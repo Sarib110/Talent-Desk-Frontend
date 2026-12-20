@@ -1,7 +1,7 @@
 import { advertKeyOf } from './advert-key';
 
 /**
- * Local Hiring's hiring team (backend koc/team.py): admins work on every advert, job and applicant and manage the
+ * Local Hiring's hiring team (backend hr/team.py): admins work on every advert, job and applicant and manage the
  * team; they hold no screener or reviewer role, so the pickers and the Team columns leave them out. Screeners and
  * reviewers see and work on what they are assigned. A role on an advert covers its jobs and their applicants, a role on
  * a job its applicants, and a role on an applicant that applicant alone. The nearest level that names someone wins,
@@ -73,7 +73,7 @@ export interface TeamSeat {
   me: boolean;
 }
 
-type JobLike = { id: string; kocAdvertId?: number | null; source?: string | null; campaignTitle?: string | null };
+type JobLike = { id: string; hrAdvertId?: number | null; source?: string | null; campaignTitle?: string | null };
 
 const VIA_ORDER: Record<TeamScope, number> = { advert: 0, job: 1, applicant: 2 };
 const ROLES: TeamRole[] = ['screener', 'reviewer'];

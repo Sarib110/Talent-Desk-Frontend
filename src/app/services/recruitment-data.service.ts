@@ -94,7 +94,7 @@ export interface RequirementMatchRow {
   label: string;
   labelAr?: string;
   value: string;
-  /** The value in Arabic, for the sentences the KOC sync writes (backend koc/wording.py). */
+  /** The value in Arabic, for the sentences the Oracle sync writes (backend hr/wording.py). */
   valueAr?: string | null;
   passed: boolean;
   severity?: 'ok' | 'warning' | 'critical';
@@ -108,14 +108,14 @@ export interface AttachmentCheckRow {
   subtitleAr?: string;
   docType?: 'civil_id' | 'passport' | 'certificate' | 'transcript' | 'other';
   aiNote: string;
-  /** The note in Arabic, for the sentences the KOC sync writes (backend koc/wording.py). */
+  /** The note in Arabic, for the sentences the Oracle sync writes (backend hr/wording.py). */
   aiNoteAr?: string | null;
   status: 'Intact' | 'Needs review' | 'Missing';
   fileName?: string;
   fileUri?: string;
   /** Set on a further file of a document Oracle keeps more than one of: the id of the row it belongs to. */
   extraFileOf?: string;
-  /** A file received from Oracle (KOC's copy), not uploaded in the app. */
+  /** A file received from Oracle (Oracle's copy), not uploaded in the app. */
   oracleFile?: boolean;
   mimeType?: string;
   hasConflict?: boolean;
@@ -202,13 +202,13 @@ export interface FindingReview {
 }
 
 export interface LocalHiringApplicantRecord {
-  /** A KOC applicant: the specializations the vacancy's description lists, the applicant's major in Oracle and its
+  /** A Oracle applicant: the specializations the vacancy's description lists, the applicant's major in Oracle and its
    *  entry in the list (an index, -1 when it is none of them, null when not compared yet); null when none are listed. */
   specializations?: { items: string[]; major: string | null; match: number | null } | null;
   id: string;
   /** Per finding (the job's requirement id or document id): verified by whom, and the hiring team's comments. */
   findingReviews?: Record<string, FindingReview>;
-  /** 'koc' for an applicant read from KOC (Oracle), 'local' for one added in the agent. */
+  /** 'hr' for an applicant read from Oracle, 'local' for one added in the agent. */
   source?: string;
   name: string;
   civilId: string;
@@ -230,7 +230,7 @@ export interface LocalHiringApplicantRecord {
   missingCount: number;
   aiSummaryKey: string;
   aiSummaryText?: string;
-  /** For a KOC applicant: the Arabic of the sync's own sentences and values (backend mapping.as_read), the day of
+  /** For a Oracle applicant: the Arabic of the sync's own sentences and values (backend mapping.as_read), the day of
    *  the application (YYYY-MM-DD) and Oracle's details the form rows leave out. */
   aiSummaryTextAr?: string | null;
   specializationAr?: string | null;
@@ -247,25 +247,25 @@ export interface LocalHiringApplicantRecord {
   hardcodedChecks?: HardcodedCheckRow[];
   leftFormFields: FormFieldPair[];
   rightFormFields: FormFieldPair[];
-  /** For a KOC applicant: KOC's data as the sync read it (the status in Oracle and its workflow). */
-  kocState?: KocApplicantState;
-  /** For a KOC applicant: the agent's latest request to Oracle, and the screening verdict and review it holds. */
-  kocRequest?: KocRequestState;
+  /** For a Oracle applicant: Oracle's data as the sync read it (the status in Oracle and its workflow). */
+  hrState?: HrApplicantState;
+  /** For a Oracle applicant: the agent's latest request to Oracle, and the screening verdict and review it holds. */
+  hrRequest?: HrRequestState;
   /** Why the Oracle badge is Pending or Failed, and whose sentence it is (the agent's request, or Oracle's own). */
   oracleNote?: string | null;
   oracleNoteFrom?: 'agent' | 'oracle';
   /** Internal (the backend's decision key); the pages read reviewState. */
   oracleDecision?: string | null;
-  /** For a KOC applicant: where screening and review stand, with who did each step (backend mapping.review_state). */
+  /** For a Oracle applicant: where screening and review stand, with who did each step (backend mapping.review_state). */
   reviewState?: ReviewState | null;
-  kocAssignmentId?: number | null;
-  kocVacancyId?: number | null;
-  kocPersonId?: number | null;
+  hrAssignmentId?: number | null;
+  hrVacancyId?: number | null;
+  hrPersonId?: number | null;
 }
 
-export interface KocApplicantState {
+export interface HrApplicantState {
   applicantStatus?: string | null;
-  /** KOC's applicant number and the day of the application, as KOC's data holds them. */
+  /** Oracle's applicant number and the day of the application, as Oracle's data holds them. */
   applicantNumber?: string | number | null;
   applicationDate?: string | null;
   syncedAt?: string | null;
@@ -290,7 +290,7 @@ export interface ReviewStep {
   action?: 'A' | 'SB';
 }
 
-/** Where an applicant from KOC stands: waiting for screening, a verdict waiting for review, sent back to screening,
+/** Where an applicant from Oracle stands: waiting for screening, a verdict waiting for review, sent back to screening,
  *  or done (reviewed, or past screening in Oracle). */
 export interface ReviewState {
   stage: 'screening' | 'review' | 'sentBack' | 'done';
@@ -306,11 +306,11 @@ export interface ReviewState {
   screenedBy?: string | null;
   /** A new screening verdict can be sent. */
   canScreen?: boolean;
-  /** KOC's reason for an Unsuitable status decided in Oracle itself (English, from KOC's list of reasons). */
+  /** Oracle's reason for an Unsuitable status decided in Oracle itself (English, from Oracle's list of reasons). */
   reason?: string | null;
 }
 
-export interface KocRequestState {
+export interface HrRequestState {
   role?: 'screener' | 'reviewer';
   proposedStatus?: string | null;
   reviewerAction?: 'A' | 'SB' | null;
@@ -341,12 +341,12 @@ export interface ApplicantStats {
   failed: number;
   /** The AI match % on average. */
   averageMatch?: number;
-  /** Applicants whose documents KOC sent, and those of them with no document missing. */
+  /** Applicants whose documents Oracle sent, and those of them with no document missing. */
   withDocuments?: number;
   complete?: number;
-  /** When KOC's data was last read for any of them (ISO time). */
+  /** When Oracle's data was last read for any of them (ISO time). */
   lastReadAt: string | null;
-  /** Screening and review (applicants from KOC): waiting for screening, waiting for the viewer's review (verdicts they
+  /** Screening and review (applicants from Oracle): waiting for screening, waiting for the viewer's review (verdicts they
    *  sent left out), waiting for anyone's review, sent back, and reviewed or past screening. */
   toScreen?: number;
   toReview?: number;
@@ -411,27 +411,27 @@ export interface LocalHiringJobRecord {
   requiredDocuments?: JobRequiredDocument[];
   announcementImageUri?: string;
   announcementMimeType?: string;
-  /** A vacancy from KOC without an uploaded advert: the server builds a PDF advert from its details (KOC sends none). */
+  /** A vacancy from Oracle without an uploaded advert: the server builds a PDF advert from its details (Oracle sends none). */
   announcementGenerated?: boolean;
   extractedSummary?: string;
   extractedSummaryAr?: string;
   status: 'Completed' | 'In Progress';
   createdAt: string;
   applicants: LocalHiringApplicantRecord[];
-  /** 'koc' for a vacancy read from KOC, 'local' for a job created in the agent. */
+  /** 'hr' for a vacancy read from Oracle, 'local' for a job created in the agent. */
   source?: string;
-  kocAdvertId?: number | null;
-  kocVacancyId?: number | null;
-  /** When a sync last refreshed the job from KOC (ISO time). */
-  kocSyncedAt?: string | null;
-  /** A KOC vacancy's department and Oracle job title (KOC's JOB_NAME without its codes). */
+  hrAdvertId?: number | null;
+  hrVacancyId?: number | null;
+  /** When a sync last refreshed the job from Oracle (ISO time). */
+  hrSyncedAt?: string | null;
+  /** A Oracle vacancy's department and Oracle job title (Oracle's JOB_NAME without its codes). */
   department?: string | null;
   oracleJobTitle?: string | null;
-  /** A KOC vacancy's application period (YYYY-MM-DD), and whether it is still open (null: not known). */
+  /** A Oracle vacancy's application period (YYYY-MM-DD), and whether it is still open (null: not known). */
   opensOn?: string | null;
   closesOn?: string | null;
   open?: boolean | null;
-  /** A KOC vacancy's details by name (null until a sync since 12 Dec 2026 saves them). */
+  /** A Oracle vacancy's details by name (null until a sync since 12 Dec 2026 saves them). */
   facts?: { grade?: string | null; candidateType?: string | null; candidateTypeAr?: string | null; discipline?: string | null; nationality?: string | null } | null;
   /** Counts over all the job's applicants; `applicants` holds none in the lists and one page on the job's page. */
   applicantStats?: ApplicantStats;
@@ -440,7 +440,7 @@ export interface LocalHiringJobRecord {
   applicantsOffset?: number;
 }
 
-/** A document the candidate's vacancy requires, with the file the applicant sent (from KOC), if it came in. */
+/** A document the candidate's vacancy requires, with the file the applicant sent (from Oracle), if it came in. */
 export interface OnboardingDocumentApiRecord {
   id: string;
   docType?: string;
@@ -460,7 +460,7 @@ export interface OnboardingDocumentApiRecord {
 
 export interface OnboardingCandidateRecord {
   id: string;
-  /** 'koc': the documents come from KOC; 'local': they were uploaded with the application in the agent. */
+  /** 'hr': the documents come from Oracle; 'local': they were uploaded with the application in the agent. */
   source?: string;
   nameEn: string;
   nameAr: string;
@@ -491,7 +491,7 @@ export function docsReceivedOf(c: OnboardingCandidateRecord): number {
 }
 
 /**
- * Candidates with documents first (KOC holds files for few applicants, so those are the ones HR can work on now):
+ * Candidates with documents first (Oracle holds files for few applicants, so those are the ones HR can work on now):
  * the most documents received first, otherwise in the server's order.
  */
 export function withDocumentsFirst(list: OnboardingCandidateRecord[]): OnboardingCandidateRecord[] {
@@ -537,7 +537,7 @@ export class RecruitmentDataService {
 
   /**
    * Keeps the lists live: every 30 seconds while the tab is visible, the server's small mark is read, and the lists
-   * only when it moved (a KOC sync, a request to Oracle, an added job or applicant) or every five minutes; at once
+   * only when it moved (a Oracle sync, a request to Oracle, an added job or applicant) or every five minutes; at once
    * when the tab becomes visible after longer than 30 seconds. Nothing more is read once the login has expired.
    */
   private startPolling() {
@@ -576,7 +576,7 @@ export class RecruitmentDataService {
     await this.readLists(quiet);
   }
 
-  /** Reads every list again now (after a KOC sync, for example); open detail pages read their record again too. */
+  /** Reads every list again now (after a Oracle sync, for example); open detail pages read their record again too. */
   async reloadNow(): Promise<void> {
     await this.readLists(true);
     this.tick.update((n) => n + 1);
@@ -609,7 +609,7 @@ export class RecruitmentDataService {
   }
 
   /**
-   * The lists' jobs come without their applicants (a KOC vacancy can hold thousands): a job whose page was read
+   * The lists' jobs come without their applicants (a Oracle vacancy can hold thousands): a job whose page was read
    * keeps that page, its requirements and documents until its page reads it again.
    */
   private keepLoadedPages(jobs: LocalHiringJobRecord[]): LocalHiringJobRecord[] {
@@ -711,7 +711,7 @@ export class RecruitmentDataService {
 
   /**
    * Reads the job with one page of its applicants (`page` from 1, `size` rows, only those whose AI match is
-   * `match` when given): a vacancy from KOC can hold thousands of applicants.
+   * `match` when given): a vacancy from Oracle can hold thousands of applicants.
    */
   async loadJobDetail(
     jobId: string,

@@ -537,14 +537,14 @@ export class TalentDeskApiService {
     });
   }
 
-  // ── KOC (Oracle): the sync, the screening verdict and its review ─────────
+  // ── Oracle: the sync, the screening verdict and its review ─────────
   // Every call is quiet: the page says what went wrong, in words.
 
-  private kocApplicant(jobId: string, applicantId: string): string {
+  private hrApplicant(jobId: string, applicantId: string): string {
     return `${this.apiRoot}/jobs/${encodeURIComponent(jobId)}/applicants/${encodeURIComponent(applicantId)}`;
   }
 
-  // ── The hiring team (backend koc/team.py) ──
+  // ── The hiring team (backend hr/team.py) ──
 
   getHiringTeam(): Observable<HiringTeam> {
     return this.http.get<HiringTeam>(`${this.apiRoot}/team`, quietly(true));
@@ -572,22 +572,22 @@ export class TalentDeskApiService {
     return this.http.put<HiringTeam>(`${this.apiRoot}/team/scope`, body, quietly(true));
   }
 
-  getKocStatus(): Observable<KocStatus> {
-    return this.http.get<KocStatus>(`${this.apiRoot}/oracle/status`, quietly(true));
+  getHrStatus(): Observable<HrStatus> {
+    return this.http.get<HrStatus>(`${this.apiRoot}/oracle/status`, quietly(true));
   }
 
-  getKocLookups(): Observable<KocLookups> {
-    return this.http.get<KocLookups>(`${this.apiRoot}/oracle/lookups`, quietly(true));
+  getHrLookups(): Observable<HrLookups> {
+    return this.http.get<HrLookups>(`${this.apiRoot}/oracle/lookups`, quietly(true));
   }
 
-  startKocSync(body: { advertId?: number; vacancyId?: number }): Observable<{ sync: KocSyncRun; started: boolean }> {
-    return this.http.post<{ sync: KocSyncRun; started: boolean }>(
+  startHrSync(body: { advertId?: number; vacancyId?: number }): Observable<{ sync: HrSyncRun; started: boolean }> {
+    return this.http.post<{ sync: HrSyncRun; started: boolean }>(
       `${this.apiRoot}/oracle/sync`, { ...body, includeFiles: true, background: true }, quietly(true)
     );
   }
 
-  getLatestKocSync(): Observable<{ sync: KocSyncRun | null }> {
-    return this.http.get<{ sync: KocSyncRun | null }>(`${this.apiRoot}/oracle/sync/latest`, quietly(true));
+  getLatestHrSync(): Observable<{ sync: HrSyncRun | null }> {
+    return this.http.get<{ sync: HrSyncRun | null }>(`${this.apiRoot}/oracle/sync/latest`, quietly(true));
   }
 
   /** The AI checks each file received from Oracle that it has not checked yet; returns the applicant after. */
@@ -626,7 +626,7 @@ export class TalentDeskApiService {
     if (unsuitableReason) params['unsuitableReason'] = unsuitableReason;
     if (comment) params['comment'] = comment;
     if (reviewerAction) params['reviewerAction'] = reviewerAction;
-    return this.http.get<OraclePreview>(`${this.kocApplicant(jobId, applicantId)}/oracle-preview`, {
+    return this.http.get<OraclePreview>(`${this.hrApplicant(jobId, applicantId)}/oracle-preview`, {
       params, ...quietly(true),
     });
   }
@@ -635,7 +635,7 @@ export class TalentDeskApiService {
   sendScreenerDecision(
     jobId: string, applicantId: string, body: { proposedStatus: string; unsuitableReason?: string; comment: string }
   ): Observable<OracleSendResult> {
-    return this.http.post<OracleSendResult>(`${this.kocApplicant(jobId, applicantId)}/decision`, body, quietly(true));
+    return this.http.post<OracleSendResult>(`${this.hrApplicant(jobId, applicantId)}/decision`, body, quietly(true));
   }
 
   /** The review of the screening verdict that waits (flag R): A approves it, SB sends it back to screening. The
@@ -643,18 +643,18 @@ export class TalentDeskApiService {
   sendReview(
     jobId: string, applicantId: string, body: { action: 'A' | 'SB'; comment: string }
   ): Observable<OracleSendResult> {
-    return this.http.post<OracleSendResult>(`${this.kocApplicant(jobId, applicantId)}/review`, body, quietly(true));
+    return this.http.post<OracleSendResult>(`${this.hrApplicant(jobId, applicantId)}/review`, body, quietly(true));
   }
 
   getOracleRequests(jobId: string, applicantId: string): Observable<{ requests: OracleRequestRow[] }> {
     return this.http.get<{ requests: OracleRequestRow[] }>(
-      `${this.kocApplicant(jobId, applicantId)}/oracle-requests`, quietly(true)
+      `${this.hrApplicant(jobId, applicantId)}/oracle-requests`, quietly(true)
     );
   }
 }
 
 /** A sync started from the pages (GET /oracle/sync/latest). */
-export interface KocSyncRun {
+export interface HrSyncRun {
   id: string;
   state: 'running' | 'done' | 'failed';
   startedAt: string | null;
@@ -666,20 +666,20 @@ export interface KocSyncRun {
     applicantsUpdated: number;
     applicantsKeptChecks: number;
     applicantsUnchanged?: number;
-    /** No new data from KOC; written again once because the agent's mapping changed. */
+    /** No new data from Oracle; written again once because the agent's mapping changed. */
     applicantsRemapped?: number;
     filesReceived: number;
     advertsTotal?: number;
     advertsDone?: number;
     jobsSynced?: number;
-    /** The day of KOC's copy the sync read (KOC's CURR_SYS_DATE, YYYY-MM-DD): KOC's data is as of that day. */
-    kocDataAsOf?: string | null;
+    /** The day of Oracle's copy the sync read (Oracle's CURR_SYS_DATE, YYYY-MM-DD): Oracle's data is as of that day. */
+    hrDataAsOf?: string | null;
     warnings: string[];
   } | null;
 }
 
-/** What is switched on for KOC, and what the user may do (GET /oracle/status). */
-export interface KocStatus {
+/** What is switched on for Oracle, and what the user may do (GET /oracle/status). */
+export interface HrStatus {
   sourceEnabled: boolean;
   sourceReady: boolean;
   writebackEnabled: boolean;
@@ -689,11 +689,11 @@ export interface KocStatus {
   /** The email the person logged in sends verdicts and reviews under (Oracle's screenerId). */
   oracleUser?: string | null;
   problems: string[];
-  lastSync: KocSyncRun | null;
+  lastSync: HrSyncRun | null;
 }
 
-/** KOC's lists a decision uses (GET /oracle/lookups). */
-export interface KocLookups {
+/** Oracle's lists a decision uses (GET /oracle/lookups). */
+export interface HrLookups {
   statuses: string[];
   unsuitable_reasons: Array<{ english: string; arabic?: string | null; recruitment_type?: string | null }>;
 }

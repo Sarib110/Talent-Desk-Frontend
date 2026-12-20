@@ -104,16 +104,16 @@ export interface ApplicantProfile {
   intactCount: number;
   reviewCount: number;
   missingCount: number;
-  /** The applicant came from KOC (Oracle): its files come from there. */
-  fromKoc: boolean;
+  /** The applicant came from Oracle: its files come from there. */
+  fromHr: boolean;
   aiSummaryKey: string;
   aiSummaryText?: string;
-  /** The Arabic of the KOC sync's own sentences and values (backend mapping.as_read). */
+  /** The Arabic of the Oracle sync's own sentences and values (backend mapping.as_read). */
   aiSummaryTextAr?: string | null;
   specializationAr?: string | null;
   institutionAr?: string | null;
   gpaAr?: string | null;
-  /** The day of the application (YYYY-MM-DD) and KOC's applicant number, for an applicant from KOC. */
+  /** The day of the application (YYYY-MM-DD) and Oracle's applicant number, for an applicant from Oracle. */
   appliedOn?: string | null;
   applicantNumber?: string;
   /** Oracle's details the form rows leave out (applicant number, qualification, where they studied, a GPA change). */
@@ -135,7 +135,7 @@ interface JobHeader {
   subtitle?: string;
   titleAr?: string;
   source?: string | null;
-  kocAdvertId?: number | null;
+  hrAdvertId?: number | null;
   department?: string | null;
   /** Undefined until the job's own read came in (the lists hold jobs without them). */
   requirements?: JobRequirementRule[];
@@ -226,7 +226,7 @@ export class LocalHiringApplicantPage {
   /** False when the applicant could not be loaded (deleted, or not this user's). */
   found = signal(true);
   isApproved = signal(false);
-  /** The applicant as the server sent them (the Oracle panel reads KOC's state and the decisions from it). */
+  /** The applicant as the server sent them (the Oracle panel reads Oracle's state and the decisions from it). */
   readonly record = signal<LocalHiringApplicantRecord | null>(null);
   /** The job: the breadcrumb and the advert's sections. */
   readonly job = signal<JobHeader | null>(null);
@@ -236,7 +236,7 @@ export class LocalHiringApplicantPage {
   /** Files received from Oracle that the AI has not checked yet: a checked file has its reading in extractedDocsData. */
   readonly uncheckedOracleFiles = computed(() => {
     const record = this.record();
-    if (!record || record.source !== 'koc') return 0;
+    if (!record || record.source !== 'hr') return 0;
     const checked = new Set(Object.keys(record.extractedDocsData || {}));
     return [...(record.attachments || []), ...(record.extraAttachments || [])].filter(
       (a) => a.oracleFile && a.fileUri && a.id && !checked.has(a.id),
@@ -420,7 +420,7 @@ export class LocalHiringApplicantPage {
   readonly advertExpanded = signal(false);
   readonly advertUrl = computed(() => (this.routeIds().jobId ? `${this.api.getJobAnnouncementImageUrl(this.routeIds().jobId)}?as_pdf=true` : ''));
 
-  // ── Screening and review (applicants from KOC): the header's action opens the panel in a drawer ──
+  // ── Screening and review (applicants from Oracle): the header's action opens the panel in a drawer ──
 
   readonly decisionOpen = signal(false);
   /** The panel, to read where the applicant stands and who is logged in. */
@@ -443,7 +443,7 @@ export class LocalHiringApplicantPage {
   /** The panel, made anew for each applicant (a verdict half written never carries over to the next one). */
   readonly decisionRecords = computed(() => {
     const record = this.record();
-    return record && record.source === 'koc' ? [record] : [];
+    return record && record.source === 'hr' ? [record] : [];
   });
 
   /** Where screening and review stand, with the logged-in user's own verdicts named. */
@@ -457,7 +457,7 @@ export class LocalHiringApplicantPage {
   readonly primary = computed(() => {
     const record = this.record();
     if (!record) return null;
-    if (record.source !== 'koc') {
+    if (record.source !== 'hr') {
       return { key: this.isApproved() ? 'applicantDetail.approvedBtn' : 'applicantDetail.approveBtn', strong: !this.isApproved(), approve: true };
     }
     const card = this.decision()?.shownCard() ?? 'loading';
@@ -613,10 +613,10 @@ export class LocalHiringApplicantPage {
     }
   }
 
-  /** Whether the job has an advert to show: the server says so, else the stored announcement or a KOC vacancy. */
+  /** Whether the job has an advert to show: the server says so, else the stored announcement or a Oracle vacancy. */
   private announcementOf(job: Partial<JobHeader>): Partial<JobHeader> {
     if (job.hasAnnouncement !== undefined) return {};
-    return { hasAnnouncement: !!job.announcementImageUri || !!job.announcementGenerated || job.source === 'koc' };
+    return { hasAnnouncement: !!job.announcementImageUri || !!job.announcementGenerated || job.source === 'hr' };
   }
 
   /** What belonged to the applicant shown before goes: their documents, the drawer, the panel's tab. */
@@ -652,7 +652,7 @@ export class LocalHiringApplicantPage {
     return (this.translationService.language() === 'ar' && valueAr ? valueAr : value) || '';
   }
 
-  /** The line under the name: specialization, institution and GPA, each empty when KOC's data does not hold it. */
+  /** The line under the name: specialization, institution and GPA, each empty when Oracle's data does not hold it. */
   facts(): { spec: string; inst: string; gpa: string } {
     const a = this.applicant;
     if (!a) return { spec: '', inst: '', gpa: '' };
@@ -671,16 +671,16 @@ export class LocalHiringApplicantPage {
     return /^\d{4}-\d{2}-\d{2}$/.test(value) ? dayLabel(value, this.translationService.language()) : value;
   }
 
-  /** The day of the application as the page's language writes it (KOC's date; the stored text otherwise). */
+  /** The day of the application as the page's language writes it (Oracle's date; the stored text otherwise). */
   appliedLabel(): string {
     const a = this.applicant;
     if (!a) return '';
     return dayLabel(a.appliedOn, this.translationService.language()) || a.appliedAt || '';
   }
 
-  /** When the sync last read the applicant from KOC, in the page's language. */
-  kocReadAt(): string {
-    const at = this.record()?.kocState?.syncedAt;
+  /** When the sync last read the applicant from Oracle, in the page's language. */
+  hrReadAt(): string {
+    const at = this.record()?.hrState?.syncedAt;
     if (!at) return '';
     const when = new Date(at);
     if (Number.isNaN(when.getTime())) return '';
@@ -724,7 +724,7 @@ export class LocalHiringApplicantPage {
       intactCount: r.intactCount,
       reviewCount: r.reviewCount,
       missingCount: r.missingCount,
-      fromKoc: r.source === 'koc',
+      fromHr: r.source === 'hr',
       aiSummaryKey: r.aiSummaryKey,
       aiSummaryText: r.aiSummaryText,
       aiSummaryTextAr: r.aiSummaryTextAr,
@@ -732,7 +732,7 @@ export class LocalHiringApplicantPage {
       institutionAr: r.institutionAr,
       gpaAr: r.gpaAr,
       appliedOn: r.appliedOn,
-      applicantNumber: r.kocState?.applicantNumber ? String(r.kocState.applicantNumber) : '',
+      applicantNumber: r.hrState?.applicantNumber ? String(r.hrState.applicantNumber) : '',
       oracleFormFields: r.oracleFormFields || [],
       requirements: r.requirements,
       attachments: r.attachments,
@@ -765,9 +765,9 @@ export class LocalHiringApplicantPage {
     this.lastShown = JSON.stringify(record);
     this.applicant = this.toProfile(record);
     this.record.set(record);
-    // Only an applicant added in the app is approved here (Synced once approved); a KOC applicant is screened and
+    // Only an applicant added in the app is approved here (Synced once approved); a Oracle applicant is screened and
     // reviewed from the panel, and its status says where it stands.
-    this.isApproved.set(record.source !== 'koc' && record.oracleSyncStatus === 'Synced');
+    this.isApproved.set(record.source !== 'hr' && record.oracleSyncStatus === 'Synced');
     this.talk.ready.set(true);
     this.view.update((n) => n + 1);
     this.cdr.markForCheck();
@@ -834,7 +834,7 @@ export class LocalHiringApplicantPage {
     this.step(forward ? 1 : -1);
   }
 
-  /** The AI's verdict, what the applicant is (from KOC or added in the app) and where screening and review stand,
+  /** The AI's verdict, what the applicant is (from Oracle or added in the app) and where screening and review stand,
    *  each with the sentence its hover shows (utils/status-info.ts). */
   verdictOf(): StatusInfo {
     return aiVerdictInfo(this.record()?.aiMatchStatus, this.translationService.language());
@@ -854,7 +854,7 @@ export class LocalHiringApplicantPage {
     return [this.oracleStatusShown().hint, oracleApplicationStatusHint(lang)].filter(Boolean).join('\n\n');
   }
 
-  /** The Oracle status in the page's words (utils/status-info.ts names all 23 of KOC's). */
+  /** The Oracle status in the page's words (utils/status-info.ts names all 23 of Oracle's). */
   oracleStatusShown() {
     return oracleStatusInfo(this.oracleStatus(), this.translationService.language());
   }
@@ -866,7 +866,7 @@ export class LocalHiringApplicantPage {
 
   readonly toneBadgeClass = toneBadgeClass;
 
-  /** The header's action: the drawer for an applicant from KOC, approve for one added in the app. */
+  /** The header's action: the drawer for an applicant from Oracle, approve for one added in the app. */
   onPrimary() {
     const primary = this.primary();
     if (!primary) return;
@@ -876,7 +876,7 @@ export class LocalHiringApplicantPage {
 
   /** Approves an applicant added in the app (not in Oracle): nothing is sent to Oracle. */
   async approveAndSend() {
-    if (!this.applicant || this.applicant.fromKoc || this.isApproved()) return;
+    if (!this.applicant || this.applicant.fromHr || this.isApproved()) return;
     this.isApproved.set(true);
     try {
       await this.dataService.approveApplicant(this.jobId, this.applicantId);
@@ -1190,8 +1190,8 @@ export class LocalHiringApplicantPage {
     if (!record) return null;
     const status = record.oracleSyncStatus || '';
     // An applicant added in the app is in no Oracle: the chip only says when it was approved here.
-    if (record.source !== 'koc' && status !== 'Synced') return null;
-    const time = this.kocReadAt() || (record.oracleSyncTime || '').trim();
+    if (record.source !== 'hr' && status !== 'Synced') return null;
+    const time = this.hrReadAt() || (record.oracleSyncTime || '').trim();
     const tone: Tone = status === 'Synced' ? 'good' : status === 'Failed' ? 'bad' : status === 'Pending' ? 'check' : 'neutral';
     const label = status ? this.translate(`applicantPage.sync.${status}`) : '';
     return time || label ? { time, label, tone } : null;

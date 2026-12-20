@@ -328,7 +328,7 @@ export class HomePage {
     const batchesCompleted = batches.filter((b) => b.status === 'Completed').length;
     const batchesProcessing = batches.filter((b) => b.status === 'Processing').length;
 
-    // The jobs come with their applicant counts, not their applicants (a KOC vacancy can hold thousands).
+    // The jobs come with their applicant counts, not their applicants (a Oracle vacancy can hold thousands).
     const jobs = this.dataService.localHiringJobs();
     const sum = (key: 'total' | 'matching' | 'review' | 'notMatching') =>
       jobs.reduce((acc, j) => acc + (j.applicantStats?.[key] ?? 0), 0);

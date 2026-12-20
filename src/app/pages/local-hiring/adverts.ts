@@ -4,8 +4,8 @@ import { dayLabel } from '../../utils/day';
 
 /**
  * Local Hiring's adverts, grouped on the client from the jobs list (the dashboard's jobs, each with its applicant
- * counts): adverts, then their jobs, then the jobs' applicants. A KOC vacancy goes under its advert (kocAdvertId); the
- * KOC vacancies whose applications name no advert form one group ("No advert in KOC"); a job made in the app goes
+ * counts): adverts, then their jobs, then the jobs' applicants. A Oracle vacancy goes under its advert (hrAdvertId); the
+ * Oracle vacancies whose applications name no advert form one group ("No advert in Oracle"); a job made in the app goes
  * under its campaign title. The keys are advertKeyOf's (utils/advert-key.ts), as the routes and the backend's advert
  * chat (page_talk.advert_key) name them.
  */
@@ -16,13 +16,13 @@ export interface MatchingJobItem {
   titleAr: string;
   subtitle: string;
   referenceCode: string;
-  /** A KOC vacancy's department (KOC's JOB_NAME). */
+  /** A Oracle vacancy's department (Oracle's JOB_NAME). */
   department: string;
   candidates: number;
   status: 'Completed' | 'In Progress';
   createdAt: string;
   source: string;
-  /** A KOC vacancy: open or closed for applications (null: not known); a job made in the app has its own status. */
+  /** A Oracle vacancy: open or closed for applications (null: not known); a job made in the app has its own status. */
   open: boolean | null;
   period: string;
   /** Applicants waiting for screening, verdicts waiting for the viewer's review, and verdicts sent back. */
@@ -56,9 +56,9 @@ export function workOf(item: { toScreen: number; toReview: number; sentBack: num
   return item.toScreen + item.toReview + item.sentBack;
 }
 
-/** A job's status: Open or Closed for a KOC vacancy (from its application period), else the app's own status. */
+/** A job's status: Open or Closed for a Oracle vacancy (from its application period), else the app's own status. */
 export function jobStatusKey(job: MatchingJobItem): string {
-  if (job.source === 'koc' && job.open !== null) return job.open ? 'localHiring.status.open' : 'localHiring.status.closed';
+  if (job.source === 'hr' && job.open !== null) return job.open ? 'localHiring.status.open' : 'localHiring.status.closed';
   return job.status === 'Completed' ? 'localHiring.status.completed' : 'localHiring.status.inProgress';
 }
 
@@ -67,15 +67,15 @@ const CLOSED_CLASS = 'bg-slate-500/15 border-slate-500/25 text-[var(--text-secon
 const IN_PROGRESS_CLASS = 'bg-amber-500/15 border-amber-500/25 text-amber-400';
 
 export function jobStatusClass(job: MatchingJobItem): string {
-  if (job.source === 'koc' && job.open !== null) return job.open ? OPEN_CLASS : CLOSED_CLASS;
+  if (job.source === 'hr' && job.open !== null) return job.open ? OPEN_CLASS : CLOSED_CLASS;
   return job.status === 'Completed' ? OPEN_CLASS : IN_PROGRESS_CLASS;
 }
 
 /** One advert: its jobs and their counts summed. */
 export interface AdvertGroup {
   key: string;
-  /** A KOC advert, the KOC vacancies with no advert, or jobs made in the app. */
-  kind: 'koc' | 'none' | 'local';
+  /** A Oracle advert, the Oracle vacancies with no advert, or jobs made in the app. */
+  kind: 'hr' | 'none' | 'local';
   advertId: number | null;
   name: string;
   nameAr: string;
@@ -84,15 +84,15 @@ export interface AdvertGroup {
   toScreen: number;
   toReview: number;
   sentBack: number;
-  /** KOC vacancies whose application period is known: how many of them are open. */
+  /** Oracle vacancies whose application period is known: how many of them are open. */
   jobsKnown: number;
   jobsOpen: number;
   /** Jobs made in the app that are still in progress. */
   jobsInProgress: number;
-  /** The first day its jobs open and the last day they close (YYYY-MM-DD), when KOC gives them. */
+  /** The first day its jobs open and the last day they close (YYYY-MM-DD), when Oracle gives them. */
   opensOn: string | null;
   closesOn: string | null;
-  /** Applicants with documents from KOC, and those of them with none missing (complete data). */
+  /** Applicants with documents from Oracle, and those of them with none missing (complete data). */
   withDocuments: number;
   complete: number;
   /** Where the advert first comes in the jobs list (the jobs with complete data first). */
@@ -106,11 +106,11 @@ export function groupAdverts(jobs: readonly LocalHiringJobRecord[]): AdvertGroup
     const key = advertKeyOf(job);
     let group = groups.get(key);
     if (!group) {
-      const kind: AdvertGroup['kind'] = job.kocAdvertId != null ? 'koc' : key === 'koc-none' ? 'none' : 'local';
+      const kind: AdvertGroup['kind'] = job.hrAdvertId != null ? 'hr' : key === 'hr-none' ? 'none' : 'local';
       group = {
         key,
         kind,
-        advertId: job.kocAdvertId ?? null,
+        advertId: job.hrAdvertId ?? null,
         name: (job.campaignTitle || '').trim(),
         nameAr: (job.campaignTitleAr || '').trim(),
         jobs: [],
@@ -136,7 +136,7 @@ export function groupAdverts(jobs: readonly LocalHiringJobRecord[]): AdvertGroup
     group.sentBack += job.applicantStats?.sentBack ?? 0;
     group.withDocuments += job.applicantStats?.withDocuments ?? 0;
     group.complete += job.applicantStats?.complete ?? 0;
-    if ((job.source || 'local') === 'koc') {
+    if ((job.source || 'local') === 'hr') {
       if (job.open != null) {
         group.jobsKnown += 1;
         if (job.open) group.jobsOpen += 1;
@@ -150,12 +150,12 @@ export function groupAdverts(jobs: readonly LocalHiringJobRecord[]): AdvertGroup
   return [...groups.values()];
 }
 
-/** Still taking work: a KOC advert with an open vacancy, or jobs made in the app still in progress. */
+/** Still taking work: a Oracle advert with an open vacancy, or jobs made in the app still in progress. */
 export function advertActive(advert: AdvertGroup): boolean {
   return advert.kind === 'local' ? advert.jobsInProgress > 0 : advert.jobsOpen > 0;
 }
 
-/** How much real data from KOC an advert holds: 3 applicants with every document, 2 with some, 1 any, 0 none. */
+/** How much real data from Oracle an advert holds: 3 applicants with every document, 2 with some, 1 any, 0 none. */
 export function dataLevel(advert: AdvertGroup): number {
   return advert.complete ? 3 : advert.withDocuments ? 2 : advert.applicants ? 1 : 0;
 }
@@ -166,7 +166,7 @@ function byData(a: AdvertGroup, b: AdvertGroup): number {
 }
 
 /**
- * The list's order: the adverts with complete data from KOC first (byData), then the ones still open, then the jobs
+ * The list's order: the adverts with complete data from Oracle first (byData), then the ones still open, then the jobs
  * list's order; with `onlyWork`, only the adverts with work waiting, most first.
  */
 export function sortAdverts(adverts: readonly AdvertGroup[], onlyWork: boolean): AdvertGroup[] {
@@ -185,7 +185,7 @@ export function advertName(advert: AdvertGroup, lang: string): string {
 
 /**
  * The period its jobs span ("4 Nov 2026 – 25 Dec 2026"). Jobs made in the app have only their own text: the one they
- * all share, if they do. KOC vacancies without dates have none (their own text says "Open").
+ * all share, if they do. Oracle vacancies without dates have none (their own text says "Open").
  */
 export function advertPeriod(advert: AdvertGroup, lang: string): string {
   const from = dayLabel(advert.opensOn, lang);
@@ -202,7 +202,7 @@ export function advertPeriod(advert: AdvertGroup, lang: string): string {
   return periods.size === 1 ? [...periods][0] : '';
 }
 
-/** Open or Closed for a KOC advert (by its vacancies), In progress or Completed for jobs made in the app. */
+/** Open or Closed for a Oracle advert (by its vacancies), In progress or Completed for jobs made in the app. */
 export function advertStatusKey(advert: AdvertGroup): string | null {
   if (advert.kind === 'local') return advert.jobsInProgress ? 'localHiring.status.inProgress' : 'localHiring.status.completed';
   if (!advert.jobsKnown) return null;
@@ -227,7 +227,7 @@ function jobText(job: LocalHiringJobRecord): string {
   return [job.subtitle, job.titleAr, job.department, job.referenceCode, job.id].join(' ').toLowerCase();
 }
 
-/** A job the search finds: by English or Arabic title, department, reference (KOC advert/vacancy) or ID. */
+/** A job the search finds: by English or Arabic title, department, reference (Oracle advert/vacancy) or ID. */
 export function jobMatches(job: LocalHiringJobRecord, words: readonly string[]): boolean {
   const text = jobText(job);
   return words.every((w) => text.includes(w));

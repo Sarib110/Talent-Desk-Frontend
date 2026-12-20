@@ -91,7 +91,7 @@ export function pageWords(page: TalkPage): TalkWords {
  * The texts the chat can change, as the backend names them: the AI summary; a requirement's
  * result and status, by the requirement's id; a document's status and note, by the attachment's
  * id (seeded rows go by place, "doc-2", as the page names them); and a form value, by its label
- * key, for an applicant uploaded in this workspace (an applicant from KOC keeps Oracle's).
+ * key, for an applicant uploaded in this workspace (an applicant from Oracle keeps Oracle's).
  */
 export type TalkTargetKey =
   | 'ai_summary'

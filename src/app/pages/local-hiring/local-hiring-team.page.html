@@ -334,7 +334,7 @@
         <label class="block">
           <span class="md-label">{{ 'team.drawer.email' | translate }}</span>
           <input class="md-input" type="email" [disabled]="d.mode === 'edit'" [ngModel]="d.email" (ngModelChange)="patchDraft({ email: $event })"
-            placeholder="name@kockw.com" data-member-email />
+            placeholder="name@example.com" data-member-email />
           @if (d.mode === 'add') {
             <span class="block mt-1 text-[11px] text-[var(--text-muted)]">{{ 'team.drawer.emailHint' | translate }}</span>
           }

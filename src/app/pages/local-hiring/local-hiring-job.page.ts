@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { dayLabel } from '../../utils/day';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { PagerComponent } from '../../components/pager/pager.component';
-import { KocSyncComponent } from '../../components/koc-sync/koc-sync.component';
+import { HrSyncComponent } from '../../components/hr-sync/hr-sync.component';
 import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
@@ -56,7 +56,7 @@ export type JobApplicantItem = LocalHiringApplicantRecord;
   selector: 'app-local-hiring-job-page',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, TranslatePipe, PagerComponent, KocSyncComponent, FileViewerComponent, PageCrumbsComponent,
+    CommonModule, FormsModule, TranslatePipe, PagerComponent, HrSyncComponent, FileViewerComponent, PageCrumbsComponent,
     TeamCellComponent, TeamEditorComponent, ...PAGE_TALK_IMPORTS,
   ],
   providers: [TalkState],
@@ -78,7 +78,7 @@ export type JobApplicantItem = LocalHiringApplicantRecord;
       border: 1px solid var(--border-card);
     }
 
-    /* A status badge's card: the Sync from KOC preview's frame (koc-sync.component.ts), narrower, scrolling inside
+    /* A status badge's card: the Sync from Oracle preview's frame (hr-sync.component.ts), narrower, scrolling inside
        with the scroll bar hidden. */
     .row-card {
       position: fixed;
@@ -442,7 +442,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   /** False when the job could not be loaded (deleted, or not this user's). */
   found = signal(true);
   hasUploadedAnnouncement = signal(false);
-  /** The advert is the one the server builds from KOC's vacancy details, not a file someone uploaded. */
+  /** The advert is the one the server builds from Oracle's vacancy details, not a file someone uploaded. */
   announcementGenerated = signal(false);
   /** The announcement in the file viewer: as uploaded, as the server's PDF, and (Word) as HTML. */
   announcementFileName = '';
@@ -450,7 +450,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   announcementFileUrl = '';
   announcementPdfUrl = '';
   announcementHtmlUrl = '';
-  /** "There is no job details document", for a job without one (KOC sends none for its vacancies). */
+  /** "There is no job details document", for a job without one (Oracle sends none for its vacancies). */
   isNoAnnouncementOpen = signal(false);
   readonly job = computed(() => this.dataService.getJobById(this.jobId));
 
@@ -482,7 +482,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
       toggleTarget(t, { scope: 'applicant', scopeId: app.id, title: app.name, subtitle: this.jobTitle(), inherited: this.jobTeamSeats(), anchor }),
     );
   }
-  readonly jobFromKoc = computed(() => this.job()?.source === 'koc');
+  readonly jobFromHr = computed(() => this.job()?.source === 'hr');
   openMenuApplicantId = signal<string | null>(null);
 
   isAddApplicantModalOpen = signal(false);
@@ -495,9 +495,9 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     return this.job()?.applicants ?? [];
   });
 
-  /** The line under "Applicants": how many, and for a KOC vacancy when it was last synced and the day of KOC's copy
-   *  (KOC refreshes it on its own schedule). */
-  /** The applicants header's menu (a KOC vacancy's "Add an applicant by hand"). */
+  /** The line under "Applicants": how many, and for a Oracle vacancy when it was last synced and the day of Oracle's copy
+   *  (Oracle refreshes it on its own schedule). */
+  /** The applicants header's menu (a Oracle vacancy's "Add an applicant by hand"). */
   readonly moreOpen = signal(false);
 
   /** Live: on each background reload the shown page of this job is read again. */
@@ -517,7 +517,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   readonly notEvaluatedCount = computed(() => this.stats()?.notEvaluated ?? 0);
   readonly toScreenCount = computed(() => this.stats()?.toScreen ?? 0);
   readonly toReviewCount = computed(() => this.stats()?.toReview ?? 0);
-  /** Screening and review (applicants from KOC): waiting for a verdict, and verdicts waiting for the viewer's review
+  /** Screening and review (applicants from Oracle): waiting for a verdict, and verdicts waiting for the viewer's review
    *  (their own verdicts left out by the server). */
 
   /** The email the person logged in sends under: their own verdicts wait for another person's review. */
@@ -605,7 +605,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     this.jobId = this.route.snapshot.paramMap.get('id') || '';
     // Ask Gemini about this job post: the backend reads it and its applicants itself (page_talk.py).
     this.talk.openPage(jobScope(this.jobId), 'job', pageWords('job'));
-    void firstValueFrom(this.api.getKocStatus())
+    void firstValueFrom(this.api.getHrStatus())
       .then((status) => {
         this.me.set((status.oracleUser || '').trim() || null);
       })
@@ -627,7 +627,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
       this.applicationPeriod = isAr ? (job.applicationPeriodAr || job.applicationPeriod) : job.applicationPeriod;
       this.referenceCode = job.referenceCode;
       this.requirementTags = isAr ? (job.requirementTagsAr || job.requirementTags) : job.requirementTags;
-      // A KOC vacancy has no advert file of its own: the server builds one (a PDF) from the vacancy's details.
+      // A Oracle vacancy has no advert file of its own: the server builds one (a PDF) from the vacancy's details.
       const generated = !job.announcementImageUri && Boolean(job.announcementGenerated);
       this.hasUploadedAnnouncement.set(Boolean(job.announcementImageUri) || generated);
       this.announcementGenerated.set(generated);
@@ -730,7 +730,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     return (this.translationService.language() === 'ar' && valueAr ? valueAr : value) || '';
   }
 
-  /** The day of the application as the page's language writes it (KOC's date; the stored text otherwise). */
+  /** The day of the application as the page's language writes it (Oracle's date; the stored text otherwise). */
   appliedLabel(app: JobApplicantItem): string {
     return dayLabel(app.appliedOn, this.translationService.language()) || app.appliedAt || '';
   }
@@ -795,7 +795,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
       const by = who(s.screening?.by || s.screenedBy);
       return by ? { text: ar ? `أرسله ${by}` : `Sent by ${by}`, bad: false } : null;
     }
-    // KOC's reason for an Unsuitable decided in Oracle itself, as KOC's list writes it.
+    // Oracle's reason for an Unsuitable decided in Oracle itself, as Oracle's list writes it.
     const reason = (s.reason || '').trim() ? ` · ${(s.reason || '').trim()}` : '';
     if (s.stage === 'sentBack' || (s.stage === 'done' && s.review)) {
       const by = who(s.review?.by);
@@ -816,7 +816,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   }
 
   // ── A row's card on hover, for the status badge and the AI match: what it is, the step's details (who did it,
-  //    KOC's reason, Oracle's refusal), then what it means ──
+  //    Oracle's reason, Oracle's refusal), then what it means ──
 
   readonly rowCard = signal<{
     label: string; tone: StatusTone; lines: string[]; bad: boolean; hint: string; top: number; left: number; above: boolean;
@@ -827,7 +827,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   showStatusCard(event: Event, app: JobApplicantItem) {
     const info: ScreeningStatus = this.status(app);
     const line = this.statusLine(app);
-    // Each part once: a part the status's own sentence already says (KOC's reason, "Approved in Oracle") is left out.
+    // Each part once: a part the status's own sentence already says (Oracle's reason, "Approved in Oracle") is left out.
     const said = info.hint.toLowerCase();
     const lines = line ? line.text.split(' · ').map((part) => part.trim()).filter((part) => part && !said.includes(part.toLowerCase())) : [];
     if (line?.bad && info.problem?.hint && !lines.includes(info.problem.hint)) lines.push(info.problem.hint);

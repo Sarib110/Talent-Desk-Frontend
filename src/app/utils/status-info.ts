@@ -2,7 +2,7 @@ import type { ReviewState } from '../services/recruitment-data.service';
 
 /**
  * Every status the pages show, in one place: its label, the one sentence the hover shows (what it means exactly) and
- * its tone. "Sync" means only copying data from KOC. A screener sends a screening verdict; another person reviews it
+ * its tone. "Sync" means only copying data from Oracle. A screener sends a screening verdict; another person reviews it
  * (Approve or Send back); "Review" is kept for that step.
  */
 
@@ -39,8 +39,8 @@ const VERDICTS: Record<string, Entry> = {
   unsuitable: {
     en: 'Unsuitable',
     ar: 'غير مناسب',
-    hintEn: "The applicant does not meet the job's requirements; the reason comes from KOC's list.",
-    hintAr: 'المتقدم لا يستوفي متطلبات الوظيفة؛ السبب من قائمة KOC.',
+    hintEn: "The applicant does not meet the job's requirements; the reason comes from Oracle's list.",
+    hintAr: 'المتقدم لا يستوفي متطلبات الوظيفة؛ السبب من قائمة Oracle.',
     tone: 'bad',
   },
   'correct personal data': {
@@ -67,9 +67,9 @@ export function verdictInfo(status: string | null | undefined, lang: string): St
   return entry ? pick(entry, lang) : oracleStatusInfo(status, lang);
 }
 
-/** Every applicant status KOC's Oracle holds (the 23 in APPL_DTLS_V, December 2026), in the pages' words. The hover
+/** Every applicant status Oracle's Oracle holds (the 23 in APPL_DTLS_V, December 2026), in the pages' words. The hover
  *  also names Oracle's own text, so a status read differently here is still plain. "Rec" is read as "recommended";
- *  KOC has not said what UMC stands for, so it stays as written. */
+ *  Oracle has not said what UMC stands for, so it stays as written. */
 const ORACLE_STATUSES: Record<string, Entry> = {
   'active application': {
     en: 'Active application', ar: 'طلب نشط',
@@ -97,8 +97,8 @@ const ORACLE_STATUSES: Record<string, Entry> = {
   },
   'not selected': {
     en: 'Not selected', ar: 'لم يتم اختياره',
-    hintEn: 'KOC did not select the applicant for this vacancy.',
-    hintAr: 'لم تختر KOC المتقدم لهذه الوظيفة.',
+    hintEn: 'Oracle did not select the applicant for this vacancy.',
+    hintAr: 'لم تختر Oracle المتقدم لهذه الوظيفة.',
     tone: 'bad',
   },
   'english test passed': {
@@ -163,8 +163,8 @@ const ORACLE_STATUSES: Record<string, Entry> = {
   },
   accepted: {
     en: 'Accepted', ar: 'مقبول',
-    hintEn: 'KOC accepted the applicant for the job.',
-    hintAr: 'قبلت KOC المتقدم للوظيفة.',
+    hintEn: 'Oracle accepted the applicant for the job.',
+    hintAr: 'قبلت Oracle المتقدم للوظيفة.',
     tone: 'good',
   },
   'offer rejected/declined': {
@@ -187,8 +187,8 @@ const ORACLE_STATUSES: Record<string, Entry> = {
   },
   'terminate application': {
     en: 'Application ended', ar: 'أُنهي الطلب',
-    hintEn: 'KOC ended the application.',
-    hintAr: 'أنهت KOC الطلب.',
+    hintEn: 'Oracle ended the application.',
+    hintAr: 'أنهت Oracle الطلب.',
     tone: 'bad',
   },
   'withdrawn application': {
@@ -199,19 +199,19 @@ const ORACLE_STATUSES: Record<string, Entry> = {
   },
   'blacklisted applicant': {
     en: 'Blacklisted', ar: 'محظور',
-    hintEn: "The applicant is on KOC's blacklist.",
-    hintAr: 'المتقدم مدرج في قائمة الحظر لدى KOC.',
+    hintEn: "The applicant is on Oracle's blacklist.",
+    hintAr: 'المتقدم مدرج في قائمة الحظر لدى Oracle.',
     tone: 'bad',
   },
   'result cancelled umc': {
     en: 'Result cancelled (UMC)', ar: 'أُلغيت النتيجة (UMC)',
-    hintEn: 'KOC cancelled the result.',
-    hintAr: 'ألغت KOC النتيجة.',
+    hintEn: 'Oracle cancelled the result.',
+    hintAr: 'ألغت Oracle النتيجة.',
     tone: 'bad',
   },
 };
 
-/** An applicant status from KOC's Oracle in the pages' words, with a hover that also names Oracle's own text. A status
+/** An applicant status from Oracle's Oracle in the pages' words, with a hover that also names Oracle's own text. A status
  *  missing from the list shows as Oracle writes it. */
 export function oracleStatusInfo(status: string | null | undefined, lang: string): StatusInfo {
   const raw = (status || '').trim();
@@ -259,7 +259,7 @@ const AFTER_SUITABLE = new Set([
 ]);
 
 /** Oracle statuses that close an application whatever its screening was (withdrawn, ended, blacklisted, not selected,
- *  moved, or a result KOC cancelled): the status reads "Closed in Oracle". */
+ *  moved, or a result Oracle cancelled): the status reads "Closed in Oracle". */
 const CLOSED = new Set([
   'not selected', 'change applied vacancy', 'terminate application', 'withdrawn application', 'blacklisted applicant',
   'result cancelled umc',
@@ -277,8 +277,8 @@ const PROBLEMS: Record<string, Entry> = {
   noAnswer: {
     en: 'No answer from Oracle',
     ar: 'لا رد من Oracle',
-    hintEn: 'Oracle gave no clear answer; the next sync from KOC shows whether it arrived. Sending it again is safe.',
-    hintAr: 'لم يرد Oracle ردًا واضحًا؛ المزامنة التالية من KOC تبيّن هل وصل. إرساله مرة أخرى آمن.',
+    hintEn: 'Oracle gave no clear answer; the next sync from Oracle shows whether it arrived. Sending it again is safe.',
+    hintAr: 'لم يرد Oracle ردًا واضحًا؛ المزامنة التالية من Oracle تبيّن هل وصل. إرساله مرة أخرى آمن.',
     tone: 'wait',
   },
   notSent: {
@@ -304,8 +304,8 @@ export interface DecisionSource {
   aiMatchStatus?: string | null;
 }
 
-export function isFromKoc(app: DecisionSource): boolean {
-  return app.source === 'koc';
+export function isFromHr(app: DecisionSource): boolean {
+  return app.source === 'hr';
 }
 
 /** Where an applicant stands, for the Status column and the applicant's page: one of a handful of statuses, with the
@@ -324,7 +324,7 @@ export interface ScreeningStatus extends StatusInfo {
 }
 
 export function screeningInfo(app: DecisionSource, lang: string, me?: string | null): ScreeningStatus {
-  if (!isFromKoc(app)) return pick(app.oracleSyncStatus === 'Synced' ? APP_ONLY['appApproved'] : APP_ONLY['appOnly'], lang);
+  if (!isFromHr(app)) return pick(app.oracleSyncStatus === 'Synced' ? APP_ONLY['appApproved'] : APP_ONLY['appOnly'], lang);
   const ar = lang === 'ar';
   const tx = (en: string, arabic: string) => (ar ? arabic : en);
   const s = app.reviewState;
@@ -434,7 +434,7 @@ export function screeningInfo(app: DecisionSource, lang: string, me?: string | n
       problem,
     };
   }
-  // A status KOC added since (not in the list): shown as Oracle writes it.
+  // A status Oracle added since (not in the list): shown as Oracle writes it.
   return {
     label: tx(`In Oracle · ${now.label}`, `في Oracle · ${now.label}`),
     hint: tx(`The application's status in Oracle is "${raw}", which this app does not know yet.`, `حالة الطلب في Oracle هي "${raw}"، ولا يعرفها هذا التطبيق بعد.`),
@@ -530,30 +530,30 @@ export function aiEvaluated(aiMatchStatus: string | null | undefined): boolean {
   return aiMatchStatus !== 'Not evaluated';
 }
 
-/** The hover of Oracle's own status for an application (KOC's applicant status). */
+/** The hover of Oracle's own status for an application (Oracle's applicant status). */
 export function oracleApplicationStatusHint(lang: string): string {
   return lang === 'ar'
-    ? 'حالة هذا الطلب لدى KOC في Oracle: كما قرأتها آخر مزامنة، أو الحالة التي طبّقها Oracle عند قبول مراجعة أُرسلت من هذا التطبيق.'
-    : "KOC's status for this application in Oracle: as of the last sync from KOC, or the status Oracle applied on accepting a review sent from this app.";
+    ? 'حالة هذا الطلب لدى Oracle في Oracle: كما قرأتها آخر مزامنة، أو الحالة التي طبّقها Oracle عند قبول مراجعة أُرسلت من هذا التطبيق.'
+    : "Oracle's status for this application in Oracle: as of the last sync from Oracle, or the status Oracle applied on accepting a review sent from this app.";
 }
 
-/** The applicant's status in Oracle: the status a review sent from this app made Oracle apply, or KOC's copy. */
+/** The applicant's status in Oracle: the status a review sent from this app made Oracle apply, or Oracle's copy. */
 export function oracleStatusOf(
-  app: DecisionSource & { kocState?: { applicantStatus?: string | null } | null },
+  app: DecisionSource & { hrState?: { applicantStatus?: string | null } | null },
 ): string {
-  return (app.reviewState?.oracleStatus || app.kocState?.applicantStatus || '').trim();
+  return (app.reviewState?.oracleStatus || app.hrState?.applicantStatus || '').trim();
 }
 
-/** The applicant's kind: from KOC's Oracle or added in the app. */
-export function applicantKindInfo(app: DecisionSource & { kocAssignmentId?: number | null }, lang: string): StatusInfo {
+/** The applicant's kind: from Oracle's Oracle or added in the app. */
+export function applicantKindInfo(app: DecisionSource & { hrAssignmentId?: number | null }, lang: string): StatusInfo {
   const ar = lang === 'ar';
-  if (isFromKoc(app)) {
-    const id = app.kocAssignmentId ? (ar ? ` · التعيين ${app.kocAssignmentId}` : ` · assignment ${app.kocAssignmentId}`) : '';
+  if (isFromHr(app)) {
+    const id = app.hrAssignmentId ? (ar ? ` · التعيين ${app.hrAssignmentId}` : ` · assignment ${app.hrAssignmentId}`) : '';
     return {
-      label: (ar ? 'من KOC' : 'From KOC') + id,
+      label: (ar ? 'من Oracle' : 'From Oracle') + id,
       hint: ar
-        ? 'هذا الطلب من Oracle لدى KOC. يُرسل قرار الفرز ومراجعته إلى Oracle من اللوحة في هذه الصفحة.'
-        : "This application comes from KOC's Oracle. The screening verdict and its review go to Oracle from the panel on this page.",
+        ? 'هذا الطلب من Oracle لدى Oracle. يُرسل قرار الفرز ومراجعته إلى Oracle من اللوحة في هذه الصفحة.'
+        : "This application comes from Oracle's Oracle. The screening verdict and its review go to Oracle from the panel on this page.",
       tone: 'info',
     };
   }

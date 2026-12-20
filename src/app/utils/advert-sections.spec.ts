@@ -16,8 +16,8 @@ const att = (over: Partial<AttachmentCheckRow>): AttachmentCheckRow => ({
 
 describe('matchRequirements: the applicant row of each advert requirement', () => {
   it('takes the row with the same id, in the advert order', () => {
-    const rules = [rule('koc-min-gpa', 'Minimum GPA 2.5'), rule('koc-max-age', 'Age must not exceed 36 years')];
-    const rows = [row('koc-max-age', 'Age'), row('__identity_consistency__', 'Identity'), row('koc-min-gpa', 'GPA')];
+    const rules = [rule('hr-min-gpa', 'Minimum GPA 2.5'), rule('hr-max-age', 'Age must not exceed 36 years')];
+    const rows = [row('hr-max-age', 'Age'), row('__identity_consistency__', 'Identity'), row('hr-min-gpa', 'GPA')];
     expect(matchRequirements(rules, rows).map((m) => m.rowIndex)).toEqual([2, 0]);
   });
 
@@ -41,14 +41,14 @@ describe('matchRequirements: the applicant row of each advert requirement', () =
 
 describe('matchDocuments: the applicant row of each advert document', () => {
   it('takes the same id, else the same kind, else the same title', () => {
-    const docs = [doc('koc-civil_id', 'Civil ID', 'civil_id'), doc('d2', 'Transcript', 'transcript'), doc('d3', 'Letter', 'other')];
-    const atts = [att({ id: 'x', title: 'letter', docType: 'other' }), att({ id: 'y', docType: 'transcript' }), att({ id: 'koc-civil_id' })];
+    const docs = [doc('hr-civil_id', 'Civil ID', 'civil_id'), doc('d2', 'Transcript', 'transcript'), doc('d3', 'Letter', 'other')];
+    const atts = [att({ id: 'x', title: 'letter', docType: 'other' }), att({ id: 'y', docType: 'transcript' }), att({ id: 'hr-civil_id' })];
     expect(matchDocuments(docs, atts)).toEqual([2, 1, 0]);
   });
 });
 
 describe('documentState: what the applicant sent for an advert document', () => {
-  const checked = new Set(['koc-transcript']);
+  const checked = new Set(['hr-transcript']);
 
   it('tells a missing required document from a missing optional one', () => {
     expect(documentState(null, true, checked)).toBe('missing');
@@ -56,8 +56,8 @@ describe('documentState: what the applicant sent for an advert document', () => 
   });
 
   it('tells a file Oracle sent that the AI has not read from one it flagged', () => {
-    expect(documentState(att({ id: 'koc-civil_id', fileUri: 'u', oracleFile: true, status: 'Needs review' }), true, checked)).toBe('received');
-    expect(documentState(att({ id: 'koc-transcript', fileUri: 'u', oracleFile: true, status: 'Needs review' }), true, checked)).toBe('flagged');
+    expect(documentState(att({ id: 'hr-civil_id', fileUri: 'u', oracleFile: true, status: 'Needs review' }), true, checked)).toBe('received');
+    expect(documentState(att({ id: 'hr-transcript', fileUri: 'u', oracleFile: true, status: 'Needs review' }), true, checked)).toBe('flagged');
     expect(documentState(att({ fileUri: 'u', status: 'Intact' }), true, checked)).toBe('checked');
   });
 
@@ -83,7 +83,7 @@ describe('advertSections: the two sections, numbered over both', () => {
 
 describe('evidenceKinds: where a requirement is read', () => {
   it('reads a GPA from the transcript and an age from the civil ID', () => {
-    expect(evidenceKinds({ id: 'koc-min-gpa', category: 'gpa' })[0]).toBe('transcript');
+    expect(evidenceKinds({ id: 'hr-min-gpa', category: 'gpa' })[0]).toBe('transcript');
     expect(evidenceKinds({ id: 'req-4', category: 'age' })[0]).toBe('civil_id');
     expect(evidenceKinds({ id: 'req-9', category: 'other' })).toEqual([]);
   });

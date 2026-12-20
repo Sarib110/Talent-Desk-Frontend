@@ -84,15 +84,15 @@
       </div>
 
       <div class="talk-keep flex flex-wrap items-center gap-3 self-start sm:self-auto">
-        @if (jobFromKoc() && job()?.kocVacancyId) {
-          <!-- Sync this vacancy from KOC: its applicants, their status in Oracle and their files (with its advert,
+        @if (jobFromHr() && job()?.hrVacancyId) {
+          <!-- Sync this vacancy from Oracle: its applicants, their status in Oracle and their files (with its advert,
                or alone when its applications name none). Its preview on hover says when it last ran. -->
-          <app-koc-sync [advertId]="job()?.kocAdvertId" [vacancyId]="job()?.kocVacancyId"
-            [syncedAt]="job()?.kocSyncedAt || job()?.applicantStats?.lastReadAt" />
+          <app-hr-sync [advertId]="job()?.hrAdvertId" [vacancyId]="job()?.hrVacancyId"
+            [syncedAt]="job()?.hrSyncedAt || job()?.applicantStats?.lastReadAt" />
         }
         <app-talk-actions [context]="applicantsContext()" />
-        @if (jobFromKoc()) {
-          <!-- A KOC vacancy's applicants come from KOC: adding one by hand is kept in a menu. -->
+        @if (jobFromHr()) {
+          <!-- A Oracle vacancy's applicants come from Oracle: adding one by hand is kept in a menu. -->
           <div class="relative">
             <button type="button" class="more-button" (click)="$event.stopPropagation(); moreOpen.set(!moreOpen())"
               [attr.aria-expanded]="moreOpen()" [attr.aria-label]="translationService.language() === 'ar' ? 'المزيد' : 'More'"
@@ -259,7 +259,7 @@
     </div>
 
     <!-- Screening steps, each with its count over all the job's applicants ("To review" leaves out your own verdicts). -->
-    @if (jobFromKoc()) {
+    @if (jobFromHr()) {
       <div class="stage-tabs flex flex-wrap gap-1.5" role="tablist" [attr.aria-label]="translationService.language() === 'ar' ? 'مراحل الفرز' : 'Screening steps'" data-stage-tabs>
         @for (tab of stageTabs(); track tab.label) {
           <button type="button" role="tab" class="stage-tab" [class.is-on]="activeStage() === tab.key"
@@ -328,10 +328,10 @@
                   {{ translationService.language() === 'ar' ? 'لا يوجد متقدمون في هذه المرحلة.' : 'No applicants at this step.' }}
                 } @else if (activeMatchFilter() && totalCount() > 0) {
                   {{ translationService.language() === 'ar' ? 'لا يوجد متقدمون بهذه النتيجة.' : 'No applicants with this AI match.' }}
-                } @else if (jobFromKoc()) {
+                } @else if (jobFromHr()) {
                   {{ translationService.language() === 'ar'
-                    ? 'لا يوجد متقدمون من KOC لهذه الوظيفة بعد. اضغط "مزامنة من KOC" أعلاه لقراءة متقدميها وملفاتهم.'
-                    : 'No applicants from KOC for this vacancy yet. Click "Sync from KOC" above to read its applicants and their files.' }}
+                    ? 'لا يوجد متقدمون من Oracle لهذه الوظيفة بعد. اضغط "مزامنة من Oracle" أعلاه لقراءة متقدميها وملفاتهم.'
+                    : 'No applicants from Oracle for this vacancy yet. Click "Sync from Oracle" above to read its applicants and their files.' }}
                 } @else {
                   {{ translationService.language() === 'ar'
                     ? 'لا يوجد متقدمون لهذه الوظيفة بعد. اضغط "إضافة متقدم" للتقديم ورفع المستندات.'
@@ -348,8 +348,8 @@
               <td class="px-5 py-3.5 min-w-[13rem]">
                 <div class="font-medium text-[var(--text-primary)]">{{ app.name }}</div>
                 <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
-                  @if (app.kocState?.applicantNumber) {
-                    <span [title]="'applicantDetail.form.applicantNumber' | translate">#{{ app.kocState?.applicantNumber }}</span> ·
+                  @if (app.hrState?.applicantNumber) {
+                    <span [title]="'applicantDetail.form.applicantNumber' | translate">#{{ app.hrState?.applicantNumber }}</span> ·
                   }
                   {{ 'localHiringDetail.table.civilId' | translate }} {{ pick(app.civilId, app.civilIdAr) }}
                 </div>
@@ -363,7 +363,7 @@
               <td class="px-4 py-3.5 whitespace-nowrap">
                 @let d = status(app);
                 @let line = statusLine(app);
-                <!-- The badge alone; its card on hover or focus says what it means, who did the step and KOC's reason. -->
+                <!-- The badge alone; its card on hover or focus says what it means, who did the step and Oracle's reason. -->
                 <div class="inline-flex items-center gap-1.5 cursor-help" tabindex="0" aria-describedby="row-card"
                   (mouseenter)="showStatusCard($event, app)" (mouseleave)="hideRowCard()"
                   (focus)="showStatusCard($event, app)" (blur)="hideRowCard(0)" (click)="$event.stopPropagation()">
@@ -477,7 +477,7 @@
   </div>
 </div>
 
-<!-- A status badge's or AI match's card, styled as the Sync from KOC preview: fixed to the screen so the table's scroll box never
+<!-- A status badge's or AI match's card, styled as the Sync from Oracle preview: fixed to the screen so the table's scroll box never
      clips it, narrow, and scrolling inside (no scroll bar) when the text is long. The pointer may move onto it. -->
 @if (rowCard(); as c) {
   <div class="row-card" id="row-card" role="tooltip" [class.is-above]="c.above" [style.top.px]="c.top" [style.left.px]="c.left"
@@ -527,10 +527,10 @@
         {{ translationService.language() === 'ar' ? 'لا يوجد مستند لتفاصيل الوظيفة' : 'No job details document' }}
       </h3>
       <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
-        {{ jobFromKoc()
+        {{ jobFromHr()
           ? (translationService.language() === 'ar'
-            ? 'لا يحتفظ KOC بمستند إعلان لهذه الوظيفة، فلا يوجد ما يُعرض أو يُنزّل.'
-            : 'KOC holds no announcement document for this vacancy, so there is nothing to view or download.')
+            ? 'لا يحتفظ Oracle بمستند إعلان لهذه الوظيفة، فلا يوجد ما يُعرض أو يُنزّل.'
+            : 'Oracle holds no announcement document for this vacancy, so there is nothing to view or download.')
           : (translationService.language() === 'ar'
             ? 'لم يُرفع مستند إعلان لهذه الوظيفة، فلا يوجد ما يُعرض أو يُنزّل.'
             : 'No announcement document was uploaded for this job, so there is nothing to view or download.') }}

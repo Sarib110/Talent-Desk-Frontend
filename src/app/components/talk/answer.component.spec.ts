@@ -9,7 +9,7 @@ const SOURCES: TalkSource[] = [
   { ref: 'DOC2', document_id: 'd2', filename: 'Claim letter.pdf' },
 ];
 const AGREEMENT =
-  'Contract made this X6 -4 day of 0 CT , 2021 between Kuwait Oil Company and the Contractor.';
+  'Contract made this X6 -4 day of 0 CT , 2021 between Example Company and the Contractor.';
 const PERIOD =
   '9.2 The Contract Period shall be forty eight (48) months starting from the Date for ' +
   'Commencement. 9.3 The Contractor shall complete the whole of the Works within the Contract ' +

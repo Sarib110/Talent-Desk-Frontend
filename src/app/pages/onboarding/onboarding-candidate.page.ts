@@ -152,8 +152,8 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   /** The document whose file is uploading, if any. */
   uploadingDocId = signal<string | null>(null);
   savingStartDate = signal(false);
-  /** The candidate came from KOC: missing documents are waited for from there. */
-  fromKoc = signal(false);
+  /** The candidate came from Oracle: missing documents are waited for from there. */
+  fromHr = signal(false);
   private lastShown = '';
   /** While the AI reads the received documents, the page looks again every few seconds. */
   private readingTimer: ReturnType<typeof setTimeout> | undefined;
@@ -167,7 +167,7 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   oracleFields = signal<OracleFieldRow[]>([]);
   isPushed = signal(false);
 
-  /** Documents whose file came in (from KOC, or with the application). */
+  /** Documents whose file came in (from Oracle, or with the application). */
   uploadedCount = computed(() => this.documents().filter((d) => d.hasFile).length);
   totalDocs = computed(() => this.documents().length);
   readingCount = computed(() => this.documents().filter((d) => d.state === 'extracting').length);
@@ -194,7 +194,7 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
     if (this.profileReady()) return ar ? 'تم استلام جميع المستندات والتحقق منها' : 'All documents received and checked';
     const missing = this.totalDocs() - this.uploadedCount();
     if (missing > 0) {
-      const from = this.fromKoc() ? (ar ? ' من KOC' : ' from KOC') : '';
+      const from = this.fromHr() ? (ar ? ' من Oracle' : ' from Oracle') : '';
       return ar ? `بانتظار ${missing} من المستندات${from}` : `Waiting for ${missing} document${missing === 1 ? '' : 's'}${from}`;
     }
     if (this.readingCount() > 0) return ar ? 'يقرأ الذكاء الاصطناعي المستندات' : 'The AI is reading the documents';
@@ -260,7 +260,7 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
     this.documents.set(docs);
     this.isPushed.set(Boolean(p.pushedAt));
     this.hiredAt.set(p.hiredAt || '');
-    this.fromKoc.set(p.source === 'koc');
+    this.fromHr.set(p.source === 'hr');
     clearTimeout(this.readingTimer);
     if (docs.some((d) => d.state === 'extracting')) {
       this.readingTimer = setTimeout(() => this.refreshQuietly(), 4000);
@@ -421,7 +421,7 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   /** A document card as the page shows it: its state, and what the AI read once it is uploaded. */
   private documentText(doc: OnboardingDocumentCard): string {
     const t = (key: string) => this.translationService.translate(key);
-    const state = doc.state === 'missing' ? (this.fromKoc() ? 'not received from KOC yet' : 'not uploaded with the application') : doc.state === 'extracting' ? `received (${doc.fileName}), the AI is reading it` : `received (${doc.fileName})`;
+    const state = doc.state === 'missing' ? (this.fromHr() ? 'not received from Oracle yet' : 'not uploaded with the application') : doc.state === 'extracting' ? `received (${doc.fileName}), the AI is reading it` : `received (${doc.fileName})`;
     const lines = [`${this.docTitle(doc)}: ${state}`];
     if (doc.state === 'completed') {
       for (const field of doc.extractedFields) {

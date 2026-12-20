@@ -109,7 +109,7 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
     ];
   });
 
-  /** The header: the advert's name, and KOC's advert number or where its jobs come from. */
+  /** The header: the advert's name, and Oracle's advert number or where its jobs come from. */
   private readonly header = effect(() => {
     const advert = this.advert();
     const missing = this.notFound();
@@ -142,10 +142,10 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
     return advertName(advert, this.translationService.language());
   }
 
-  /** KOC's advert number, or where the group's jobs come from. */
+  /** Oracle's advert number, or where the group's jobs come from. */
   protected origin(advert: AdvertGroup): string {
     const t = this.translationService;
-    if (advert.kind === 'koc') return t.translate('localHiring.adverts.number', { number: String(advert.advertId) });
+    if (advert.kind === 'hr') return t.translate('localHiring.adverts.number', { number: String(advert.advertId) });
     return t.translate(advert.kind === 'none' ? 'localHiring.adverts.noAdvertHint' : 'localHiring.adverts.madeInApp');
   }
 
@@ -161,7 +161,7 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
     return advertStatusClass(advert);
   }
 
-  /** How many of the advert's vacancies are open ("Open vacancies: 2 of 3"), for a KOC advert. */
+  /** How many of the advert's vacancies are open ("Open vacancies: 2 of 3"), for a Oracle advert. */
   protected openLine(advert: AdvertGroup): string {
     const t = this.translationService;
     if (advert.kind === 'local' || !advert.jobsKnown) return '';
@@ -186,7 +186,7 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
   /** Only the jobs with work waiting, most first. */
   readonly onlyWork = signal(false);
 
-  /** The jobs the search finds: by English or Arabic title, department, reference (KOC advert/vacancy) or ID. */
+  /** The jobs the search finds: by English or Arabic title, department, reference (Oracle advert/vacancy) or ID. */
   searchQuery = signal('');
   readonly filteredJobs = computed<MatchingJobItem[]>(() => {
     const words = searchWords(this.searchQuery());
@@ -237,10 +237,10 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
 
   protected jobStatusHint(job: MatchingJobItem): string {
     const ar = this.translationService.language() === 'ar';
-    if (job.source === 'koc' && job.open !== null) {
+    if (job.source === 'hr' && job.open !== null) {
       return job.open
-        ? ar ? 'فترة التقديم لهذه الوظيفة في KOC لم تنتهِ بعد.' : "The vacancy's application period in KOC has not ended yet."
-        : ar ? 'انتهت فترة التقديم لهذه الوظيفة في KOC؛ قد يبقى متقدمون للفرز.' : "The vacancy's application period in KOC has ended; applicants can still wait for screening.";
+        ? ar ? 'فترة التقديم لهذه الوظيفة في Oracle لم تنتهِ بعد.' : "The vacancy's application period in Oracle has not ended yet."
+        : ar ? 'انتهت فترة التقديم لهذه الوظيفة في Oracle؛ قد يبقى متقدمون للفرز.' : "The vacancy's application period in Oracle has ended; applicants can still wait for screening.";
     }
     return jobStatusHint(job.status, this.translationService.language());
   }

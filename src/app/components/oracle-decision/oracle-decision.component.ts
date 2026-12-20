@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, i
 import { firstValueFrom } from 'rxjs';
 import {
   TalentDeskApiService,
-  KocLookups,
+  HrLookups,
   OraclePreview,
   OracleRequestRow,
   OracleSendResult,
@@ -33,7 +33,7 @@ type Verdict = 'Suitable' | 'Unsuitable' | 'Correct Personal Data';
 type ReviewAction = 'A' | 'SB';
 type StepState = 'done' | 'current' | 'upcoming' | 'back' | 'problem';
 
-/** Arabic letters, as the backend finds them in a comment Oracle would refuse (koc/writeback.py _ARABIC). */
+/** Arabic letters, as the backend finds them in a comment Oracle would refuse (hr/writeback.py _ARABIC). */
 const ARABIC_LETTERS = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 
 interface TrackStep {
@@ -58,8 +58,8 @@ interface HistoryLine {
 }
 
 /**
- * Screening and review of an applicant from KOC, in two steps by two people. A screener sends a screening verdict
- * (Suitable, Unsuitable with KOC's reason, or More information needed) with a comment for the reviewer; Oracle holds
+ * Screening and review of an applicant from Oracle, in two steps by two people. A screener sends a screening verdict
+ * (Suitable, Unsuitable with Oracle's reason, or More information needed) with a comment for the reviewer; Oracle holds
  * it as a request waiting for review. Another person then approves it (Oracle's status changes) or sends it back to
  * screening (nothing changes in Oracle). Everything goes under the email of the person logged in. The panel shows the
  * steps, the one card for the step the applicant is at, and every request sent so far.
@@ -81,11 +81,11 @@ interface HistoryLine {
               {{ tx('Status in Oracle', 'الحالة في Oracle') }}:
               <strong class="text-[var(--text-primary)] font-medium">{{ oracleStatus() ? oracleStatusName(oracleStatus()) : tx('none yet', 'لا توجد بعد') }}</strong>
             </span>
-            @if (record().kocState?.syncedAt) {
-              <span> · {{ tx('last sync from KOC', 'آخر مزامنة من KOC') }} {{ when(record().kocState?.syncedAt) }}</span>
+            @if (record().hrState?.syncedAt) {
+              <span> · {{ tx('last sync from Oracle', 'آخر مزامنة من Oracle') }} {{ when(record().hrState?.syncedAt) }}</span>
             }
-            @if (kocAsOf()) {
-              <span class="cursor-help" [attr.title]="tx('KOC refreshes its copy of Oracle on its own schedule; a sync reads that copy.', 'تحدّث KOC نسختها من Oracle وفق جدولها؛ والمزامنة تقرأ تلك النسخة.')"> · {{ tx('KOC data as of', 'بيانات KOC حتى') }} {{ kocAsOf() }}</span>
+            @if (hrAsOf()) {
+              <span class="cursor-help" [attr.title]="tx('Oracle refreshes its copy of Oracle on its own schedule; a sync reads that copy.', 'تحدّث Oracle نسختها من Oracle وفق جدولها؛ والمزامنة تقرأ تلك النسخة.')"> · {{ tx('Oracle data as of', 'بيانات Oracle حتى') }} {{ hrAsOf() }}</span>
             }
           </p>
         </div>
@@ -533,8 +533,8 @@ export class OracleDecisionComponent implements OnInit {
     },
     {
       value: 'Unsuitable', en: 'Unsuitable', ar: 'غير مناسب', tone: 'bad',
-      hintEn: "The applicant does not meet the job's requirements; choose KOC's reason. Once a reviewer approves it, the applicant is rejected in Oracle.",
-      hintAr: 'المتقدم لا يستوفي متطلبات الوظيفة؛ اختر سبب KOC. بعد أن يعتمده مراجع يُرفض المتقدم في Oracle.',
+      hintEn: "The applicant does not meet the job's requirements; choose Oracle's reason. Once a reviewer approves it, the applicant is rejected in Oracle.",
+      hintAr: 'المتقدم لا يستوفي متطلبات الوظيفة؛ اختر سبب Oracle. بعد أن يعتمده مراجع يُرفض المتقدم في Oracle.',
     },
     {
       value: 'Correct Personal Data', en: 'More information needed', ar: 'مطلوب معلومات إضافية', tone: 'wait',
@@ -543,7 +543,7 @@ export class OracleDecisionComponent implements OnInit {
     },
   ];
 
-  private readonly lookups = signal<KocLookups | null>(null);
+  private readonly lookups = signal<HrLookups | null>(null);
   /** The email the person logged in sends under (GET /oracle/status), once read. */
   readonly me = signal<string | null>(null);
   readonly statusRead = signal(false);
@@ -624,12 +624,12 @@ export class OracleDecisionComponent implements OnInit {
   /** A request that did not go through can be sent again from the card it came from. */
   protected readonly canRetry = computed(() => {
     const p = this.problem();
-    const role = this.record().kocRequest?.role;
+    const role = this.record().hrRequest?.role;
     if (!p || p.part === 'gpa' || !role) return false;
     return role === 'screener' ? this.card() === 'screen' : this.card() === 'review';
   });
 
-  private readonly aiMatchStatus = computed(() => this.record().kocRequest?.aiVerdict?.aiMatchStatus || this.record().aiMatchStatus);
+  private readonly aiMatchStatus = computed(() => this.record().hrRequest?.aiVerdict?.aiMatchStatus || this.record().aiMatchStatus);
   protected readonly evaluated = computed(() => aiEvaluated(this.aiMatchStatus()));
 
   protected readonly verdictTone = computed(() => verdictInfo(this.state()?.verdict, this.i18n.language()).tone);
@@ -647,7 +647,7 @@ export class OracleDecisionComponent implements OnInit {
       result: { key: 'result', name: this.tx('Result', 'النتيجة'), detail: '', hint: '', state: 'upcoming' },
     };
     const p = this.problem();
-    const role = this.record().kocRequest?.role;
+    const role = this.record().hrRequest?.role;
     const failed = (who: string) => !!p && p.part !== 'gpa' && role === who;
     const verdict = this.verdictName(s?.verdict);
     const stage = s?.stage || 'screening';
@@ -707,7 +707,7 @@ export class OracleDecisionComponent implements OnInit {
     });
   });
 
-  /** A reason from KOC's list in the page's language (KOC's Arabic when its list has one). */
+  /** A reason from Oracle's list in the page's language (Oracle's Arabic when its list has one). */
   protected reasonName(reason: string | null | undefined): string {
     const text = (reason || '').trim();
     if (this.i18n.language() !== 'ar') return text;
@@ -1059,15 +1059,15 @@ export class OracleDecisionComponent implements OnInit {
   }
 
   async ngOnInit() {
-    // KOC's lists come from BigQuery and can take long: the card does not wait for them. Without them the Unsuitable
+    // Oracle's lists come from BigQuery and can take long: the card does not wait for them. Without them the Unsuitable
     // reasons are empty; the summary says why a verdict cannot go.
-    void firstValueFrom(this.api.getKocLookups())
+    void firstValueFrom(this.api.getHrLookups())
       .then((lookups) => this.lookups.set(lookups))
       .catch(() => undefined);
     try {
-      const status = await firstValueFrom(this.api.getKocStatus());
+      const status = await firstValueFrom(this.api.getHrStatus());
       this.me.set((status.oracleUser || '').trim() || null);
-      this.kocDataDay.set(status.lastSync?.report?.kocDataAsOf || null);
+      this.hrDataDay.set(status.lastSync?.report?.hrDataAsOf || null);
     } catch {
       // Without the login's email every step reads as someone else's; the server still refuses one's own review.
     } finally {
@@ -1075,9 +1075,9 @@ export class OracleDecisionComponent implements OnInit {
     }
   }
 
-  /** The day of KOC's copy the last sync read, in the page's language. */
-  private readonly kocDataDay = signal<string | null>(null);
-  protected readonly kocAsOf = computed(() => dayLabel(this.kocDataDay(), this.i18n.language()));
+  /** The day of Oracle's copy the last sync read, in the page's language. */
+  private readonly hrDataDay = signal<string | null>(null);
+  protected readonly hrAsOf = computed(() => dayLabel(this.hrDataDay(), this.i18n.language()));
 
   protected tx(en: string, ar: string): string {
     return this.i18n.language() === 'ar' ? ar : en;
@@ -1089,7 +1089,7 @@ export class OracleDecisionComponent implements OnInit {
     return [oracleStatusInfo(this.oracleStatus(), lang).hint, oracleApplicationStatusHint(lang)].filter(Boolean).join('\n\n');
   }
 
-  /** An Oracle status in the page's words (utils/status-info.ts names all 23 of KOC's). */
+  /** An Oracle status in the page's words (utils/status-info.ts names all 23 of Oracle's). */
   protected oracleStatusName(status: string | null | undefined): string {
     return oracleStatusInfo(status, this.i18n.language()).label;
   }
@@ -1186,7 +1186,7 @@ export class OracleDecisionComponent implements OnInit {
 
   /** The request that did not go through, filled in again as it was sent. */
   protected retry() {
-    const req = this.record().kocRequest || {};
+    const req = this.record().hrRequest || {};
     const last = this.history().find((r) => r.part === 'status' && r.role === req.role);
     const sent = (last?.record || {}) as Record<string, unknown>;
     const said = String(sent['recComment'] ?? sent['comment'] ?? req.comment ?? '').trim();
@@ -1374,7 +1374,7 @@ export class OracleDecisionComponent implements OnInit {
     const hints: Record<string, [string, string]> = {
       accepted,
       refused: ['Oracle checked the request and did not accept it; nothing changed in Oracle.', 'تحقق Oracle من الطلب ولم يقبله؛ لم يتغير شيء في Oracle.'],
-      unknown: ['Oracle gave no clear answer; the next sync from KOC shows whether it arrived.', 'لم يرد Oracle ردًا واضحًا؛ المزامنة التالية من KOC تبيّن هل وصل.'],
+      unknown: ['Oracle gave no clear answer; the next sync from Oracle shows whether it arrived.', 'لم يرد Oracle ردًا واضحًا؛ المزامنة التالية من Oracle تبيّن هل وصل.'],
       not_sent: ['The request never reached Oracle; nothing changed in Oracle.', 'لم يصل الطلب إلى Oracle؛ لم يتغير شيء في Oracle.'],
       sending: ['The request is being sent right now.', 'يُرسل الطلب الآن.'],
       skipped: ['This part was not sent; the reason is beside it.', 'لم يُرسل هذا الجزء؛ السبب بجانبه.'],

@@ -172,11 +172,11 @@ export function advertSections(
 export function evidenceKinds(rule: Pick<JobRequirementRule, 'category' | 'id'>): string[] {
   const category = (rule.category || '').toLowerCase();
   const id = rule.id || '';
-  if (category === 'gpa' || id === 'koc-min-gpa') return ['transcript', 'certificate'];
-  if (category === 'age' || id === 'koc-max-age') return ['civil_id', 'passport', 'birth_certificate'];
-  if (category === 'nationality' || id === 'koc-nationality') return ['civil_id', 'passport'];
-  if (category === 'education' || id === 'koc-major' || id === 'koc-min-qualification') return ['certificate', 'transcript'];
-  if (category === 'experience' || id === 'koc-experience') return ['experience_certificate', 'salary_certificate'];
+  if (category === 'gpa' || id === 'hr-min-gpa') return ['transcript', 'certificate'];
+  if (category === 'age' || id === 'hr-max-age') return ['civil_id', 'passport', 'birth_certificate'];
+  if (category === 'nationality' || id === 'hr-nationality') return ['civil_id', 'passport'];
+  if (category === 'education' || id === 'hr-major' || id === 'hr-min-qualification') return ['certificate', 'transcript'];
+  if (category === 'experience' || id === 'hr-experience') return ['experience_certificate', 'salary_certificate'];
   if (category === 'validity') return ['civil_id', 'passport'];
   return [];
 }
@@ -186,9 +186,9 @@ export function evidenceLabel(rule: Pick<JobRequirementRule, 'category' | 'id'>)
   const kinds = evidenceKinds(rule);
   if (!kinds.length) return null;
   const category = (rule.category || '').toLowerCase();
-  if (category === 'gpa' || rule.id === 'koc-min-gpa') return /^gpa\b/i;
-  if (category === 'education' || rule.id === 'koc-major' || rule.id === 'koc-min-qualification') return /^specialization\b/i;
-  if (category === 'age' || category === 'nationality' || category === 'validity' || rule.id === 'koc-max-age' || rule.id === 'koc-nationality') {
+  if (category === 'gpa' || rule.id === 'hr-min-gpa') return /^gpa\b/i;
+  if (category === 'education' || rule.id === 'hr-major' || rule.id === 'hr-min-qualification') return /^specialization\b/i;
+  if (category === 'age' || category === 'nationality' || category === 'validity' || rule.id === 'hr-max-age' || rule.id === 'hr-nationality') {
     return /^(civil id|expiry date)\b/i;
   }
   return null;

@@ -1,6 +1,6 @@
 /**
  * The hiring team's shared looks: avatars, role pills and the hover card (the frame of the applicants table's
- * status card, itself koc-sync's .sync-preview). Used by the Team cells, the team editor and the Hiring team page.
+ * status card, itself hr-sync's .sync-preview). Used by the Team cells, the team editor and the Hiring team page.
  */
 export const TEAM_STYLES = `
   .tm-av {

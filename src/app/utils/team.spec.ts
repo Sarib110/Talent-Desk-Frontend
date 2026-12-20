@@ -1,9 +1,9 @@
 import { HiringTeam, TeamAssignment, TeamRole, TeamScope, aboveSeats, advertSeats, applicantSeats, jobSeats, myRoles, ownBelow } from './team';
 
-/** The nearest level that names someone wins, role by role (backend koc/team.py does the same). */
+/** The nearest level that names someone wins, role by role (backend hr/team.py does the same). */
 const ADVERT = '3761200';
-const job1 = { id: 'job-1', kocAdvertId: 3761200, source: 'koc' };
-const job2 = { id: 'job-2', kocAdvertId: 3761200, source: 'koc' };
+const job1 = { id: 'job-1', hrAdvertId: 3761200, source: 'hr' };
+const job2 = { id: 'job-2', hrAdvertId: 3761200, source: 'hr' };
 
 let n = 0;
 const role = (email: string, r: TeamRole, scope: TeamScope, scopeId: string, jobId?: string): TeamAssignment => ({

@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { PagerComponent } from '../../components/pager/pager.component';
-import { KocSyncComponent } from '../../components/koc-sync/koc-sync.component';
+import { HrSyncComponent } from '../../components/hr-sync/hr-sync.component';
 import { TeamCellComponent } from '../../components/hiring-team/team-cell.component';
 import { TeamEditorComponent, TeamTarget, toggleTarget } from '../../components/hiring-team/team-editor.component';
 import { advertSeats, seesNothing } from '../../utils/team';
@@ -86,7 +86,7 @@ export const LOCAL_HIRING_LIST_STYLES = `
 `;
 
 /**
- * Local Hiring: the overview, then the adverts (each KOC advert with its jobs' counts summed; the KOC vacancies that
+ * Local Hiring: the overview, then the adverts (each Oracle advert with its jobs' counts summed; the Oracle vacancies that
  * name no advert in one group; jobs made in the app by their campaign). An advert opens its page with its jobs
  * (local-hiring-advert.page.ts), and a job opens its applicants.
  */
@@ -94,7 +94,7 @@ export const LOCAL_HIRING_LIST_STYLES = `
   selector: 'app-local-hiring-page',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, RouterLink, TranslatePipe, PagerComponent, KocSyncComponent, TeamCellComponent,
+    CommonModule, FormsModule, RouterLink, TranslatePipe, PagerComponent, HrSyncComponent, TeamCellComponent,
     TeamEditorComponent, ...PAGE_TALK_IMPORTS,
   ],
   providers: [TalkState],
@@ -116,7 +116,7 @@ export class LocalHiringPage extends PageTalkHost {
   }
 
   readonly overviewMetrics = computed(() => {
-    // The jobs come with their applicant counts, not their applicants (a KOC vacancy can hold thousands).
+    // The jobs come with their applicant counts, not their applicants (a Oracle vacancy can hold thousands).
     const jobs = this.dataService.localHiringJobs();
     const totalCandidates = jobs.reduce((sum, j) => sum + (j.applicantStats?.total ?? 0), 0);
     const matched = jobs.reduce((sum, j) => sum + (j.applicantStats?.matching ?? 0), 0);
@@ -223,10 +223,10 @@ export class LocalHiringPage extends PageTalkHost {
     return advertName(advert, this.translationService.language());
   }
 
-  /** The line under the name: KOC's advert number, or where the group's jobs come from. */
+  /** The line under the name: Oracle's advert number, or where the group's jobs come from. */
   protected origin(advert: AdvertGroup): string {
     const t = this.translationService;
-    if (advert.kind === 'koc') return t.translate('localHiring.adverts.number', { number: String(advert.advertId) });
+    if (advert.kind === 'hr') return t.translate('localHiring.adverts.number', { number: String(advert.advertId) });
     return t.translate(advert.kind === 'none' ? 'localHiring.adverts.noAdvertHint' : 'localHiring.adverts.madeInApp');
   }
 

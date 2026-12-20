@@ -165,7 +165,7 @@
           {{ 'applicantPage.tabs.matching' | translate }}
         </button>
         <button type="button" role="tab" class="page-tab" [class.is-on]="pageTab() === 'form'" [attr.aria-selected]="pageTab() === 'form'" (click)="pageTab.set('form')" data-page-tab="form">
-          {{ (applicant?.fromKoc ? 'applicantPage.tabs.formKoc' : 'applicantPage.tabs.form') | translate }}
+          {{ (applicant?.fromHr ? 'applicantPage.tabs.formHr' : 'applicantPage.tabs.form') | translate }}
         </button>
       </div>
       <button type="button" class="ghost-btn" [attr.aria-pressed]="talk.tab() === 'chats'" (click)="talk.openChats()" [title]="'talk.conversations' | translate">
@@ -284,7 +284,7 @@
                 @if (!s.requirements.length) {
                   <div class="empty" data-no-requirements>
                     <p class="empty-title">{{ 'applicantPage.sections.noRequirements' | translate }}</p>
-                    <p class="empty-note">{{ (applicant?.fromKoc ? 'applicantPage.sections.noRequirementsKoc' : 'applicantPage.sections.noRequirementsApp') | translate }}</p>
+                    <p class="empty-note">{{ (applicant?.fromHr ? 'applicantPage.sections.noRequirementsHr' : 'applicantPage.sections.noRequirementsApp') | translate }}</p>
                   </div>
                 } @else if (!shownIn('requirements').length) {
                   <p class="filtered-out">{{ 'applicantPage.filter.none' | translate: { name: filterLabel() } }}</p>
@@ -389,7 +389,7 @@
                   <div class="empty" data-no-document-list>
                     <p class="empty-title">{{ 'applicantPage.sections.noDocuments' | translate }}</p>
                     @if (otherFiles().length) {
-                      <p class="empty-note">{{ (applicant?.fromKoc ? 'applicantPage.sections.oracleFilesBelow' : 'applicantPage.sections.otherFilesBelow') | translate }}</p>
+                      <p class="empty-note">{{ (applicant?.fromHr ? 'applicantPage.sections.oracleFilesBelow' : 'applicantPage.sections.otherFilesBelow') | translate }}</p>
                     }
                   </div>
                 } @else if (!shownIn('documents').length) {
@@ -474,7 +474,7 @@
                 <!-- The applicant's files that are no item of the advert (more files from Oracle, extra copies). -->
                 @if (otherFiles().length) {
                   <div class="other-files" data-other-files>
-                    <span class="other-label">{{ (applicant?.fromKoc ? 'applicantPage.sections.moreFromOracle' : 'applicantPage.sections.moreFiles') | translate }}</span>
+                    <span class="other-label">{{ (applicant?.fromHr ? 'applicantPage.sections.moreFromOracle' : 'applicantPage.sections.moreFiles') | translate }}</span>
                     @for (tab of otherFiles(); track tab.ref) {
                       <button type="button" class="other-chip" [class.is-on]="selectedKey() === 'file:' + tab.ref" (click)="showFile(tab)" [title]="tab.att.fileName || tab.title">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm7 0v5h5" /></svg>
@@ -638,7 +638,7 @@
     </div>
     </div>
 
-    <!-- The application form, as the applicant filled it in (and Oracle's own details for an applicant from KOC). -->
+    <!-- The application form, as the applicant filled it in (and Oracle's own details for an applicant from Oracle). -->
     @if (pageTab() === 'form' && talk.tab() === 'results' && found()) {
       <section class="card form-card" data-section="form" [class.talk-focused]="focuses('form')">
         <div class="card-head">
@@ -647,8 +647,8 @@
           </span>
           <div class="head-text">
             <h2>{{ 'applicantDetail.form.title' | translate }}</h2>
-            @if (kocReadAt()) {
-              <p>{{ 'applicantPage.form.readAt' | translate: { when: kocReadAt() } }}</p>
+            @if (hrReadAt()) {
+              <p>{{ 'applicantPage.form.readAt' | translate: { when: hrReadAt() } }}</p>
             }
           </div>
           <div class="head-end">
@@ -677,7 +677,7 @@
             }
           </dl>
         </div>
-        <!-- Oracle's own details the form rows leave out (applicants from KOC) -->
+        <!-- Oracle's own details the form rows leave out (applicants from Oracle) -->
         @if (applicant?.oracleFormFields?.length) {
           <h3 class="kv-group" data-oracle-form>{{ 'applicantPage.form.fromOracle' | translate }}</h3>
           <dl class="kv kv-wide">
@@ -726,7 +726,7 @@
     </button>
   }
 
-  <!-- Screening and review (applicants from KOC), opened from the header's action: the steps, the card for the step
+  <!-- Screening and review (applicants from Oracle), opened from the header's action: the steps, the card for the step
        the applicant is at, and every step with who did it. Made anew for each applicant, and kept while closed, so
        a verdict being written stays until it is sent or the page shows another applicant. -->
   @if (decisionRecords().length) {

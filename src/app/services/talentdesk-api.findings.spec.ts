@@ -20,13 +20,13 @@ describe('TalentDeskApiService findings', () => {
   afterEach(() => http.verify());
 
   it('posts a comment on one finding, quietly, and hands back the applicant', async () => {
-    const reply = firstValueFrom(api.commentOnFinding('job 1', 'app/2', 'koc-major', 'Checked against the original.'));
-    const req = http.expectOne((r) => r.url.endsWith('/api/jobs/job%201/applicants/app%2F2/findings/koc-major/comments'));
+    const reply = firstValueFrom(api.commentOnFinding('job 1', 'app/2', 'hr-major', 'Checked against the original.'));
+    const req = http.expectOne((r) => r.url.endsWith('/api/jobs/job%201/applicants/app%2F2/findings/hr-major/comments'));
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ text: 'Checked against the original.' });
     expect(req.request.context.get(QUIET)).toBe(true);
-    req.flush({ applicant: { id: 'app/2', findingReviews: { 'koc-major': { verified: null, comments: [] } } } });
-    expect((await reply).applicant.findingReviews['koc-major'].verified).toBeNull();
+    req.flush({ applicant: { id: 'app/2', findingReviews: { 'hr-major': { verified: null, comments: [] } } } });
+    expect((await reply).applicant.findingReviews['hr-major'].verified).toBeNull();
   });
 
   it('marks a finding verified and takes the mark off', async () => {

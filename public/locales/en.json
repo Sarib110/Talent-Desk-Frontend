@@ -502,7 +502,7 @@
   },
   "localHiring": {
     "search": {
-      "jobs": "Search jobs by title or reference (KOC advert/vacancy)",
+      "jobs": "Search jobs by title or reference (Oracle advert/vacancy)",
       "applicants": "Search by name, applicant number, assignment ID or civil ID",
       "noResults": "Nothing matches your search"
     },
@@ -526,18 +526,18 @@
       "search": "Search by advert name or number, or by job",
       "advert": "Advert",
       "jobs": "Jobs",
-      "number": "KOC advert {number}",
-      "noAdvertHint": "KOC vacancies whose applications name no advert",
+      "number": "Oracle advert {number}",
+      "noAdvertHint": "Oracle vacancies whose applications name no advert",
       "madeInApp": "Made in the app from a job announcement",
       "matchingJobs": "Matching jobs: {count}",
       "view": "View advert",
       "noWork": "No advert has applicants waiting for screening or review.",
       "hasWorkHint": "Show only adverts with applicants to screen, review or re-screen, most work first",
       "jobsOpen": "Open vacancies: {open} of {total}",
-      "openHint": "At least one of the advert's vacancies is still open for applications in KOC.",
-      "closedHint": "The application period of every vacancy in the advert has ended in KOC; applicants can still wait for screening.",
+      "openHint": "At least one of the advert's vacancies is still open for applications in Oracle.",
+      "closedHint": "The application period of every vacancy in the advert has ended in Oracle; applicants can still wait for screening.",
       "loading": "Loading adverts...",
-      "empty": "No jobs yet. Sync from KOC or create a job to see its advert here."
+      "empty": "No jobs yet. Sync from Oracle or create a job to see its advert here."
     },
     "advert": {
       "subtitle": "The advert's jobs and their applicants",
@@ -738,7 +738,7 @@
     "tabs": {
       "matching": "Matching & attachments",
       "form": "Form data",
-      "formKoc": "Form data (Oracle)"
+      "formHr": "Form data (Oracle)"
     },
     "nav": {
       "prev": "Previous finding",
@@ -761,7 +761,7 @@
       "collapse": "Collapse",
       "expand": "Expand",
       "noRequirements": "No requirements are listed for this vacancy.",
-      "noRequirementsKoc": "KOC's vacancy lists no requirements, so the AI has nothing to match this applicant against.",
+      "noRequirementsHr": "Oracle's vacancy lists no requirements, so the AI has nothing to match this applicant against.",
       "noRequirementsApp": "Add requirements to the job to have the AI match its applicants against them.",
       "noDocuments": "No documents are listed for this vacancy.",
       "oracleFilesBelow": "The files Oracle sent are listed below.",
@@ -827,7 +827,7 @@
     },
     "form": {
       "fromOracle": "From Oracle",
-      "readAt": "Read from KOC {when}"
+      "readAt": "Read from Oracle {when}"
     },
     "notFound": "This applicant could not be found. They may have been removed, or the link is out of date.",
     "specialization": {
@@ -1323,7 +1323,7 @@
       "comment": "Comment on findings and verify them",
       "screen": "Screen applicants (the first verdict)",
       "review": "Review verdicts (approve or send back)",
-      "sync": "Sync from KOC",
+      "sync": "Sync from Oracle",
       "export": "Export applicants to Excel",
       "manage": "Add people and give them roles",
       "all": "Everything",

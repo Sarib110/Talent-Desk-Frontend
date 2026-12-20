@@ -229,11 +229,11 @@
               </div>
 
               <span *ngIf="doc.state === 'missing'" class="shrink-0 text-[11px] text-[var(--text-muted)]">
-                <!-- KOC's data holds files for few applicants: say so, and that the file can be uploaded here -->
-                {{ fromKoc()
+                <!-- Oracle's data holds files for few applicants: say so, and that the file can be uploaded here -->
+                {{ fromHr()
                   ? (canUpload()
-                    ? (translationService.language() === 'ar' ? 'لا يوجد ملف من KOC · ارفعه هنا' : 'No file from KOC · upload it here')
-                    : (translationService.language() === 'ar' ? 'لا يوجد ملف من KOC' : 'No file from KOC'))
+                    ? (translationService.language() === 'ar' ? 'لا يوجد ملف من Oracle · ارفعه هنا' : 'No file from Oracle · upload it here')
+                    : (translationService.language() === 'ar' ? 'لا يوجد ملف من Oracle' : 'No file from Oracle'))
                   : (translationService.language() === 'ar' ? 'لم يُرفع مع الطلب' : 'Not uploaded with the application') }}
               </span>
 

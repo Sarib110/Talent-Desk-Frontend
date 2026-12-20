@@ -953,7 +953,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
 
   private advertSub(advert: AdvertGroup | undefined): string {
     if (!advert) return '';
-    const number = advert.kind === 'koc' ? this.tr('localHiring.adverts.number', { number: String(advert.advertId) }) : '';
+    const number = advert.kind === 'hr' ? this.tr('localHiring.adverts.number', { number: String(advert.advertId) }) : '';
     const n = advert.jobs.length;
     const jobs = n === 1 ? this.tr('team.worksOn.job') : this.tr('team.worksOn.jobs', { count: this.num(n) });
     return [number, jobs].filter(Boolean).join(' · ');

@@ -128,7 +128,7 @@ export class TalkService {
   /**
    * Saves a proposal's changes: all of them as proposed, or with a body only those chosen, each
    * in the user's own wording if given. 409 when it was resolved or a chosen text moved on since;
-   * 400 when a text cannot change (a document without a file, an applicant from KOC's form data);
+   * 400 when a text cannot change (a document without a file, an applicant from Oracle's form data);
    * 422 with `detail.problems` when the user's wording fails the fact check.
    */
   applyProposal(
