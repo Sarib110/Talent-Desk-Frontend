@@ -109,7 +109,7 @@ export class TranslationService {
   updateDocumentAttributes(lang: Language): void {
     if (!isPlatformBrowser(this.platformId)) return;
     const dir = lang === 'ar' ? 'rtl' : 'ltr';
-    const host = document.querySelector('cv-recruitment-root');
+    const host = document.querySelector('talentdesk-root');
     if (host) {
       host.setAttribute('lang', lang);
       host.setAttribute('dir', dir);

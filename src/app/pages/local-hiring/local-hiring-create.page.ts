@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import {
   JobAnnouncementDraft,
   JobRequiredDocument,
@@ -40,7 +40,7 @@ import { TranslationService } from '../../services/translation.service';
 })
 export class LocalHiringCreatePage implements OnInit, OnDestroy {
   private router = inject(Router);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   private dataService = inject(RecruitmentDataService);
   private toastService = inject(ToastService);
   private sanitizer = inject(DomSanitizer);

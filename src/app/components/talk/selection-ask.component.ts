@@ -2,12 +2,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { TalkSelectionDirective } from './talk-selection.directive';
 
-/**
- * Ask Gemini by the words selected on a page, where TalkSelectionDirective places it: Shazam's
- * selection button (legal-analyst src/styles.css .selection-ask), value for value, as on the claims
- * report and the applicant page. Only its click opens the chat. Place it outside the page's
- * `.layout`, so the focus mode's blur never covers it.
- */
 @Component({
   selector: 'app-selection-ask',
   imports: [TranslatePipe],

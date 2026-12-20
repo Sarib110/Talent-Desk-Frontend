@@ -3,11 +3,6 @@ export interface DiffSeg {
   kind: 'same' | 'removed' | 'added';
 }
 
-/**
- * Word-level diff for suggested edits: the LCS over words of legal-analyst's word-diff.ts
- * (trailing whitespace kept with each word), returned as one list so removed and added words
- * read inline, in the order they replace each other.
- */
 export function wordDiff(before: string, after: string): DiffSeg[] {
   const a = before.match(/\S+\s*/g) ?? [];
   const b = after.match(/\S+\s*/g) ?? [];

@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { firstValueFrom } from 'rxjs';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { JobAnnouncementDraft } from '../../services/recruitment-data.service';
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
@@ -13,7 +13,7 @@ import { TranslationService } from '../../services/translation.service';
   templateUrl: './create-job-modal.component.html',
 })
 export class CreateJobModalComponent {
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   private toastService = inject(ToastService);
   translationService = inject(TranslationService);
 

@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist';
-import { BoundingBoxDto } from '../../services/cv-recruitment-api.service';
+import { BoundingBoxDto } from '../../services/talentdesk-api.service';
 import { getAgentBaseUrl } from '../../agent-base-url';
 import { TranslationService } from '../../services/translation.service';
 

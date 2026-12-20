@@ -1,6 +1,5 @@
 <div class="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip min-w-0">
   <div class="app-content flex-1 px-4 sm:px-6 md:px-8 py-5 pb-24 max-w-full">
-  <!-- Ask Gemini docks beside the applicant, as on the claims report: the chat and the page share the width. -->
   <div class="layout" [class.is-expanded]="talk.panelExpanded()">
     @if (showsPanel()) {
       <app-talk-panel class="panel" />
@@ -195,7 +194,6 @@
       }
     </div>
 
-    <!-- The Conversations tab in place of the applicant, under the same header, as on the claims report. -->
     @if (talk.tab() === 'chats') {
       <app-chats-tab />
     }
@@ -755,8 +753,6 @@
     </div>
   }
 
-  <!-- The panel's document, larger, as claims shows a file: with the AI's numbered boxes on the server's PDF of it;
-       a spreadsheet, or a file the server cannot turn into a PDF, as the viewer shows it. Never blurred. -->
   @if (viewerExpanded() && activeViewerDoc(); as doc) {
     <app-file-viewer
       class="talk-keep"
@@ -848,7 +844,6 @@
       (closed)="advertExpanded.set(false)" />
   }
 
-  <!-- Delete on the Conversations tab asks first, as on the claims pages. -->
   <app-talk-dialogs />
   <app-scroll-to-top></app-scroll-to-top>
 </div>

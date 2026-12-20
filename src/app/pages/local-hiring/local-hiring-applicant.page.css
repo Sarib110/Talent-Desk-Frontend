@@ -60,8 +60,6 @@
   background: var(--tone, currentColor);
 }
 
-/* Ask Gemini docks beside the applicant, as on the claims report (claims-report.page.ts, by way
-   of the Best Combination results page): the chat and the page share the width. */
 .layout {
   display: flex;
   align-items: flex-start;
@@ -1594,9 +1592,6 @@
   }
 }
 
-/* Ask Gemini by the words selected on the page (TalkSelectionDirective places it): Shazam's
-   selection button (legal-analyst src/styles.css .selection-ask), value for value, as on the
-   claims report. */
 .selection-ask {
   position: fixed;
   z-index: 60;

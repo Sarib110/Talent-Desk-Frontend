@@ -75,14 +75,6 @@ const APPLIED_FLASH_MS = 1_000;
 /** How long a text the walk-through scrolled to stays highlighted. */
 const SPOTLIGHT_MS = 2_500;
 
-/**
- * State of Ask Gemini on a page: the panel with its conversations, the focus that blurs the rest of
- * the page, and, on the applicant page, the edits the assistant suggests, which are applied from the
- * chat only. The claims results page's state (claims-agent ClaimsReportState) as the Best
- * Combination frontend ported it, without a report: the page keeps its own data and reads it again
- * through `onSaved`. Provided by each page: the applicant page opens it on its applicant (open),
- * every other page on its own scope, where the chat answers only (openPage).
- */
 @Injectable()
 export class TalkState {
   private readonly talkService = inject(TalkService);

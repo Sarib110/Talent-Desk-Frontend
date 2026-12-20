@@ -11,7 +11,7 @@ import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
 import { BatchCvRecord, GeneralPosition, RecruitmentDataService, RequirementVerdict } from '../../services/recruitment-data.service';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { batchScope } from '../../services/talk.service';
 import { TalkState } from '../../components/talk/talk.state';
 import { TalkContext, pageWords } from '../../components/talk/talk.models';
@@ -112,7 +112,7 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
   private headerService = inject(WorkspaceHeaderService);
   private dataService = inject(RecruitmentDataService);
   private toastService = inject(ToastService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   translationService = inject(TranslationService);
 
   protected readonly accept = GENERAL_HIRING_ACCEPT;

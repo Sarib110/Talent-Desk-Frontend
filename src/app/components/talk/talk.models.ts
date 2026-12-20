@@ -1,9 +1,5 @@
 /**
- * Ask Gemini on the CV recruitment pages, as the backend's chat endpoints send it
- * (diyar-united-agents shared/agent_chat; the CV recruitment adapters are hr_agents/cv_recruitment/talk.py
- * for the applicant page, which edits, and page_talk.py for every other page, which answers only).
- * The chat is the claims results page's (claims-agent renewed-results-ui), by way of the Best
- * Combination frontend's port, so all of them look and work the same.
+ * Ask the assistant on TalentDesk pages: the applicant page can propose edits, every other page answers only.
  */
 
 /**

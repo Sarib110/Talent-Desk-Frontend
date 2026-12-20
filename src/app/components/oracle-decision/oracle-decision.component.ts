@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
-  CvRecruitmentApiService,
+  TalentDeskApiService,
   KocLookups,
   OraclePreview,
   OracleRequestRow,
   OracleSendResult,
-} from '../../services/cv-recruitment-api.service';
+} from '../../services/talentdesk-api.service';
 import { LocalHiringApplicantRecord, ReviewState, ReviewStep } from '../../services/recruitment-data.service';
 import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
@@ -501,7 +501,7 @@ interface HistoryLine {
   ],
 })
 export class OracleDecisionComponent implements OnInit {
-  private readonly api = inject(CvRecruitmentApiService);
+  private readonly api = inject(TalentDeskApiService);
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(TranslationService);
 

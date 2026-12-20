@@ -5,12 +5,6 @@ import { TalkIconComponent } from './talk-icon.component';
 import { TalkContext } from './talk.models';
 import { TalkState } from './talk.state';
 
-/**
- * Conversations and Ask Gemini at the top of a page's table, as on the claims history page
- * (claims-agent overview-history: its .chats-button beside the pill, value for value). Ask Gemini
- * opens a new conversation about `context`: the whole page when it is null. Never blurred in focus
- * mode (talk-keep), so the Conversations tab stays one click away.
- */
 @Component({
   selector: 'app-talk-actions',
   imports: [TranslatePipe, AskButtonComponent, TalkIconComponent],

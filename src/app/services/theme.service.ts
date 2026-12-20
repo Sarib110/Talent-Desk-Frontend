@@ -30,7 +30,7 @@ export class ThemeService {
   private applyTheme(theme: Theme): void {
     this.theme.set(theme);
     if (!isPlatformBrowser(this.platformId)) return;
-    const root = document.querySelector('cv-recruitment-root') ?? document.body;
+    const root = document.querySelector('talentdesk-root') ?? document.body;
     if (theme === 'light') {
       root.classList.add('light');
     } else {

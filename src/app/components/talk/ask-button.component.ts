@@ -2,12 +2,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { aiIcon } from '../../ai-brand';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
-/**
- * The "Ask Gemini" pill of a section, the AI summary and words selected on the page:
- * `<button reportAskButton type="button" (click)="…">`. Rows keep the round icon
- * (`reportAskIcon`). The claims report's button (claims-agent components/claims-report/talk-button),
- * value for value, as the bidder, bidder query and award pages carry it.
- */
 @Component({
   selector: 'button[reportAskButton]',
   standalone: true,

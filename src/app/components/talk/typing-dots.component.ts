@@ -1,11 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-/**
- * The chat's waiting dots: Shazam's (legal-analyst floating-legal-assistant .typing-dots), value
- * for value. Three gradient dots lift in turn, a travelling wave. Unlike Shazam's, they keep
- * moving when the computer asks for reduced motion (Windows' Animation effects off, as on remote
- * desktops), where Shazam's stand still.
- */
 @Component({
   selector: 'app-typing-dots',
   standalone: true,

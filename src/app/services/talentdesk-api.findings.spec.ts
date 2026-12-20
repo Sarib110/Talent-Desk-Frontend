@@ -3,17 +3,17 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { firstValueFrom } from 'rxjs';
 import { QUIET } from '../loading.interceptor';
-import { CvRecruitmentApiService } from './cv-recruitment-api.service';
+import { TalentDeskApiService } from './talentdesk-api.service';
 
-describe('CvRecruitmentApiService findings', () => {
-  let api: CvRecruitmentApiService;
+describe('TalentDeskApiService findings', () => {
+  let api: TalentDeskApiService;
   let http: HttpTestingController;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
-    api = TestBed.inject(CvRecruitmentApiService);
+    api = TestBed.inject(TalentDeskApiService);
     http = TestBed.inject(HttpTestingController);
   });
 
@@ -21,7 +21,7 @@ describe('CvRecruitmentApiService findings', () => {
 
   it('posts a comment on one finding, quietly, and hands back the applicant', async () => {
     const reply = firstValueFrom(api.commentOnFinding('job 1', 'app/2', 'koc-major', 'Checked against the original.'));
-    const req = http.expectOne((r) => r.url.endsWith('/local-hiring/jobs/job%201/applicants/app%2F2/findings/koc-major/comments'));
+    const req = http.expectOne((r) => r.url.endsWith('/api/jobs/job%201/applicants/app%2F2/findings/koc-major/comments'));
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ text: 'Checked against the original.' });
     expect(req.request.context.get(QUIET)).toBe(true);

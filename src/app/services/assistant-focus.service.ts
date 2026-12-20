@@ -46,7 +46,7 @@ export class AssistantFocusService {
 
   private applyFocusBlur(section: HTMLElement) {
     this.clearFocusBlur();
-    const root = section.closest<HTMLElement>('cv-recruitment-root') ?? document.body;
+    const root = section.closest<HTMLElement>('talentdesk-root') ?? document.body;
     for (let node: HTMLElement = section; node !== root && node.parentElement; node = node.parentElement) {
       for (const sib of Array.from(node.parentElement.children) as HTMLElement[]) {
         if (sib === node || sib.matches(FOCUS_KEEP_SELECTOR)) continue;

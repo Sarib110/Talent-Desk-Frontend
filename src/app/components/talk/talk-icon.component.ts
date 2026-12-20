@@ -22,11 +22,6 @@ export type TalkIconName =
   | 'reply'
   | 'arrow';
 
-/**
- * Line icons of the chat (the claims report's), drawn in currentColor so they follow the theme. 'lines',
- * 'clear' and 'reply' are the icons of Shazam's assistant (legal-analyst): selected words, clear
- * focus, and a question to ask.
- */
 @Component({
   selector: 'app-talk-icon',
   standalone: true,

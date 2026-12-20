@@ -2,7 +2,7 @@ import { Component, ElementRef, OnDestroy, computed, effect, inject, input, outp
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { RecruitmentDataService } from '../../services/recruitment-data.service';
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
@@ -958,7 +958,7 @@ const OPEN_MARK = 'data-team-open';
   ],
 })
 export class TeamEditorComponent implements OnDestroy {
-  private readonly api = inject(CvRecruitmentApiService);
+  private readonly api = inject(TalentDeskApiService);
   private readonly data = inject(RecruitmentDataService);
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(TranslationService);

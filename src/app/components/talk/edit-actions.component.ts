@@ -181,8 +181,6 @@ import { TypingDotsComponent } from './typing-dots.component';
       button[aria-busy='true'] {
         cursor: progress;
       }
-      /* Shazam's (legal-analyst: flex items-center gap-2 mt-3 text-xs text-[var(--ast-muted)]);
-         the card's .actions gives the 12px above. */
       .applying {
         display: flex;
         align-items: center;

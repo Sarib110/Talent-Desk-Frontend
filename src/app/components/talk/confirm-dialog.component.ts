@@ -1,12 +1,6 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 
-/**
- * The claims frontend's confirmation dialog (claims-agent components/confirm-dialog), value for
- * value: here it asks before a conversation is deleted from the Conversations tab. Its alert icon
- * is drawn inline (claims' assets/icons/alertRed.svg), as the portal serves this app's assets
- * under its own path; the light theme is matched on `.light`, where this app sets it.
- */
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,

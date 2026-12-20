@@ -17,7 +17,7 @@ export interface TeamMember {
   email: string;
   name: string;
   isAdmin: boolean;
-  /** An admin by setting: a platform super user ("super") or an email in CV_REC_TEAM_ADMINS ("settings"). */
+  /** An admin by setting: a platform super user ("super") or an email in TEAM_ADMINS ("settings"). */
   builtIn?: 'super' | 'settings' | null;
   /** False for an admin by setting nobody added on the page (listed, nothing stored to remove). */
   stored?: boolean;

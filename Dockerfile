@@ -1,4 +1,4 @@
-# HR Recruitment Agent frontend (Angular), served by nginx
+# TalentDesk web app (Angular), served by nginx
 FROM node:20-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -10,5 +10,5 @@ RUN npx ng build --configuration ${CONFIGURATION}
 
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /app/dist/cv-recruitment/browser /usr/share/nginx/html
+COPY --from=build /app/dist/talentdesk/browser /usr/share/nginx/html
 EXPOSE 8080

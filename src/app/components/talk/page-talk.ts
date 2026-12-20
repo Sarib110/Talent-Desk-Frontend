@@ -22,7 +22,7 @@ import { applyFocusBlur, clearFocusBlur } from './talk.focus';
 import { PromptSet, TalkContext, TalkSection } from './talk.models';
 import { TalkState } from './talk.state';
 
-/** The backend's limits for a focus (shared/agent_chat FocusBody). */
+/** The backend's limits for a focus (FocusBody in the API). */
 const MAX_FOCUS_TITLE = 300;
 const MAX_FOCUS_TEXT = 8000;
 
@@ -42,11 +42,6 @@ export const PAGE_TALK_IMPORTS = [
   SelectionAskComponent,
 ];
 
-/**
- * The chat docked beside a page's main column, as on the claims history page (overview-history
- * page: gap 24px), and the drawer it becomes on narrow screens. Every page with Ask Gemini lists
- * these with its own styles.
- */
 export const PAGE_TALK_STYLES = `
   .layout {
     display: flex;

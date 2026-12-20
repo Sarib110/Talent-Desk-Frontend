@@ -84,7 +84,7 @@ function quietly(quiet: boolean): { context?: HttpContext } {
 }
 
 @Injectable({ providedIn: 'root' })
-export class CvRecruitmentApiService {
+export class TalentDeskApiService {
   private http = inject(HttpClient);
 
   /** The portal's API_BASE_URL, else its apiBaseUrl, else the environment's; then the agent's prefix. */

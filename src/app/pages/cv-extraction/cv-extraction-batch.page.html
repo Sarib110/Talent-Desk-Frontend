@@ -1,5 +1,4 @@
 <div class="animate-fadeIn">
-<!-- Ask Gemini docks beside the page, as on the claims pages: the chat and the page share the width. -->
 <div class="layout" [class.is-expanded]="talk.panelExpanded()">
   @if (showsPanel()) {
     <app-talk-panel class="cand-panel" />
@@ -259,7 +258,6 @@
     </div>
   </section>
   } @else {
-  <!-- CVs Section: Conversations and Ask Gemini at the table's top, as on the claims history page -->
   <section class="space-y-4 pt-6">
     <div class="talk-keep flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-baseline gap-2.5">
@@ -421,7 +419,6 @@
               </td>
               <td class="px-5 py-3.5 text-end whitespace-nowrap">
                 <div class="inline-flex items-center justify-end gap-2">
-                  <!-- Ask Gemini about the row, as on the claims tables -->
                   <button reportAskIcon type="button"
                     [disabled]="talk.working()"
                     (click)="askAbout(cvContext(cv))"
@@ -474,7 +471,6 @@
           </tbody>
         </table>
       </div>
-      <!-- Paging along the bottom of the table, as on claims' and Best Combination's history tables -->
       <app-pager *ngIf="filteredCvs().length" [page]="currentPage()" [pages]="totalPages()" (pageChange)="goToPage($event)" />
     </div>
     </div>

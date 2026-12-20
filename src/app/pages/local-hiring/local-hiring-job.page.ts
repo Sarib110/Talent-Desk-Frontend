@@ -10,7 +10,7 @@ import { KocSyncComponent } from '../../components/koc-sync/koc-sync.component';
 import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { errorDetailAsync } from '../../services/http-error';
 import { extensionFor, saveBlob } from '../../services/file-save';
 import { FileViewerComponent } from '../../components/file-viewer/file-viewer.component';
@@ -430,7 +430,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   private headerService = inject(WorkspaceHeaderService);
   private toastService = inject(ToastService);
   private dataService = inject(RecruitmentDataService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   translationService = inject(TranslationService);
 
   jobId = '';

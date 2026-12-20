@@ -17,7 +17,7 @@ import DOMPurify from 'dompurify';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { errorDetailAsync } from '../../services/http-error';
 import { extensionFor, saveBlob } from '../../services/file-save';
 import { ExcelPreviewComponent } from './excel-preview.component';
@@ -28,12 +28,6 @@ type Shown = 'pdf' | 'image' | 'text' | 'word' | 'excel' | null;
 const BROWSER_IMAGE = /\.(png|jpe?g|jfif|gif|webp|bmp|svg|avif|ico)$/i;
 const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|vnd\.microsoft\.icon)$/i;
 
-/**
- * One file in a viewer, as claims' (and Best Combination's) file viewer shows it, without the side bar of files: a
- * PDF in the browser's viewer, an image, a text file, a Word file or an Excel sheet (with its sheet tabs) as the
- * backend's HTML, and any other kind as the server's PDF of it. A file that cannot be shown offers its download.
- * With `custom`, the page shows the file itself in the viewer's body (projected content).
- */
 @Component({
   selector: 'app-file-viewer',
   standalone: true,
@@ -160,7 +154,6 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
                     <pre class="text-white/80 text-[13px] leading-relaxed whitespace-pre-wrap font-mono ltr-force">{{ text() }}</pre>
                   </div>
 
-                  <!-- Word and Excel files come as HTML from the backend, as in claims and Best Combination. -->
                   <div *ngIf="shown() === 'word'" class="flex-1 overflow-y-auto custom-scrollbar p-6">
                     <div class="word-preview text-white/85 text-[13px] leading-relaxed" dir="auto" [innerHTML]="wordHtml()"></div>
                   </div>
@@ -196,7 +189,6 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
     :host-context([dir="rtl"]) .corner-filler { right: auto; left: -1rem; }
 
     .ltr-force { direction: ltr !important; display: inline-block; }
-    /* A Word file as Best Combination's viewer styles it; ::ng-deep, as the HTML is set as innerHTML. */
     .word-preview ::ng-deep :is(h1,h2,h3,h4,h5,h6) { font-weight: 600; margin: 0.75em 0 0.4em; }
     .word-preview ::ng-deep h1 { font-size: 1.25em; }
     .word-preview ::ng-deep h2 { font-size: 1.1em; }
@@ -226,7 +218,7 @@ export class FileViewerComponent implements OnChanges {
   @Output() closed = new EventEmitter<void>();
 
   translationService = inject(TranslationService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   private toast = inject(ToastService);
   private sanitizer = inject(DomSanitizer);
 

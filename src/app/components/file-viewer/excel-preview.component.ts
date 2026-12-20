@@ -15,8 +15,6 @@ import { TranslationService } from '../../services/translation.service';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import DOMPurify from 'dompurify';
 
-/** One sheet of a workbook as Excel shows it, with the sheet tabs under it: claims' ExcelPreviewComponent (itself
- *  Best Combination's), value for value. */
 @Component({
   selector: 'app-excel-preview',
   standalone: true,

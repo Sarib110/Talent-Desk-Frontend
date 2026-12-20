@@ -88,8 +88,6 @@ import { TalkIconComponent } from './talk-icon.component';
         margin-bottom: 14px;
         background: var(--talk-rule);
       }
-      /* Shazam's chip of the selected words (legal-analyst .focus-chip), value for value; the
-         message box sits 16px below it there too. */
       .quote-chip {
         display: flex;
         align-items: center;

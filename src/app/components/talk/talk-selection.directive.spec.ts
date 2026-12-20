@@ -21,10 +21,10 @@ describe('TalkSelectionDirective: where a selection is', () => {
   beforeEach(() => {
     document.body.innerHTML = `
       <div id="main">
-        <header><h1 id="title">Evaluation Details</h1></header>
+        <header><h1 id="title">Job Details</h1></header>
         <div data-section="kpis">
-          <span id="label">Best Combination Total Price</span>
-          <span id="total">29,671,695.024 KWD</span>
+          <span id="label">Shortlisted Candidates</span>
+          <span id="total">24</span>
         </div>
         <div data-section="matrix">
           <div data-row="ALPHA CO">
@@ -82,7 +82,7 @@ describe('TalkSelectionDirective: where a selection is', () => {
     expect(askFor(range(document.getElementById('total')!, 0, next, 0), host)).toEqual({
       section: 'kpis',
       row: null,
-      quote: '29,671,695.024 KWD',
+      quote: '24',
     });
   });
 

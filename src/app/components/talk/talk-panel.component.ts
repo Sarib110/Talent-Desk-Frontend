@@ -135,7 +135,6 @@ const REPLY_TOP_GAP = 12;
       :host-context([dir='rtl']) .back-icon {
         transform: none;
       }
-      /* Shazam's focus banner (legal-analyst floating-legal-assistant .focus-banner), value for value. */
       .focus {
         display: flex;
         flex: none;
@@ -231,7 +230,6 @@ const REPLY_TOP_GAP = 12;
         background: var(--talk-bubble);
         color: var(--talk-bubble-text);
       }
-      /* Shazam's quote of the selected words at the top of the user's message, value for value. */
       .bubble-quote {
         display: -webkit-box;
         margin-bottom: 6px;

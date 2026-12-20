@@ -1,5 +1,4 @@
 <div class="animate-fadeIn">
-<!-- Ask Gemini docks beside the page, as on the claims pages: the chat and the page share the width. -->
 <div class="layout" [class.is-expanded]="talk.panelExpanded()">
   @if (showsPanel()) {
     <app-talk-panel class="panel" />
@@ -36,7 +35,6 @@
     </div>
   </section>
 
-  <!-- Adverts: Sync from KOC, Conversations and Ask Gemini at the table's top, as on the claims history page -->
   <section class="space-y-5 pt-6">
     <div class="talk-keep flex flex-wrap items-end justify-between gap-3">
       <div class="space-y-0.5">
@@ -205,7 +203,6 @@
                 </td>
                 <td class="px-5 py-3.5 text-end whitespace-nowrap">
                   <div class="inline-flex items-center justify-end gap-2">
-                    <!-- Ask Gemini about the advert, as on the claims tables -->
                     <button reportAskIcon type="button"
                       [disabled]="talk.working()"
                       (click)="$event.stopPropagation(); askAbout(advertContext(row.advert))"
@@ -228,7 +225,6 @@
           </tbody>
         </table>
       </div>
-      <!-- Paging along the bottom of the table, as on claims' and Best Combination's history tables -->
       <app-pager *ngIf="filteredAdverts().length" [page]="currentPage()" [pages]="totalPages()" (pageChange)="goToPage($event)" />
     </div>
     </div>

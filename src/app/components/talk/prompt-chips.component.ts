@@ -1,12 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { TalkIconComponent } from './talk-icon.component';
 
-/**
- * One-click questions in the Ask Gemini chat: the starter questions under the greeting, or the
- * follow-ups under the latest answer. They are Shazam's suggestion chips (legal-analyst
- * floating-legal-assistant .suggestion-chip), value for value, each coming in 70ms after the one
- * before.
- */
 @Component({
   selector: 'app-prompt-chips',
   standalone: true,

@@ -7,7 +7,7 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { Crumb, PageCrumbsComponent } from '../../components/page-crumbs/page-crumbs.component';
 import { ConfirmDialogComponent } from '../../components/talk/confirm-dialog.component';
 import { TEAM_STYLES } from '../../components/hiring-team/team-styles';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { RecruitmentDataService, LocalHiringJobRecord } from '../../services/recruitment-data.service';
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
@@ -870,7 +870,7 @@ interface RoleColumn {
 export class LocalHiringTeamPage implements OnInit, OnDestroy {
   protected readonly i18n = inject(TranslationService);
   protected readonly data = inject(RecruitmentDataService);
-  private readonly api = inject(CvRecruitmentApiService);
+  private readonly api = inject(TalentDeskApiService);
   private readonly toast = inject(ToastService);
   private readonly headerService = inject(WorkspaceHeaderService);
   private readonly route = inject(ActivatedRoute);

@@ -20,7 +20,7 @@ export class TestAuthPanelComponent implements OnInit {
   isVisible = Boolean((environment as any).showTestAuthPanel === true);
   isOpen = false;
   selectedRoleKey: 'admin' | 'recruiter' | 'reviewer' = 'admin';
-  email = 'sarah_admin@diyarme.com';
+  email = 'admin@example.com';
   name = 'Sarah Admin';
   jwtSecret = (environment as any).jwtSecret || '';
   currentToken = '';

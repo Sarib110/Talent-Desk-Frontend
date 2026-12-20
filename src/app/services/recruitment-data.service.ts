@@ -1,7 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import type { HiringTeam } from '../utils/team';
 import { firstValueFrom } from 'rxjs';
-import { CvRecruitmentApiService } from './cv-recruitment-api.service';
+import { TalentDeskApiService } from './talentdesk-api.service';
 import { SessionService } from './session.service';
 
 export type AttachmentSlotStatus = 'ok' | 'warn' | 'missing';
@@ -503,7 +503,7 @@ export function withDocumentsFirst(list: OnboardingCandidateRecord[]): Onboardin
 
 @Injectable({ providedIn: 'root' })
 export class RecruitmentDataService {
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
 
   readonly loading = signal<boolean>(true);
   readonly error = signal<string | null>(null);

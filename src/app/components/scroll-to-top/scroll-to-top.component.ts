@@ -41,7 +41,7 @@ import { environment } from '../../../environments/environment';
         color: #38bdf8;
         box-shadow: 0 6px 20px rgba(13, 126, 204, 0.25);
       }
-      cv-recruitment-root.light .scroll-top-btn,
+      talentdesk-root.light .scroll-top-btn,
       :host-context(.light) .scroll-top-btn,
       .light .scroll-top-btn {
         background-color: #ffffff;
@@ -49,7 +49,7 @@ import { environment } from '../../../environments/environment';
         color: #0f172a;
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
       }
-      cv-recruitment-root.light .scroll-top-btn:hover,
+      talentdesk-root.light .scroll-top-btn:hover,
       :host-context(.light) .scroll-top-btn:hover,
       .light .scroll-top-btn:hover {
         border-color: #0d7ecc;
@@ -183,7 +183,7 @@ export class ScrollToTopComponent implements OnInit, OnDestroy {
       current = current.parentElement;
     }
 
-    const rootEl = document.querySelector('cv-recruitment-root') as HTMLElement | null;
+    const rootEl = document.querySelector('talentdesk-root') as HTMLElement | null;
     if (rootEl) {
       if (rootEl.scrollTop > 0) {
         this.activeScrollElement = rootEl;
@@ -237,8 +237,8 @@ export class ScrollToTopComponent implements OnInit, OnDestroy {
 
     try {
       if (window.parent && window.parent !== window) {
-        window.parent.postMessage({ type: 'scrollToTop', source: 'cv-recruitment' }, '*');
-        window.parent.postMessage({ type: 'scroll', top: 0, source: 'cv-recruitment' }, '*');
+        window.parent.postMessage({ type: 'scrollToTop', source: 'talentdesk' }, '*');
+        window.parent.postMessage({ type: 'scroll', top: 0, source: 'talentdesk' }, '*');
       }
     } catch {
       // Ignore
@@ -264,7 +264,7 @@ export class ScrollToTopComponent implements OnInit, OnDestroy {
       current = current.parentElement;
     }
 
-    const rootEl = document.querySelector('cv-recruitment-root') as HTMLElement | null;
+    const rootEl = document.querySelector('talentdesk-root') as HTMLElement | null;
     if (rootEl) {
       if (rootEl.scrollTop > 0) {
         try {

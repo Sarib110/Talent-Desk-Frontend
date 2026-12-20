@@ -12,7 +12,7 @@ import { WorkspaceHeaderService } from '../../services/workspace-header.service'
 import { ExtractionBatchesService } from '../../services/extraction-batches.service';
 import { BatchCvRecord, GeneralColumn, GeneralPosition, RecruitmentDataService } from '../../services/recruitment-data.service';
 import { GENERAL_HIRING_STYLES } from './general-hiring.styles';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { saveBlob, saveCsv } from '../../services/file-save';
 import {
   GENERAL_HIRING_ACCEPT,
@@ -205,7 +205,7 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
   private batchesService = inject(ExtractionBatchesService);
   private dataService = inject(RecruitmentDataService);
   private toastService = inject(ToastService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   translationService = inject(TranslationService);
 
   /** The status's one-sentence explanation, shown on hover (utils/status-info.ts). */

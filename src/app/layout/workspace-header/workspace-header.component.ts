@@ -10,7 +10,7 @@ import { WorkspaceHeaderService } from '../../services/workspace-header.service'
 import { RecruitmentDataService } from '../../services/recruitment-data.service';
 import { errorDetail, errorDetailAsync } from '../../services/http-error';
 import { CsvRow, saveBlob, saveCsv } from '../../services/file-save';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { firstValueFrom } from 'rxjs';
 
 @Component({
@@ -27,7 +27,7 @@ export class WorkspaceHeaderComponent implements OnInit {
   themeService = inject(ThemeService);
   headerService = inject(WorkspaceHeaderService);
   private dataService = inject(RecruitmentDataService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
 
   currentLang = this.translationService.language;
 

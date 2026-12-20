@@ -1,5 +1,4 @@
 <div class="animate-fadeIn">
-<!-- Ask Gemini docks beside the page, as on the claims pages: the chat and the page share the width. -->
 <div class="layout" [class.is-expanded]="talk.panelExpanded()">
   @if (showsPanel()) {
     <app-talk-panel class="panel" />
@@ -84,7 +83,6 @@
         </h2>
       </div>
 
-      <!-- Conversations and Ask Gemini at the table's top, as on the claims history page -->
       <div class="talk-keep flex flex-wrap items-center gap-3 self-start sm:self-auto">
         @if (jobFromKoc() && job()?.kocVacancyId) {
           <!-- Sync this vacancy from KOC: its applicants, their status in Oracle and their files (with its advert,
@@ -422,7 +420,6 @@
               </td>
               <td class="px-5 py-3.5 text-end whitespace-nowrap">
                 <div class="inline-flex items-center justify-end gap-2">
-                  <!-- Ask Gemini about the row, as on the claims tables -->
                   <button reportAskIcon type="button"
                     [disabled]="talk.working()"
                     (click)="$event.stopPropagation(); askAbout(applicantContext(app))"
@@ -473,7 +470,6 @@
           </tbody>
         </table>
       </div>
-      <!-- Paging along the bottom of the table, as on claims' and Best Combination's history tables -->
       <app-pager *ngIf="filteredTotal()" [page]="currentPage()" [pages]="totalPages()" (pageChange)="goToPage($event)" />
     </div>
     </div>
@@ -501,7 +497,6 @@
 <!-- "Ask me about this job post", anchored to the bottom of the screen as the page scrolls. -->
 <app-ask-bar [hidden]="talk.tab() !== 'results'" />
 
-  <!-- The announcement in the file viewer, as claims and Best Combination show a file -->
   <app-file-viewer
     *ngIf="isAnnouncementModalOpen()"
     [title]="campaignTitle"

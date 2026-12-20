@@ -1,6 +1,6 @@
 {
   "header": {
-    "title": "CV Recruitment",
+    "title": "TalentDesk",
     "home": "Home",
     "switchToDark": "Switch to Dark Mode",
     "switchToLight": "Switch to Light Mode"
@@ -15,7 +15,7 @@
   },
   "lockdown": {
     "title": "Access Restricted",
-    "message": "Authentication is required to access the CV Recruitment Agent. Please log in through the portal."
+    "message": "Authentication is required to access TalentDesk. Please log in through the portal."
   },
   "modal": {
     "testAuth": {

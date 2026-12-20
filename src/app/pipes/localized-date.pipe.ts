@@ -16,13 +16,9 @@ export class LocalizedDatePipe implements PipeTransform {
   private translationService = inject(TranslationService);
   private datePipe = new DatePipe('en-US');
 
-  /**
-   * The date as "2 November 2026" in the page's language; with a `format` ('yyyy-MM-dd',
-   * 'HH:mm'), in that format, with Arabic digits in Arabic, as the claims pages show it.
-   */
   transform(value: string | Date | null | undefined, format?: string): string {
     if (!value) return '';
-    
+
     const date = typeof value === 'string' ? new Date(value) : value;
 
     // Check if valid date

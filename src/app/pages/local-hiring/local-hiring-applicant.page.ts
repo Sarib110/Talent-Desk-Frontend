@@ -20,7 +20,7 @@ import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { errorDetail, errorDetailAsync } from '../../services/http-error';
 import { extensionFor, saveBlob } from '../../services/file-save';
 import { ScrollToTopComponent } from '../../components/scroll-to-top/scroll-to-top.component';
@@ -205,13 +205,12 @@ export class LocalHiringApplicantPage {
   private router = inject(Router);
   private toastService = inject(ToastService);
   private dataService = inject(RecruitmentDataService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   private host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private destroyRef = inject(DestroyRef);
   private cdr = inject(ChangeDetectorRef);
   translationService = inject(TranslationService);
 
-  /** Ask Gemini about this applicant: the claims results page's chat (components/talk). */
   protected readonly talk = inject(TalkState);
   /** The chat docks beside the applicant while it is open and the page shows the applicant. */
   protected readonly showsPanel = computed(() => this.talk.panelOpen() && this.talk.tab() === 'results');
@@ -1467,7 +1466,6 @@ export class LocalHiringApplicantPage {
     return context?.section === section && context.row === undefined;
   }
 
-  /** The text the chat's suggested edit shows is lit on the page, as on the claims report. */
   protected isSpotlit(id: string): boolean {
     return this.talk.spotlight() === id;
   }

@@ -1,6 +1,5 @@
 <div class="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip min-w-0">
   <div class="app-content flex-1 px-4 sm:px-6 md:px-10 py-6 pb-24 max-w-full">
-  <!-- Ask Gemini docks beside the CV, as on the claims pages: the chat and the page share the width. -->
   <div class="layout" [class.is-expanded]="talk.panelExpanded()">
     @if (showsPanel()) {
       <app-talk-panel class="panel" />
@@ -285,7 +284,6 @@
                 <div class="text-[10px] text-[var(--text-muted)] leading-snug px-0.5">{{ field.note }}</div>
               }
               </div>
-              <!-- Ask Gemini about the field, as on the claims tables -->
               <button reportAskIcon type="button" class="shrink-0"
                 [disabled]="talk.working()"
                 (click)="askAbout(fieldContext(section, field))"

@@ -14,19 +14,19 @@ export const ROLE_PRESETS: Record<string, JwtRolePreset> = {
   admin: {
     name: 'Admin',
     roleList: ['admin', 'recruiter', 'reviewer'],
-    defaultEmail: 'sarah_admin@diyarme.com',
+    defaultEmail: 'admin@example.com',
     defaultName: 'Sarah Admin',
   },
   recruiter: {
     name: 'Recruiter',
     roleList: ['recruiter'],
-    defaultEmail: 'recruiter@diyarme.com',
+    defaultEmail: 'recruiter@example.com',
     defaultName: 'HR Recruiter',
   },
   reviewer: {
     name: 'Reviewer',
     roleList: ['reviewer'],
-    defaultEmail: 'reviewer@diyarme.com',
+    defaultEmail: 'reviewer@example.com',
     defaultName: 'Hiring Reviewer',
   },
 };
@@ -42,7 +42,7 @@ export class TestAuthService {
 
   async generateTestToken(
     roles: string[] = ['admin', 'recruiter', 'reviewer'],
-    email = 'sarah_admin@diyarme.com',
+    email = 'admin@example.com',
     name = 'Sarah Admin',
     secret = this.DEFAULT_SECRET
   ): Promise<string> {
@@ -61,7 +61,7 @@ export class TestAuthService {
       email,
       name,
       roles,
-      iss: 'delve',
+      iss: 'talentdesk',
       aud: 'agent-ui',
       iat: now,
       exp: now + 30 * 24 * 60 * 60,

@@ -9,7 +9,7 @@ import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
 import { ExtractionBatchesService, ExtractionBatch } from '../../services/extraction-batches.service';
 import { RecruitmentDataService } from '../../services/recruitment-data.service';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { GENERAL_HIRING_ACCEPT, acceptedFiles, filesSummary } from './general-hiring';
 import { CV_EXTRACTION_SCOPE } from '../../services/talk.service';
 import { TalkState } from '../../components/talk/talk.state';
@@ -383,7 +383,7 @@ export class CvExtractionPage extends PageTalkHost {
   private router = inject(Router);
   private batchesService = inject(ExtractionBatchesService);
   dataService = inject(RecruitmentDataService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
 
   // ── General Hiring: New batch, or files dropped anywhere on the page, make a batch (no form) ──
 

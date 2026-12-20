@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { CvRecruitmentApiService, KocStatus, KocSyncRun } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService, KocStatus, KocSyncRun } from '../../services/talentdesk-api.service';
 import { RecruitmentDataService } from '../../services/recruitment-data.service';
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
@@ -190,7 +190,7 @@ const POLL_MS = 4000;
   ],
 })
 export class KocSyncComponent implements OnInit {
-  private readonly api = inject(CvRecruitmentApiService);
+  private readonly api = inject(TalentDeskApiService);
   private readonly data = inject(RecruitmentDataService);
   private readonly toast = inject(ToastService);
   protected readonly i18n = inject(TranslationService);

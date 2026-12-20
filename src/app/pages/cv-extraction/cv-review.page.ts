@@ -8,7 +8,7 @@ import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
 import { ScrollToTopComponent } from '../../components/scroll-to-top/scroll-to-top.component';
 import { RecruitmentDataService } from '../../services/recruitment-data.service';
-import { CvRecruitmentApiService, BoundingBoxDto } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService, BoundingBoxDto } from '../../services/talentdesk-api.service';
 import { PdfHighlightViewerComponent, PDF_FIT_ZOOM } from '../../components/pdf-highlight-viewer/pdf-highlight-viewer.component';
 import { cvScope } from '../../services/talk.service';
 import { TalkState } from '../../components/talk/talk.state';
@@ -435,7 +435,7 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
   private router = inject(Router);
   private toastService = inject(ToastService);
   private dataService = inject(RecruitmentDataService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   private cdr = inject(ChangeDetectorRef);
   translationService = inject(TranslationService);
 

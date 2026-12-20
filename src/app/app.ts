@@ -8,7 +8,7 @@ import { TranslationService } from './services/translation.service';
 import { TestAuthService } from './services/test-auth.service';
 
 @Component({
-  selector: 'cv-recruitment-root',
+  selector: 'talentdesk-root',
   standalone: true,
   imports: [RouterOutlet, ToastComponent, TestAuthPanelComponent],
   template: `
@@ -18,7 +18,7 @@ import { TestAuthService } from './services/test-auth.service';
   `,
 })
 export class App {
-  title = 'cv-recruitment-frontend';
+  title = 'talentdesk';
 
   constructor() {
     inject(PortalIntegrationService);

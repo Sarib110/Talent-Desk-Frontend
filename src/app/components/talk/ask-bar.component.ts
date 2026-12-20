@@ -14,13 +14,6 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { TalkIconComponent } from './talk-icon.component';
 import { aiIcon } from '../../ai-brand';
 
-/**
- * "Ask me about this evaluation" ("Ask about all evaluations" on the history page): always on the
- * page, anchored to the bottom of the screen while the page scrolls; its question starts a new
- * conversation about the whole evaluation, and on the history page about every evaluation. It
- * steps aside while the chat, which has its own message box, is open. Place it as the last item
- * of the scrolling page. The claims pages' bar, value for value.
- */
 @Component({
   selector: 'app-ask-bar',
   standalone: true,

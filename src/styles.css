@@ -1,7 +1,7 @@
 @import 'tailwindcss';
 
 /* ─── Dark Theme Variables (Default) ───────────────────── */
-cv-recruitment-root {
+talentdesk-root {
   --bg-app: #212121;
   --bg-card: #1e2128;
   --border-card: rgba(255, 255, 255, 0.08);
@@ -60,19 +60,19 @@ cv-recruitment-root {
   --assistant-split-w: clamp(340px, 32vw, 560px);
 }
 
-cv-recruitment-root .app-content {
+talentdesk-root .app-content {
   transition: padding 0.3s ease;
 }
 
 @media (min-width: 768px) {
-  cv-recruitment-root .app-content.assistant-split,
-  cv-recruitment-root.assistant-split {
+  talentdesk-root .app-content.assistant-split,
+  talentdesk-root.assistant-split {
     padding-inline-end: calc(var(--assistant-split-w) + 1rem + 2.25rem);
   }
 }
 
 /* ─── Light Theme Overrides ──────────────────────────────── */
-cv-recruitment-root.light {
+talentdesk-root.light {
   --bg-app: #ffffff;
   --bg-card: #f8fafc;
   --border-card: #94a3b8;
@@ -125,45 +125,45 @@ cv-recruitment-root.light {
   --font-alexandria: 'Alexandria', sans-serif;
 }
 
-/* ─── Font & Weight Scoped to cv-recruitment-root ─── */
-cv-recruitment-root *, cv-recruitment-root *::before, cv-recruitment-root *::after {
+/* ─── Font & Weight Scoped to talentdesk-root ─── */
+talentdesk-root *, talentdesk-root *::before, talentdesk-root *::after {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   font-family: 'Poppins', sans-serif;
 }
 
-cv-recruitment-root[dir='rtl'] *,
-cv-recruitment-root[dir='rtl'] *::before,
-cv-recruitment-root[dir='rtl'] *::after {
+talentdesk-root[dir='rtl'] *,
+talentdesk-root[dir='rtl'] *::before,
+talentdesk-root[dir='rtl'] *::after {
   font-family: 'Alexandria', 'Cairo', 'Poppins', sans-serif;
 }
 
-cv-recruitment-root button,
-cv-recruitment-root input,
-cv-recruitment-root select,
-cv-recruitment-root textarea,
-cv-recruitment-root div,
-cv-recruitment-root p,
-cv-recruitment-root span,
-cv-recruitment-root h1,
-cv-recruitment-root h2,
-cv-recruitment-root h3,
-cv-recruitment-root h4,
-cv-recruitment-root h5,
-cv-recruitment-root h6,
-cv-recruitment-root label,
-cv-recruitment-root a {
+talentdesk-root button,
+talentdesk-root input,
+talentdesk-root select,
+talentdesk-root textarea,
+talentdesk-root div,
+talentdesk-root p,
+talentdesk-root span,
+talentdesk-root h1,
+talentdesk-root h2,
+talentdesk-root h3,
+talentdesk-root h4,
+talentdesk-root h5,
+talentdesk-root h6,
+talentdesk-root label,
+talentdesk-root a {
   font-weight: 300;
 }
 
-cv-recruitment-root .font-light { font-weight: 300 !important; }
-cv-recruitment-root .font-normal { font-weight: 300 !important; }
-cv-recruitment-root .font-medium { font-weight: 400 !important; }
-cv-recruitment-root .font-semibold { font-weight: 500 !important; }
-cv-recruitment-root .font-bold, cv-recruitment-root .font-extrabold, cv-recruitment-root .font-black { font-weight: 600 !important; }
+talentdesk-root .font-light { font-weight: 300 !important; }
+talentdesk-root .font-normal { font-weight: 300 !important; }
+talentdesk-root .font-medium { font-weight: 400 !important; }
+talentdesk-root .font-semibold { font-weight: 500 !important; }
+talentdesk-root .font-bold, talentdesk-root .font-extrabold, talentdesk-root .font-black { font-weight: 600 !important; }
 
 /* Select Dropdowns */
-cv-recruitment-root select {
+talentdesk-root select {
   appearance: none !important;
   -webkit-appearance: none !important;
   padding-inline-start: 14px !important;
@@ -174,21 +174,21 @@ cv-recruitment-root select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='rgba(255,255,255,0.7)' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
 }
 
-cv-recruitment-root[dir='rtl'] select {
+talentdesk-root[dir='rtl'] select {
   background-position: left 14px center !important;
 }
 
-cv-recruitment-root.light select {
+talentdesk-root.light select {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23334155' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
 }
 
-cv-recruitment-root select option {
+talentdesk-root select option {
   background-color: var(--bg-card);
   color: var(--text-primary);
 }
 
 /* Table Checkbox */
-cv-recruitment-root .table-checkbox {
+talentdesk-root .table-checkbox {
   appearance: none;
   -webkit-appearance: none;
   width: 14px;
@@ -205,22 +205,22 @@ cv-recruitment-root .table-checkbox {
   transition: all 0.15s ease;
 }
 
-cv-recruitment-root .table-checkbox:hover {
+talentdesk-root .table-checkbox:hover {
   border-color: rgba(255, 255, 255, 0.4);
   background-color: rgba(255, 255, 255, 0.08);
 }
 
-cv-recruitment-root.light .table-checkbox:hover {
+talentdesk-root.light .table-checkbox:hover {
   border-color: rgba(0, 0, 0, 0.4);
   background-color: rgba(0, 0, 0, 0.05);
 }
 
-cv-recruitment-root .table-checkbox:checked {
+talentdesk-root .table-checkbox:checked {
   background-color: #0d7ecc;
   border-color: #0d7ecc;
 }
 
-cv-recruitment-root .table-checkbox:checked::after {
+talentdesk-root .table-checkbox:checked::after {
   content: '';
   width: 3.5px;
   height: 7px;
@@ -230,14 +230,14 @@ cv-recruitment-root .table-checkbox:checked::after {
   margin-bottom: 1.5px;
 }
 
-/* Scrollbars Scoped to cv-recruitment-root */
-cv-recruitment-root ::-webkit-scrollbar { width: 6px; height: 6px; }
-cv-recruitment-root ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
-cv-recruitment-root ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
-cv-recruitment-root ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+/* Scrollbars Scoped to talentdesk-root */
+talentdesk-root ::-webkit-scrollbar { width: 6px; height: 6px; }
+talentdesk-root ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
+talentdesk-root ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
+talentdesk-root ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
 
 /* Navigation Tab Buttons */
-cv-recruitment-root .nav-tab-btn {
+talentdesk-root .nav-tab-btn {
   font-size: 13px;
   font-weight: 400;
   color: var(--text-secondary);
@@ -250,18 +250,18 @@ cv-recruitment-root .nav-tab-btn {
   white-space: nowrap;
 }
 
-cv-recruitment-root .nav-tab-btn:hover {
+talentdesk-root .nav-tab-btn:hover {
   color: var(--text-primary);
 }
 
-cv-recruitment-root .nav-tab-btn.active {
+talentdesk-root .nav-tab-btn.active {
   color: #0d7ecc;
   border-bottom-color: #0d7ecc;
   font-weight: 500;
 }
 
 /* Secondary Buttons */
-cv-recruitment-root .header-btn {
+talentdesk-root .header-btn {
   background: var(--bg-btn);
   border: 1px solid var(--border-btn);
   color: var(--text-secondary);
@@ -269,38 +269,38 @@ cv-recruitment-root .header-btn {
   cursor: pointer;
 }
 
-cv-recruitment-root .header-btn:hover {
+talentdesk-root .header-btn:hover {
   background: var(--bg-btn-hover);
   color: var(--text-primary);
 }
 
-cv-recruitment-root .header-btn:disabled {
+talentdesk-root .header-btn:disabled {
   cursor: not-allowed;
 }
 
-cv-recruitment-root .header-btn:disabled:hover {
+talentdesk-root .header-btn:disabled:hover {
   background: var(--bg-btn);
   color: var(--text-secondary);
 }
 
 /* ─── Host Portal Responsive Layout Support ─── */
-cv-recruitment-root main, cv-recruitment-root .flex-1, cv-recruitment-root .grid, cv-recruitment-root .flex {
+talentdesk-root main, talentdesk-root .flex-1, talentdesk-root .grid, talentdesk-root .flex {
   min-width: 0;
 }
 
 /* ─── Text Alignment Shielded From the Portal ─── */
-:root[dir] cv-recruitment-root :is(div, span, h1, h2, h3, h4, h5, h6) {
+:root[dir] talentdesk-root :is(div, span, h1, h2, h3, h4, h5, h6) {
   text-align: inherit;
 }
 
-cv-recruitment-root .text-center { text-align: center !important; }
-cv-recruitment-root .text-start  { text-align: start !important; }
-cv-recruitment-root .text-end    { text-align: end !important; }
-cv-recruitment-root .text-left   { text-align: left !important; }
-cv-recruitment-root .text-right  { text-align: right !important; }
+talentdesk-root .text-center { text-align: center !important; }
+talentdesk-root .text-start  { text-align: start !important; }
+talentdesk-root .text-end    { text-align: end !important; }
+talentdesk-root .text-left   { text-align: left !important; }
+talentdesk-root .text-right  { text-align: right !important; }
 
 /* ─── Encapsulated Table & Column Alignment System (Immune to Host Portal Overrides) ─── */
-cv-recruitment-root table {
+talentdesk-root table {
   display: table !important;
   width: 100% !important;
   border-collapse: collapse !important;
@@ -312,12 +312,12 @@ cv-recruitment-root table {
   text-indent: 0 !important;
 }
 
-cv-recruitment-root table.table-fixed {
+talentdesk-root table.table-fixed {
   table-layout: fixed !important;
 }
 
-cv-recruitment-root thead,
-cv-recruitment-root table thead {
+talentdesk-root thead,
+talentdesk-root table thead {
   display: table-header-group !important;
   vertical-align: middle !important;
   box-sizing: border-box !important;
@@ -325,8 +325,8 @@ cv-recruitment-root table thead {
   padding: 0 !important;
 }
 
-cv-recruitment-root tbody,
-cv-recruitment-root table tbody {
+talentdesk-root tbody,
+talentdesk-root table tbody {
   display: table-row-group !important;
   vertical-align: middle !important;
   box-sizing: border-box !important;
@@ -334,230 +334,230 @@ cv-recruitment-root table tbody {
   padding: 0 !important;
 }
 
-cv-recruitment-root tfoot,
-cv-recruitment-root table tfoot {
+talentdesk-root tfoot,
+talentdesk-root table tfoot {
   display: table-footer-group !important;
   vertical-align: middle !important;
   box-sizing: border-box !important;
 }
 
-cv-recruitment-root tr,
-cv-recruitment-root table tr {
+talentdesk-root tr,
+talentdesk-root table tr {
   display: table-row !important;
   vertical-align: inherit !important;
   box-sizing: border-box !important;
 }
 
-cv-recruitment-root th,
-cv-recruitment-root td,
-cv-recruitment-root table th,
-cv-recruitment-root table td {
+talentdesk-root th,
+talentdesk-root td,
+talentdesk-root table th,
+talentdesk-root table td {
   display: table-cell !important;
   box-sizing: border-box !important;
   vertical-align: middle !important;
 }
 
-cv-recruitment-root th,
-cv-recruitment-root table th {
+talentdesk-root th,
+talentdesk-root table th {
   font-weight: 500;
 }
 
-cv-recruitment-root table tr,
-cv-recruitment-root table th,
-cv-recruitment-root table td {
+talentdesk-root table tr,
+talentdesk-root table th,
+talentdesk-root table td {
   border-color: var(--border-divider, rgba(255, 255, 255, 0.08));
 }
 
-cv-recruitment-root .divide-y > * {
+talentdesk-root .divide-y > * {
   border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
-cv-recruitment-root.light .divide-y > * {
+talentdesk-root.light .divide-y > * {
   border-color: #e2e8f0 !important;
 }
 
-cv-recruitment-root table th.text-start,
-cv-recruitment-root table td.text-start {
+talentdesk-root table th.text-start,
+talentdesk-root table td.text-start {
   text-align: start !important;
 }
 
-cv-recruitment-root table th.text-end,
-cv-recruitment-root table td.text-end {
+talentdesk-root table th.text-end,
+talentdesk-root table td.text-end {
   text-align: end !important;
 }
 
-cv-recruitment-root table th.text-center,
-cv-recruitment-root table td.text-center {
+talentdesk-root table th.text-center,
+talentdesk-root table td.text-center {
   text-align: center !important;
 }
 
-cv-recruitment-root table th.text-left,
-cv-recruitment-root table td.text-left {
+talentdesk-root table th.text-left,
+talentdesk-root table td.text-left {
   text-align: left !important;
 }
 
-cv-recruitment-root table th.text-right,
-cv-recruitment-root table td.text-right {
+talentdesk-root table th.text-right,
+talentdesk-root table td.text-right {
   text-align: right !important;
 }
 
-cv-recruitment-root table th.align-top,
-cv-recruitment-root table td.align-top {
+talentdesk-root table th.align-top,
+talentdesk-root table td.align-top {
   vertical-align: top !important;
 }
 
-cv-recruitment-root table th.align-middle,
-cv-recruitment-root table td.align-middle {
+talentdesk-root table th.align-middle,
+talentdesk-root table td.align-middle {
   vertical-align: middle !important;
 }
 
 /* ─── Encapsulated Grid Table System (Header & Rows Lock) ─── */
-cv-recruitment-root .grid-cols-12:not(.hidden) {
+talentdesk-root .grid-cols-12:not(.hidden) {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
   box-sizing: border-box !important;
 }
 
 @media (min-width: 768px) {
-  cv-recruitment-root .md\:grid:not(.hidden) {
+  talentdesk-root .md\:grid:not(.hidden) {
     display: grid !important;
   }
-  cv-recruitment-root .md\:grid-cols-12 {
+  talentdesk-root .md\:grid-cols-12 {
     display: grid !important;
     grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
     box-sizing: border-box !important;
   }
-  cv-recruitment-root .md\:justify-end {
+  talentdesk-root .md\:justify-end {
     justify-content: flex-end !important;
   }
-  cv-recruitment-root .md\:justify-center {
+  talentdesk-root .md\:justify-center {
     justify-content: center !important;
   }
-  cv-recruitment-root .md\:justify-start {
+  talentdesk-root .md\:justify-start {
     justify-content: flex-start !important;
   }
-  cv-recruitment-root .md\:text-end {
+  talentdesk-root .md\:text-end {
     text-align: end !important;
   }
-  cv-recruitment-root .md\:text-center {
+  talentdesk-root .md\:text-center {
     text-align: center !important;
   }
-  cv-recruitment-root .md\:text-start {
+  talentdesk-root .md\:text-start {
     text-align: start !important;
   }
 }
 
 @media (min-width: 1024px) {
-  cv-recruitment-root .lg\:grid:not(.hidden) {
+  talentdesk-root .lg\:grid:not(.hidden) {
     display: grid !important;
   }
-  cv-recruitment-root .lg\:grid-cols-12 {
+  talentdesk-root .lg\:grid-cols-12 {
     display: grid !important;
     grid-template-columns: repeat(12, minmax(0, 1fr)) !important;
     box-sizing: border-box !important;
   }
-  cv-recruitment-root .lg\:justify-end {
+  talentdesk-root .lg\:justify-end {
     justify-content: flex-end !important;
   }
-  cv-recruitment-root .lg\:justify-center {
+  talentdesk-root .lg\:justify-center {
     justify-content: center !important;
   }
-  cv-recruitment-root .lg\:justify-start {
+  talentdesk-root .lg\:justify-start {
     justify-content: flex-start !important;
   }
-  cv-recruitment-root .lg\:text-end {
+  talentdesk-root .lg\:text-end {
     text-align: end !important;
   }
-  cv-recruitment-root .lg\:text-center {
+  talentdesk-root .lg\:text-center {
     text-align: center !important;
   }
-  cv-recruitment-root .lg\:text-start {
+  talentdesk-root .lg\:text-start {
     text-align: start !important;
   }
 }
 
-cv-recruitment-root .grid-cols-12 > *,
-cv-recruitment-root [class*="grid-cols-"] > * {
+talentdesk-root .grid-cols-12 > *,
+talentdesk-root [class*="grid-cols-"] > * {
   min-width: 0 !important;
   box-sizing: border-box !important;
 }
 
 @media (min-width: 768px) {
-  cv-recruitment-root .md\:grid-cols-12 > * {
+  talentdesk-root .md\:grid-cols-12 > * {
     min-width: 0 !important;
     box-sizing: border-box !important;
   }
 }
 
 @media (min-width: 1024px) {
-  cv-recruitment-root .lg\:grid-cols-12 > * {
+  talentdesk-root .lg\:grid-cols-12 > * {
     min-width: 0 !important;
     box-sizing: border-box !important;
   }
 }
 
-cv-recruitment-root .col-span-1  { grid-column: span 1 / span 1 !important; }
-cv-recruitment-root .col-span-2  { grid-column: span 2 / span 2 !important; }
-cv-recruitment-root .col-span-3  { grid-column: span 3 / span 3 !important; }
-cv-recruitment-root .col-span-4  { grid-column: span 4 / span 4 !important; }
-cv-recruitment-root .col-span-5  { grid-column: span 5 / span 5 !important; }
-cv-recruitment-root .col-span-6  { grid-column: span 6 / span 6 !important; }
-cv-recruitment-root .col-span-7  { grid-column: span 7 / span 7 !important; }
-cv-recruitment-root .col-span-8  { grid-column: span 8 / span 8 !important; }
-cv-recruitment-root .col-span-9  { grid-column: span 9 / span 9 !important; }
-cv-recruitment-root .col-span-10 { grid-column: span 10 / span 10 !important; }
-cv-recruitment-root .col-span-11 { grid-column: span 11 / span 11 !important; }
-cv-recruitment-root .col-span-12 { grid-column: span 12 / span 12 !important; }
+talentdesk-root .col-span-1  { grid-column: span 1 / span 1 !important; }
+talentdesk-root .col-span-2  { grid-column: span 2 / span 2 !important; }
+talentdesk-root .col-span-3  { grid-column: span 3 / span 3 !important; }
+talentdesk-root .col-span-4  { grid-column: span 4 / span 4 !important; }
+talentdesk-root .col-span-5  { grid-column: span 5 / span 5 !important; }
+talentdesk-root .col-span-6  { grid-column: span 6 / span 6 !important; }
+talentdesk-root .col-span-7  { grid-column: span 7 / span 7 !important; }
+talentdesk-root .col-span-8  { grid-column: span 8 / span 8 !important; }
+talentdesk-root .col-span-9  { grid-column: span 9 / span 9 !important; }
+talentdesk-root .col-span-10 { grid-column: span 10 / span 10 !important; }
+talentdesk-root .col-span-11 { grid-column: span 11 / span 11 !important; }
+talentdesk-root .col-span-12 { grid-column: span 12 / span 12 !important; }
 
 @media (min-width: 768px) {
-  cv-recruitment-root .md\:col-span-1  { grid-column: span 1 / span 1 !important; }
-  cv-recruitment-root .md\:col-span-2  { grid-column: span 2 / span 2 !important; }
-  cv-recruitment-root .md\:col-span-3  { grid-column: span 3 / span 3 !important; }
-  cv-recruitment-root .md\:col-span-4  { grid-column: span 4 / span 4 !important; }
-  cv-recruitment-root .md\:col-span-5  { grid-column: span 5 / span 5 !important; }
-  cv-recruitment-root .md\:col-span-6  { grid-column: span 6 / span 6 !important; }
-  cv-recruitment-root .md\:col-span-7  { grid-column: span 7 / span 7 !important; }
-  cv-recruitment-root .md\:col-span-8  { grid-column: span 8 / span 8 !important; }
-  cv-recruitment-root .md\:col-span-9  { grid-column: span 9 / span 9 !important; }
-  cv-recruitment-root .md\:col-span-10 { grid-column: span 10 / span 10 !important; }
-  cv-recruitment-root .md\:col-span-11 { grid-column: span 11 / span 11 !important; }
-  cv-recruitment-root .md\:col-span-12 { grid-column: span 12 / span 12 !important; }
+  talentdesk-root .md\:col-span-1  { grid-column: span 1 / span 1 !important; }
+  talentdesk-root .md\:col-span-2  { grid-column: span 2 / span 2 !important; }
+  talentdesk-root .md\:col-span-3  { grid-column: span 3 / span 3 !important; }
+  talentdesk-root .md\:col-span-4  { grid-column: span 4 / span 4 !important; }
+  talentdesk-root .md\:col-span-5  { grid-column: span 5 / span 5 !important; }
+  talentdesk-root .md\:col-span-6  { grid-column: span 6 / span 6 !important; }
+  talentdesk-root .md\:col-span-7  { grid-column: span 7 / span 7 !important; }
+  talentdesk-root .md\:col-span-8  { grid-column: span 8 / span 8 !important; }
+  talentdesk-root .md\:col-span-9  { grid-column: span 9 / span 9 !important; }
+  talentdesk-root .md\:col-span-10 { grid-column: span 10 / span 10 !important; }
+  talentdesk-root .md\:col-span-11 { grid-column: span 11 / span 11 !important; }
+  talentdesk-root .md\:col-span-12 { grid-column: span 12 / span 12 !important; }
 }
 
 @media (min-width: 1024px) {
-  cv-recruitment-root .lg\:col-span-1  { grid-column: span 1 / span 1 !important; }
-  cv-recruitment-root .lg\:col-span-2  { grid-column: span 2 / span 2 !important; }
-  cv-recruitment-root .lg\:col-span-3  { grid-column: span 3 / span 3 !important; }
-  cv-recruitment-root .lg\:col-span-4  { grid-column: span 4 / span 4 !important; }
-  cv-recruitment-root .lg\:col-span-5  { grid-column: span 5 / span 5 !important; }
-  cv-recruitment-root .lg\:col-span-6  { grid-column: span 6 / span 6 !important; }
-  cv-recruitment-root .lg\:col-span-7  { grid-column: span 7 / span 7 !important; }
-  cv-recruitment-root .lg\:col-span-8  { grid-column: span 8 / span 8 !important; }
-  cv-recruitment-root .lg\:col-span-9  { grid-column: span 9 / span 9 !important; }
-  cv-recruitment-root .lg\:col-span-10 { grid-column: span 10 / span 10 !important; }
-  cv-recruitment-root .lg\:col-span-11 { grid-column: span 11 / span 11 !important; }
-  cv-recruitment-root .lg\:col-span-12 { grid-column: span 12 / span 12 !important; }
+  talentdesk-root .lg\:col-span-1  { grid-column: span 1 / span 1 !important; }
+  talentdesk-root .lg\:col-span-2  { grid-column: span 2 / span 2 !important; }
+  talentdesk-root .lg\:col-span-3  { grid-column: span 3 / span 3 !important; }
+  talentdesk-root .lg\:col-span-4  { grid-column: span 4 / span 4 !important; }
+  talentdesk-root .lg\:col-span-5  { grid-column: span 5 / span 5 !important; }
+  talentdesk-root .lg\:col-span-6  { grid-column: span 6 / span 6 !important; }
+  talentdesk-root .lg\:col-span-7  { grid-column: span 7 / span 7 !important; }
+  talentdesk-root .lg\:col-span-8  { grid-column: span 8 / span 8 !important; }
+  talentdesk-root .lg\:col-span-9  { grid-column: span 9 / span 9 !important; }
+  talentdesk-root .lg\:col-span-10 { grid-column: span 10 / span 10 !important; }
+  talentdesk-root .lg\:col-span-11 { grid-column: span 11 / span 11 !important; }
+  talentdesk-root .lg\:col-span-12 { grid-column: span 12 / span 12 !important; }
 }
 
-cv-recruitment-root .gap-4 { gap: 1rem !important; }
-cv-recruitment-root .gap-3 { gap: 0.75rem !important; }
-cv-recruitment-root .gap-2 { gap: 0.5rem !important; }
+talentdesk-root .gap-4 { gap: 1rem !important; }
+talentdesk-root .gap-3 { gap: 0.75rem !important; }
+talentdesk-root .gap-2 { gap: 0.5rem !important; }
 
-cv-recruitment-root .table-responsive-wrapper {
+talentdesk-root .table-responsive-wrapper {
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
 
-cv-recruitment-root .modal-content-responsive {
+talentdesk-root .modal-content-responsive {
   width: min(100%, 34rem);
   max-height: 90vh;
   overflow-y: auto;
 }
 
 @media (max-width: 1100px) {
-  cv-recruitment-root .top-bar-flex {
+  talentdesk-root .top-bar-flex {
     flex-direction: column !important;
     align-items: stretch !important;
   }
@@ -642,12 +642,6 @@ tr.focus-target > td {
   .selection-ask { animation: none; }
 }
 
-/* ─── Ask Gemini on every page of the agent: the claims pages' chat ─────────────────
-   The colours of the chat docked beside each page, dark first, then the light theme: the
-   claims report's (claims-agent src/styles.css), value for value, as the Best Combination and
-   bidder pages carry them, so every agent's chat looks the same. The variables keep claims' names
-   (--report-*, --talk-*, and --ast-* for Shazam's assistant colours). The focus mode's blur is
-   the .focus-dim rule above, which has claims' values. */
 :is(app-local-hiring-applicant-page, app-home-page, app-cv-extraction-page, app-cv-extraction-batch-page, app-cv-extraction-position-page, app-cv-review-page, app-local-hiring-page, app-local-hiring-job-page, app-local-hiring-advert-page, app-local-hiring-create-page, app-local-hiring-team-page, app-onboarding-page, app-onboarding-candidate-page) {
   --report-surface: #222222;
   --report-card-border: rgba(255, 255, 255, 0.05);
@@ -730,11 +724,10 @@ tr.focus-target > td {
   );
   --ask-shadow: 0 0 22px rgba(57, 64, 94, 0.55);
   --report-panel-width: clamp(400px, 30vw, 600px);
-  /* The claims table's ring round the row the chat is on. */
   --focus-ring: color-mix(in srgb, var(--report-clarify) 55%, transparent);
 }
 
-cv-recruitment-root.light :is(app-local-hiring-applicant-page, app-home-page, app-cv-extraction-page, app-cv-extraction-batch-page, app-cv-extraction-position-page, app-cv-review-page, app-local-hiring-page, app-local-hiring-job-page, app-local-hiring-advert-page, app-local-hiring-create-page, app-local-hiring-team-page, app-onboarding-page, app-onboarding-candidate-page) {
+talentdesk-root.light :is(app-local-hiring-applicant-page, app-home-page, app-cv-extraction-page, app-cv-extraction-batch-page, app-cv-extraction-position-page, app-cv-review-page, app-local-hiring-page, app-local-hiring-job-page, app-local-hiring-advert-page, app-local-hiring-create-page, app-local-hiring-team-page, app-onboarding-page, app-onboarding-candidate-page) {
   --report-surface: #ffffff;
   --report-card-border: rgba(0, 0, 0, 0.06);
   --report-bar: #f8fafc;
@@ -794,8 +787,6 @@ cv-recruitment-root.light :is(app-local-hiring-applicant-page, app-home-page, ap
   --ask-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
-/* The section the chat is on glows as a claims card does; its glow fades in, and goes at once
-   when the focus does. */
 :is(app-local-hiring-applicant-page, app-home-page, app-cv-extraction-page, app-cv-extraction-batch-page, app-cv-extraction-position-page, app-cv-review-page, app-local-hiring-page, app-local-hiring-job-page, app-local-hiring-advert-page, app-local-hiring-create-page, app-local-hiring-team-page, app-onboarding-page, app-onboarding-candidate-page) .talk-focused {
   position: relative;
   box-shadow: var(--report-edit-shadow);
@@ -816,7 +807,6 @@ cv-recruitment-root.light :is(app-local-hiring-applicant-page, app-home-page, ap
   pointer-events: none;
 }
 
-/* The row the chat is on (a requirement or a document): the claims table's yellow tint and ring. */
 :is(app-local-hiring-applicant-page, app-home-page, app-cv-extraction-page, app-cv-extraction-batch-page, app-cv-extraction-position-page, app-cv-review-page, app-local-hiring-page, app-local-hiring-job-page, app-local-hiring-advert-page, app-local-hiring-create-page, app-local-hiring-team-page, app-onboarding-page, app-onboarding-candidate-page) .talk-row-focused {
   background: var(--report-row-focus);
   box-shadow:

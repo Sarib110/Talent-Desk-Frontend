@@ -20,7 +20,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { TranslationService } from '../../services/translation.service';
 import { ThemeService } from '../../services/theme.service';
-import { CvRecruitmentApiService, ChatContextDto } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService, ChatContextDto } from '../../services/talentdesk-api.service';
 import { RecruitmentDataService } from '../../services/recruitment-data.service';
 import { AssistantFocusService } from '../../services/assistant-focus.service';
 import { MarkdownPipe } from '../../pipes/markdown.pipe';
@@ -518,12 +518,12 @@ export class FloatingAssistantComponent implements OnInit, OnDestroy {
   private host = inject(ElementRef);
   private themeService = inject(ThemeService);
   private focusService = inject(AssistantFocusService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   private dataService = inject(RecruitmentDataService);
   private router = inject(Router);
   private sanitizer = inject(DomSanitizer);
   private markdownPipe = new MarkdownPipe();
-  private readonly sessionId = `cvrec-${Date.now()}`;
+  private readonly sessionId = `talentdesk-${Date.now()}`;
 
   @Input() activeTab = 'cv-extraction';
   @Output() messageSent = new EventEmitter<string>();
@@ -609,7 +609,7 @@ export class FloatingAssistantComponent implements OnInit, OnDestroy {
   private pushGreeting() {
     const greeting = this.isArabic
       ? 'مرحباً! كيف يمكنني مساعدتك في استقطاب السير الذاتية اليوم؟'
-      : 'Hello! How can I help you with CV recruitment today?';
+      : 'Hello! How can I help you with recruitment today?';
     this.messages.push({
       id: 'greeting',
       sender: 'assistant',
@@ -789,7 +789,7 @@ export class FloatingAssistantComponent implements OnInit, OnDestroy {
   private onAnyScroll = () => this.updateFrame();
 
   private agentRoot(): HTMLElement | null {
-    return (this.host.nativeElement as HTMLElement).closest('cv-recruitment-root');
+    return (this.host.nativeElement as HTMLElement).closest('talentdesk-root');
   }
 
   @HostListener('window:resize')

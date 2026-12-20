@@ -111,8 +111,6 @@ function readableParagraph(paragraph: string | null | undefined): string {
       app-answer > div > :last-child {
         margin-bottom: 0;
       }
-      /* Shazam's (legal-analyst: inline-block w-1.5 h-3.5 bg-blue-400 ms-1 animate-pulse
-         align-middle, Tailwind 4), value for value. */
       app-answer .answer-caret {
         display: inline-block;
         width: 6px;

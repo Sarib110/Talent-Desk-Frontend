@@ -8,7 +8,7 @@ import { ScrollToTopComponent } from '../../components/scroll-to-top/scroll-to-t
 import { FileViewerComponent } from '../../components/file-viewer/file-viewer.component';
 import { aiIcon, aiName } from '../../ai-brand';
 import { RecruitmentDataService, OnboardingCandidateRecord } from '../../services/recruitment-data.service';
-import { CvRecruitmentApiService } from '../../services/cv-recruitment-api.service';
+import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { errorDetail } from '../../services/http-error';
 import { candidateScope } from '../../services/talk.service';
 import { TalkState } from '../../components/talk/talk.state';
@@ -125,7 +125,7 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   private dataService = inject(RecruitmentDataService);
   translationService = inject(TranslationService);
 
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
 
   candidateId = '';
   /** False when the candidate could not be loaded (removed, or not this user's). */
@@ -304,7 +304,6 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   /** The document open in the file viewer, with its file's addresses. */
   readonly viewing = signal<{ title: string; fileName: string; mimeType: string; file: string; download: string; pdf: string; html: string } | null>(null);
 
-  /** Opens the received file in the file viewer (claims' viewer: PDF, images, Word, Excel; else its download). */
   viewDocument(docId: string) {
     const doc = this.documents().find((d) => d.id === docId);
     if (!doc?.hasFile) return;

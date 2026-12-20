@@ -5,12 +5,6 @@
  */
 export const FOCUS_KEEP_SELECTOR = '.talk-keep, app-ask-bar, thead, script, style';
 
-/**
- * Shazam's focus mode (legal-analyst case-details.page.ts, applyFocusBlur): every sibling along
- * the path from `target` up to `root` gets `focus-dim` (blurred, src/styles.css), except what
- * FOCUS_KEEP_SELECTOR keeps. The target itself shows the report's own highlight. Returns the
- * blurred elements, for clearFocusBlur.
- */
 export function applyFocusBlur(target: HTMLElement, root: HTMLElement): HTMLElement[] {
   const dimmed: HTMLElement[] = [];
   for (let node: HTMLElement = target; node !== root && node.parentElement; node = node.parentElement) {

@@ -118,7 +118,7 @@ export class PortalIntegrationService {
     });
 
     const waitForRoot = () => {
-      const root = document.querySelector('cv-recruitment-root');
+      const root = document.querySelector('talentdesk-root');
       if (root) {
         rewriteAll(root);
         observer.observe(root, {
@@ -228,7 +228,7 @@ export class PortalIntegrationService {
   }
 
   private getFullHeight(): number {
-    const appRoot = document.querySelector('cv-recruitment-root') as HTMLElement | null;
+    const appRoot = document.querySelector('talentdesk-root') as HTMLElement | null;
     const body = document.body;
     const html = document.documentElement;
 
@@ -311,7 +311,7 @@ export class PortalIntegrationService {
     const waitForBody = () => {
       if (document.body) {
         this.enableEmbeddedLayoutMode();
-        const root = document.querySelector('cv-recruitment-root') ?? document.body;
+        const root = document.querySelector('talentdesk-root') ?? document.body;
 
         const mutationObserver = new MutationObserver(() => {
           this.scheduleHeightSync();

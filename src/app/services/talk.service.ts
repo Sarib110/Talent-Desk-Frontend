@@ -183,7 +183,7 @@ export class TalkService {
       .pipe(map((response) => response.text ?? ''));
   }
 
-  /** The API root, as CvRecruitmentApiService builds it (the portal's API_BASE_URL, else its apiBaseUrl, else the environment's). */
+  /** The API root, as TalentDeskApiService builds it (the portal's API_BASE_URL, else its apiBaseUrl, else the environment's). */
   private get apiRoot(): string {
     const win = typeof window !== 'undefined' ? (window as any) : undefined;
     const base = (

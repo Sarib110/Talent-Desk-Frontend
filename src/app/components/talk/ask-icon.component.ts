@@ -1,11 +1,6 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { aiIcon } from '../../ai-brand';
 
-/**
- * The round Gemini icon button at the end of a row (a requirement or a document):
- * `<button reportAskIcon type="button" [attr.aria-label]="…" (click)="…">`. Everywhere else
- * the button reads "Ask Gemini" (`reportAskButton`). The claims report's button, value for value.
- */
 @Component({
   selector: 'button[reportAskIcon]',
   standalone: true,

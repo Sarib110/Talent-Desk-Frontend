@@ -1,6 +1,5 @@
 <div class="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip min-w-0">
   <div class="app-content flex-1 px-4 sm:px-6 md:px-10 py-6 pb-24 max-w-full">
-  <!-- Ask Gemini docks beside the candidate, as on the claims pages: the chat and the page share the width. -->
   <div class="layout" [class.is-expanded]="talk.panelExpanded()">
     @if (showsPanel()) {
       <app-talk-panel class="panel" />
@@ -199,7 +198,6 @@
                 </span>
               </div>
 
-              <!-- Ask Gemini about the document, as on the claims tables -->
               <button reportAskIcon type="button" class="shrink-0 ms-auto"
                 [disabled]="talk.working()"
                 (click)="askAbout(documentContext(doc))"
@@ -337,7 +335,6 @@
   <app-ask-bar [hidden]="talk.tab() !== 'results'" />
   </div>
 
-  <!-- A received document in the file viewer, as claims shows a file -->
   <app-file-viewer
     *ngIf="viewing() as v"
     class="talk-keep"

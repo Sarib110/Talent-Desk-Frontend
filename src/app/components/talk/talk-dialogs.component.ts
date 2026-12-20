@@ -2,10 +2,6 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 import { TalkState } from './talk.state';
 
-/**
- * The confirmation a page shows before a conversation is deleted from its Conversations tab, as
- * the claims pages render it (overview-history.page.html): red, Delete or Cancel.
- */
 @Component({
   selector: 'app-talk-dialogs',
   imports: [ConfirmDialogComponent],

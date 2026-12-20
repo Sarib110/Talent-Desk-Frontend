@@ -1,10 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { TranslationService } from '../../services/translation.service';
 
-/**
- * A table's paging bar, as on claims' and Best Combination's history tables: "Page X of Y" with the previous and
- * next arrows and the page number, along the bottom of the table's card. The values are claims' own.
- */
 @Component({
   selector: 'app-pager',
   standalone: true,

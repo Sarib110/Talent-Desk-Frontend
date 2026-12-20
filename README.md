@@ -133,10 +133,14 @@ Each build reads its settings from `src/environments/`:
 
 | Setting | Purpose |
 | --- | --- |
-| `baseUrl` | Address of the TalentDesk API |
+| `baseUrl` | Address of the TalentDesk API. Empty means the same origin as the web app (behind a reverse proxy). Set it to the deployed API URL for the embedded build. |
 | `apiPrefix` | API path prefix, `/api` |
 | `showTestAuthPanel` | Shows the local test sign-in panel (development only) |
 | `jwtSecret` | Signs local test tokens. Leave it empty in the repository and set it only on your machine. |
+
+### Portal embedding
+
+The embedded build registers `window.__agentBootstrap_talentdesk(container)`. Register the agent in the portal with the key `talentdesk`; the portal provides the user context and token.
 
 ## Build and deploy
 

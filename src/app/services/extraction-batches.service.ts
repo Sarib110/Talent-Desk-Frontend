@@ -1,7 +1,7 @@
 import { Injectable, inject, computed } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { RecruitmentDataService, CvBatchRecord, BatchCvRecord } from './recruitment-data.service';
-import { CvRecruitmentApiService } from './cv-recruitment-api.service';
+import { TalentDeskApiService } from './talentdesk-api.service';
 
 export interface ExtractionBatch {
   id: string;
@@ -38,7 +38,7 @@ export interface CreateBatchInput {
 @Injectable({ providedIn: 'root' })
 export class ExtractionBatchesService {
   private dataService = inject(RecruitmentDataService);
-  private api = inject(CvRecruitmentApiService);
+  private api = inject(TalentDeskApiService);
   private readonly baseLength = 12;
 
   readonly batches = computed<ExtractionBatch[]>(() =>
