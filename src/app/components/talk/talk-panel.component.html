@@ -1,0 +1,140 @@
+<div class="panel">
+  <div class="head">
+    <button
+      type="button"
+      class="icon-button"
+      [attr.aria-label]="'talk.close' | translate"
+      (click)="state.closePanel()"
+    >
+      <app-talk-icon name="close" [size]="14" />
+    </button>
+    <div class="identity">
+      <img class="logo" [src]="logo" alt="" width="22" height="22" />
+      <h2 class="title" dir="auto" [title]="state.title() ?? ''">
+        {{ state.title() || ('talk.gemini' | translate) }}
+      </h2>
+    </div>
+    <button
+      type="button"
+      class="icon-button"
+      [attr.aria-label]="'talk.newConversation' | translate"
+      [title]="'talk.newConversation' | translate"
+      (click)="state.newConversation()"
+    >
+      <app-talk-icon name="plus" [size]="16" />
+    </button>
+    <button
+      type="button"
+      class="icon-button"
+      [attr.aria-label]="
+        (state.panelExpanded() ? 'talk.dockPanel' : 'talk.expandPanel') | translate
+      "
+      [attr.aria-pressed]="state.panelExpanded()"
+      (click)="state.panelExpanded.set(!state.panelExpanded())"
+    >
+      <app-talk-icon class="flip-rtl" name="dock" [size]="16" />
+    </button>
+  </div>
+
+  <button type="button" class="back" (click)="state.openChats()">
+    <app-talk-icon class="back-icon" name="chevron" [size]="12" />
+    {{ 'talk.allChats' | translate }}
+  </button>
+
+  <!-- What the chat is about: Shazam's focus banner. It stays while the chat scrolls. -->
+  @if (state.context(); as context) {
+    <div class="focus">
+      <img [src]="logo" alt="" width="14" height="14" />
+      <span class="focus-lead">{{ 'talk.focusedOn' | translate }}</span>
+      <bdi class="focus-label" [title]="context.label">{{ context.label }}</bdi>
+      <button
+        type="button"
+        class="focus-clear"
+        [attr.aria-label]="'talk.clearFocus' | translate"
+        (click)="state.clearFocus()"
+      >
+        <app-talk-icon name="clear" [size]="12" />
+      </button>
+    </div>
+  }
+
+  <div class="messages" #messages>
+    <!-- Gemini's greeting is the chat's first message, as in Shazam's chat, and stays at the top;
+         the starter questions sit under it until the first question is asked. -->
+    <div class="answer">
+      <p class="greeting" dir="auto">
+        @if (state.context(); as context) {
+          {{ 'talk.greetingFocused' | translate: { label: context.label } }}
+        } @else {
+          {{ state.words().greeting | translate }}
+        }
+      </p>
+      @if (state.isEmpty()) {
+        <app-prompt-chips [prompts]="starters()" (pick)="ask($event)" />
+      }
+    </div>
+    @if (state.opening()) {
+      <app-typing-dots role="status" [attr.aria-label]="'talk.opening' | translate" />
+    }
+
+    @for (message of state.messages(); track message.id; let last = $last) {
+      @if (message.role === 'user') {
+        <div class="question">
+          <div class="bubble">
+            <!-- The words the user selected, at the top of their message, as in Shazam's chat. -->
+            @if (message.quote) {
+              <div class="bubble-quote" dir="auto" [title]="message.quote">{{ message.quote }}</div>
+            }
+            <p class="bubble-text" dir="auto">{{ message.text }}</p>
+          </div>
+          @for (file of message.files ?? []; track $index) {
+            <span class="sent-file">
+              <img [src]="attachIcon" alt="" width="11" height="11" />
+              <bdi>{{ file }}</bdi>
+            </span>
+          }
+        </div>
+      } @else {
+        <div class="answer" [attr.data-message]="message.id">
+          @if (message.failed) {
+            <p class="reply" dir="auto">{{ message.text }}</p>
+            @if (message.gone) {
+              <button
+                type="button"
+                class="restart"
+                [disabled]="state.working()"
+                (click)="state.restart(message)"
+              >
+                {{ 'talk.startAgain' | translate }}
+              </button>
+            }
+          } @else {
+            <app-answer
+              [text]="message.text"
+              [sources]="message.sources"
+              [citations]="message.citations"
+              [streaming]="!!message.streaming"
+            />
+          }
+          @if (message.proposalId; as proposalId) {
+            <app-proposal-card [proposalId]="proposalId" />
+          } @else if (message.proposing) {
+            <app-edit-pending />
+          }
+          @if (last && !message.streaming && !state.working() && followUps().length) {
+            <app-prompt-chips [prompts]="followUps()" (pick)="ask($event)" />
+          }
+        </div>
+      }
+    }
+    @if (state.working() && !state.replying()) {
+      <app-typing-dots
+        class="waiting"
+        role="status"
+        [attr.aria-label]="'talk.agentWorking' | translate"
+      />
+    }
+  </div>
+
+  <app-talk-composer />
+</div>

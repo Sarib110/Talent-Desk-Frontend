@@ -1,0 +1,248 @@
+import { LocalHiringJobRecord } from '../../services/recruitment-data.service';
+import { advertKeyOf } from '../../utils/advert-key';
+import { dayLabel } from '../../utils/day';
+
+/**
+ * Local Hiring's adverts, grouped on the client from the jobs list (the dashboard's jobs, each with its applicant
+ * counts): adverts, then their jobs, then the jobs' applicants. A KOC vacancy goes under its advert (kocAdvertId); the
+ * KOC vacancies whose applications name no advert form one group ("No advert in KOC"); a job made in the app goes
+ * under its campaign title. The keys are advertKeyOf's (utils/advert-key.ts), as the routes and the backend's advert
+ * chat (page_talk.advert_key) name them.
+ */
+
+/** A job as an advert's jobs table shows it. */
+export interface MatchingJobItem {
+  id: string;
+  titleAr: string;
+  subtitle: string;
+  referenceCode: string;
+  /** A KOC vacancy's department (KOC's JOB_NAME). */
+  department: string;
+  candidates: number;
+  status: 'Completed' | 'In Progress';
+  createdAt: string;
+  source: string;
+  /** A KOC vacancy: open or closed for applications (null: not known); a job made in the app has its own status. */
+  open: boolean | null;
+  period: string;
+  /** Applicants waiting for screening, verdicts waiting for the viewer's review, and verdicts sent back. */
+  toScreen: number;
+  toReview: number;
+  sentBack: number;
+}
+
+export function jobItemOf(job: LocalHiringJobRecord, lang: string): MatchingJobItem {
+  const ar = lang === 'ar';
+  return {
+    id: job.id,
+    titleAr: job.titleAr,
+    subtitle: job.subtitle,
+    referenceCode: job.referenceCode,
+    department: job.department || '',
+    candidates: job.applicantStats?.total ?? job.applicants?.length ?? 0,
+    status: job.status,
+    createdAt: job.createdAt,
+    source: job.source || 'local',
+    open: job.open ?? null,
+    period: (ar ? job.applicationPeriodAr : job.applicationPeriod) || job.applicationPeriod || '',
+    toScreen: job.applicantStats?.toScreen ?? 0,
+    toReview: job.applicantStats?.toReview ?? 0,
+    sentBack: job.applicantStats?.sentBack ?? 0,
+  };
+}
+
+/** Work waiting: applicants to screen, verdicts to review and verdicts sent back. */
+export function workOf(item: { toScreen: number; toReview: number; sentBack: number }): number {
+  return item.toScreen + item.toReview + item.sentBack;
+}
+
+/** A job's status: Open or Closed for a KOC vacancy (from its application period), else the app's own status. */
+export function jobStatusKey(job: MatchingJobItem): string {
+  if (job.source === 'koc' && job.open !== null) return job.open ? 'localHiring.status.open' : 'localHiring.status.closed';
+  return job.status === 'Completed' ? 'localHiring.status.completed' : 'localHiring.status.inProgress';
+}
+
+const OPEN_CLASS = 'bg-emerald-500/15 border-emerald-500/25 text-emerald-400';
+const CLOSED_CLASS = 'bg-slate-500/15 border-slate-500/25 text-[var(--text-secondary)]';
+const IN_PROGRESS_CLASS = 'bg-amber-500/15 border-amber-500/25 text-amber-400';
+
+export function jobStatusClass(job: MatchingJobItem): string {
+  if (job.source === 'koc' && job.open !== null) return job.open ? OPEN_CLASS : CLOSED_CLASS;
+  return job.status === 'Completed' ? OPEN_CLASS : IN_PROGRESS_CLASS;
+}
+
+/** One advert: its jobs and their counts summed. */
+export interface AdvertGroup {
+  key: string;
+  /** A KOC advert, the KOC vacancies with no advert, or jobs made in the app. */
+  kind: 'koc' | 'none' | 'local';
+  advertId: number | null;
+  name: string;
+  nameAr: string;
+  jobs: LocalHiringJobRecord[];
+  applicants: number;
+  toScreen: number;
+  toReview: number;
+  sentBack: number;
+  /** KOC vacancies whose application period is known: how many of them are open. */
+  jobsKnown: number;
+  jobsOpen: number;
+  /** Jobs made in the app that are still in progress. */
+  jobsInProgress: number;
+  /** The first day its jobs open and the last day they close (YYYY-MM-DD), when KOC gives them. */
+  opensOn: string | null;
+  closesOn: string | null;
+  /** Applicants with documents from KOC, and those of them with none missing (complete data). */
+  withDocuments: number;
+  complete: number;
+  /** Where the advert first comes in the jobs list (the jobs with complete data first). */
+  order: number;
+}
+
+/** The jobs grouped by advert, in the order each advert first comes in the list. */
+export function groupAdverts(jobs: readonly LocalHiringJobRecord[]): AdvertGroup[] {
+  const groups = new Map<string, AdvertGroup>();
+  for (const job of jobs) {
+    const key = advertKeyOf(job);
+    let group = groups.get(key);
+    if (!group) {
+      const kind: AdvertGroup['kind'] = job.kocAdvertId != null ? 'koc' : key === 'koc-none' ? 'none' : 'local';
+      group = {
+        key,
+        kind,
+        advertId: job.kocAdvertId ?? null,
+        name: (job.campaignTitle || '').trim(),
+        nameAr: (job.campaignTitleAr || '').trim(),
+        jobs: [],
+        applicants: 0,
+        toScreen: 0,
+        toReview: 0,
+        sentBack: 0,
+        jobsKnown: 0,
+        jobsOpen: 0,
+        jobsInProgress: 0,
+        opensOn: null,
+        closesOn: null,
+        withDocuments: 0,
+        complete: 0,
+        order: groups.size,
+      };
+      groups.set(key, group);
+    }
+    group.jobs.push(job);
+    group.applicants += job.applicantStats?.total ?? job.applicants?.length ?? 0;
+    group.toScreen += job.applicantStats?.toScreen ?? 0;
+    group.toReview += job.applicantStats?.toReview ?? 0;
+    group.sentBack += job.applicantStats?.sentBack ?? 0;
+    group.withDocuments += job.applicantStats?.withDocuments ?? 0;
+    group.complete += job.applicantStats?.complete ?? 0;
+    if ((job.source || 'local') === 'koc') {
+      if (job.open != null) {
+        group.jobsKnown += 1;
+        if (job.open) group.jobsOpen += 1;
+      }
+    } else if (job.status !== 'Completed') {
+      group.jobsInProgress += 1;
+    }
+    if (job.opensOn && (!group.opensOn || job.opensOn < group.opensOn)) group.opensOn = job.opensOn;
+    if (job.closesOn && (!group.closesOn || job.closesOn > group.closesOn)) group.closesOn = job.closesOn;
+  }
+  return [...groups.values()];
+}
+
+/** Still taking work: a KOC advert with an open vacancy, or jobs made in the app still in progress. */
+export function advertActive(advert: AdvertGroup): boolean {
+  return advert.kind === 'local' ? advert.jobsInProgress > 0 : advert.jobsOpen > 0;
+}
+
+/** How much real data from KOC an advert holds: 3 applicants with every document, 2 with some, 1 any, 0 none. */
+export function dataLevel(advert: AdvertGroup): number {
+  return advert.complete ? 3 : advert.withDocuments ? 2 : advert.applicants ? 1 : 0;
+}
+
+/** The most real data first: by dataLevel, then more complete applicants, then more with documents. */
+function byData(a: AdvertGroup, b: AdvertGroup): number {
+  return dataLevel(b) - dataLevel(a) || b.complete - a.complete || b.withDocuments - a.withDocuments;
+}
+
+/**
+ * The list's order: the adverts with complete data from KOC first (byData), then the ones still open, then the jobs
+ * list's order; with `onlyWork`, only the adverts with work waiting, most first.
+ */
+export function sortAdverts(adverts: readonly AdvertGroup[], onlyWork: boolean): AdvertGroup[] {
+  if (onlyWork) {
+    return adverts.filter((a) => workOf(a) > 0).sort((a, b) => workOf(b) - workOf(a) || a.order - b.order);
+  }
+  return [...adverts].sort(
+    (a, b) => byData(a, b) || Number(advertActive(b)) - Number(advertActive(a)) || a.order - b.order,
+  );
+}
+
+/** The advert's name in the page's language. */
+export function advertName(advert: AdvertGroup, lang: string): string {
+  return (lang === 'ar' ? advert.nameAr || advert.name : advert.name || advert.nameAr) || advert.key;
+}
+
+/**
+ * The period its jobs span ("4 Nov 2026 – 25 Dec 2026"). Jobs made in the app have only their own text: the one they
+ * all share, if they do. KOC vacancies without dates have none (their own text says "Open").
+ */
+export function advertPeriod(advert: AdvertGroup, lang: string): string {
+  const from = dayLabel(advert.opensOn, lang);
+  const to = dayLabel(advert.closesOn, lang);
+  if (from && to) return `${from} – ${to}`;
+  if (from) return lang === 'ar' ? `من ${from}` : `From ${from}`;
+  if (to) return lang === 'ar' ? `حتى ${to}` : `Until ${to}`;
+  if (advert.kind !== 'local') return '';
+  const periods = new Set(
+    advert.jobs
+      .map((j) => ((lang === 'ar' ? j.applicationPeriodAr : j.applicationPeriod) || j.applicationPeriod || '').trim())
+      .filter(Boolean),
+  );
+  return periods.size === 1 ? [...periods][0] : '';
+}
+
+/** Open or Closed for a KOC advert (by its vacancies), In progress or Completed for jobs made in the app. */
+export function advertStatusKey(advert: AdvertGroup): string | null {
+  if (advert.kind === 'local') return advert.jobsInProgress ? 'localHiring.status.inProgress' : 'localHiring.status.completed';
+  if (!advert.jobsKnown) return null;
+  return advert.jobsOpen ? 'localHiring.status.open' : 'localHiring.status.closed';
+}
+
+export function advertStatusClass(advert: AdvertGroup): string {
+  if (advert.kind === 'local') return advert.jobsInProgress ? IN_PROGRESS_CLASS : OPEN_CLASS;
+  return advert.jobsOpen ? OPEN_CLASS : CLOSED_CLASS;
+}
+
+/** The words a search looks for: lower case, split on spaces. */
+export function searchWords(query: string): string[] {
+  return query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+function advertText(advert: AdvertGroup): string {
+  return [advert.name, advert.nameAr, advert.advertId ?? ''].join(' ').toLowerCase();
+}
+
+function jobText(job: LocalHiringJobRecord): string {
+  return [job.subtitle, job.titleAr, job.department, job.referenceCode, job.id].join(' ').toLowerCase();
+}
+
+/** A job the search finds: by English or Arabic title, department, reference (KOC advert/vacancy) or ID. */
+export function jobMatches(job: LocalHiringJobRecord, words: readonly string[]): boolean {
+  const text = jobText(job);
+  return words.every((w) => text.includes(w));
+}
+
+/**
+ * What a search finds in an advert: the advert itself (its name or number), or the jobs in it (title,
+ * department, reference), where a word may also be the advert's.
+ */
+export function advertMatch(advert: AdvertGroup, words: readonly string[]): { advert: boolean; jobs: LocalHiringJobRecord[] } {
+  const own = advertText(advert);
+  if (words.every((w) => own.includes(w))) return { advert: true, jobs: [] };
+  const jobs = advert.jobs.filter((job) => {
+    const text = `${own} ${jobText(job)}`;
+    return words.every((w) => text.includes(w));
+  });
+  return { advert: false, jobs };
+}

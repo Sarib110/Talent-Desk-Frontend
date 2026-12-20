@@ -1,0 +1,854 @@
+<div class="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip min-w-0">
+  <div class="app-content flex-1 px-4 sm:px-6 md:px-8 py-5 pb-24 max-w-full">
+  <!-- Ask Gemini docks beside the applicant, as on the claims report: the chat and the page share the width. -->
+  <div class="layout" [class.is-expanded]="talk.panelExpanded()">
+    @if (showsPanel()) {
+      <app-talk-panel class="panel" />
+    }
+
+    <div class="main" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
+    <!-- Above the header: back to the job, the job's reference and its advert (a link to the advert), the job. -->
+    <div class="topline talk-keep">
+      <button type="button" class="topline-back" (click)="goBackToJob()" [attr.aria-label]="'applicantPage.back' | translate" [title]="'applicantPage.back' | translate">
+        <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m6-6l-6 6 6 6" /></svg>
+      </button>
+      @if (job(); as j) {
+        <a class="topline-link" [routerLink]="['/local-hiring', 'advert', advertKey()]" [title]="referenceLine()" data-crumb-advert>{{ referenceLine() }}</a>
+        <span class="topline-sep" aria-hidden="true">›</span>
+        <a class="topline-link" [routerLink]="['/local-hiring', jobId]" [title]="jobTitle()" data-crumb-job>{{ jobTitle() }}</a>
+      }
+      <div class="topline-end">
+        @if (job()?.hasAnnouncement) {
+          <button type="button" class="topline-btn" (click)="advertExpanded.set(true)" data-open-advert>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" /></svg>
+            {{ 'applicantPage.advertLink' | translate }}
+          </button>
+        }
+        @if (pager(); as pg) {
+          <div class="pager" [attr.title]="'applicantPage.pager.hint' | translate" data-pager>
+            <button type="button" (click)="goTo(pg.prev)" [disabled]="!pg.prev" [attr.aria-label]="'applicantPage.pager.prev' | translate">
+              <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 18l-6-6 6-6" /></svg>
+            </button>
+            <span>{{ 'applicantPage.pager.position' | translate: { n: num(pg.position), total: num(pg.total) } }}</span>
+            <button type="button" (click)="goTo(pg.next)" [disabled]="!pg.next" [attr.aria-label]="'applicantPage.pager.next' | translate">
+              <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 6l6 6-6 6" /></svg>
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- The header: the AI match ring, who the applicant is, when they applied and synced, and the findings filter
+         with the step's action. -->
+    <header class="hero talk-keep" [attr.data-tone]="verdictTone()">
+      @let r = ring();
+      <div class="score-ring cursor-help" [attr.data-tone]="r.tone" [attr.title]="verdictOf().hint" data-ring>
+        <svg viewBox="0 0 80 80" aria-hidden="true">
+          <circle class="ring-track" cx="40" cy="40" r="34" />
+          @if (r.evaluated) {
+            <circle class="ring-value" cx="40" cy="40" r="34" [attr.stroke-dasharray]="r.dash" />
+          }
+        </svg>
+        <span class="ring-text">{{ r.evaluated ? num(r.percent) + '%' : '–' }}</span>
+      </div>
+
+      <div class="hero-main">
+        @if (applicant) {
+          <div class="name-row">
+            <h1 class="name">{{ applicant.name }}</h1>
+            <span class="pill cursor-help" [attr.data-tone]="verdictTone()" [attr.title]="verdictOf().hint" data-verdict><span class="dot"></span>{{ verdictOf().label }}</span>
+            @if (applicant.applicantNumber) {
+              <span class="number" [attr.title]="kindOf().label">#{{ applicant.applicantNumber }}</span>
+            }
+          </div>
+          <div class="facts">
+            @if (facts().spec; as spec) {
+              <span class="fact">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M9 7V5a2 2 0 012-2h2a2 2 0 012 2v2m-11 0h16a1 1 0 011 1v10a2 2 0 01-2 2H5a2 2 0 01-2-2V8a1 1 0 011-1z" /></svg>{{ spec }}
+              </span>
+            }
+            @if (facts().inst; as inst) {
+              <span class="fact">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 4L2 9l10 5 10-5-10-5zm-6 7.5V16c0 1.7 2.7 3 6 3s6-1.3 6-3v-4.5" /></svg>{{ inst }}
+              </span>
+            }
+            @if (facts().gpa; as gpa) {
+              <span class="fact">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9L12 3.5z" /></svg>{{ gpa }}
+              </span>
+            }
+          </div>
+          <div class="hero-chips">
+            <span class="chip">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M8 3v3m8-3v3M4 9h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z" /></svg>
+              <span class="chip-label">{{ 'applicantPage.chips.applied' | translate }}</span>
+              <span class="chip-value">{{ appliedLabel() }}</span>
+            </span>
+            @if (syncChip(); as sc) {
+              <span class="chip" [attr.title]="record()?.oracleNote || null" data-sync-chip>
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M4 12a8 8 0 0113.7-5.6L20 8.5M20 4v4.5h-4.5M20 12a8 8 0 01-13.7 5.6L4 15.5M4 20v-4.5h4.5" /></svg>
+                <span class="chip-label">{{ 'applicantPage.chips.oracleSync' | translate }}</span>
+                @if (sc.time) {
+                  <span class="chip-value">{{ sc.time }}</span>
+                }
+                @if (sc.label) {
+                  <span class="chip-status" [attr.data-tone]="sc.tone"><span class="dot"></span>{{ sc.label }}</span>
+                }
+              </span>
+            }
+          </div>
+        } @else if (found()) {
+          <div class="sk sk-title"></div>
+          <div class="sk sk-line"></div>
+          <div class="sk sk-line w-1/2"></div>
+        }
+      </div>
+
+      <div class="filter-box">
+        <div class="filter-title">{{ 'applicantPage.filter.title' | translate }}</div>
+        <div class="counts">
+          @for (s of filterStatuses; track s) {
+            <button type="button" class="count" [attr.data-status]="s" [class.is-on]="filter() === s" [attr.aria-pressed]="filter() === s"
+              [title]="(filter() === s ? 'applicantPage.filter.clear' : 'applicantPage.filter.only') | translate: { name: ('applicantPage.count.' + s | translate) }"
+              [disabled]="!countOf(s) && filter() !== s" (click)="toggleFilter(s)" [attr.data-count]="s">
+              <span class="count-label"><span class="dot"></span>{{ 'applicantPage.count.' + s | translate }}</span>
+              <span class="count-num">{{ num(countOf(s)) }}</span>
+            </button>
+          }
+        </div>
+        @if (primary(); as p) {
+          <button type="button" class="primary-btn" [disabled]="p.approve && isApproved()"
+            [attr.title]="p.approve ? kindOf().hint : ('applicantPage.action.hint' | translate)" (click)="onPrimary()" data-primary-action>
+            @if (p.approve) {
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" /></svg>
+            } @else {
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 18a4.5 4.5 0 01-.9-8.9A6 6 0 0117.7 8 4 4 0 0117 18H7zm5-7v6m0-6l-2.5 2.5M12 11l2.5 2.5" /></svg>
+            }
+            <span>{{ p.key | translate }}</span>
+          </button>
+        }
+        @if (stage(); as st) {
+          <div class="stage-line cursor-help" [attr.title]="st.hint" data-decision-chip>
+            <span class="dot" [attr.data-tone]="st.tone === 'good' ? 'good' : st.tone === 'wait' ? 'check' : st.tone === 'bad' ? 'bad' : 'neutral'"></span>{{ st.label }}
+          </div>
+        }
+      </div>
+    </header>
+
+    <!-- The AI summary when the AI wrote one; else a quiet empty bar that says there is none, and why, in one line. -->
+    @let noSummary = missingSummaryReason();
+    <section class="summary-bar" data-section="summary" [class.is-empty]="!!noSummary" [attr.data-summary]="noSummary ? 'none' : 'ai'"
+      [attr.data-edit-target]="summaryTarget"
+      [class.talk-focused]="focuses('summary')"
+      [class.report-spotlit]="isSpotlit(summaryTarget)"
+      [class.talk-applied]="isApplied(summaryTarget)">
+      <img [src]="aiIcon" alt="" class="summary-icon w-4 h-4 shrink-0" />
+      @if (noSummary) {
+        <p class="summary-text"><span class="summary-label">{{ 'applicantPage.ai.none' | translate }}</span><span class="summary-why">{{ noSummary }}</span></p>
+      } @else {
+        <p class="summary-text"><span class="summary-label">{{ 'applicantPage.ai.summaryLabel' | translate }}</span> {{ summaryText() }}</p>
+      }
+      @if (!focuses('summary')) {
+        <button reportAskIcon type="button" class="hover-ask shrink-0" [disabled]="talk.working()" (click)="askSummary()"
+          [attr.aria-label]="'talk.askAbout' | translate: { name: ('applicantPage.ai.summary' | translate) }"
+          [title]="'talk.askAbout' | translate: { name: ('applicantPage.ai.summary' | translate) }"></button>
+      }
+    </section>
+
+    @if (!found()) {
+      <div class="card text-sm text-[var(--text-secondary)]">{{ 'applicantPage.notFound' | translate }}</div>
+    }
+
+    <!-- The page's tabs; on the matching tab, the findings navigator and Verify. -->
+    <div class="tabs-row talk-keep">
+      <div class="page-tabs" role="tablist">
+        <button type="button" role="tab" class="page-tab" [class.is-on]="pageTab() === 'matching'" [attr.aria-selected]="pageTab() === 'matching'" (click)="pageTab.set('matching')" data-page-tab="matching">
+          {{ 'applicantPage.tabs.matching' | translate }}
+        </button>
+        <button type="button" role="tab" class="page-tab" [class.is-on]="pageTab() === 'form'" [attr.aria-selected]="pageTab() === 'form'" (click)="pageTab.set('form')" data-page-tab="form">
+          {{ (applicant?.fromKoc ? 'applicantPage.tabs.formKoc' : 'applicantPage.tabs.form') | translate }}
+        </button>
+      </div>
+      <button type="button" class="ghost-btn" [attr.aria-pressed]="talk.tab() === 'chats'" (click)="talk.openChats()" [title]="'talk.conversations' | translate">
+        <app-talk-icon name="chats" [size]="15" />
+        <span class="hidden sm:inline">{{ 'talk.conversations' | translate }}</span>
+      </button>
+      @if (pageTab() === 'matching' && counts().total) {
+        @let nav = navigator();
+        <div class="nav-box" data-navigator>
+          <button type="button" class="nav-arrow" (click)="step(-1)" [disabled]="nav.index <= 0" [attr.aria-label]="'applicantPage.nav.prev' | translate">
+            <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 18l-6-6 6-6" /></svg>
+          </button>
+          <div class="nav-mid" [attr.title]="'applicantPage.nav.hint' | translate">
+            <span class="nav-text">{{ filterLabel() }} · {{ num(nav.position) }} / {{ num(nav.total) }}</span>
+            <span class="nav-track"><span class="nav-fill" [style.width.%]="nav.total ? (nav.position / nav.total) * 100 : 0"></span></span>
+          </div>
+          <button type="button" class="nav-arrow" (click)="step(1)" [disabled]="nav.index >= nav.total - 1" [attr.aria-label]="'applicantPage.nav.next' | translate">
+            <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 6l6 6-6 6" /></svg>
+          </button>
+          <button type="button" class="verify-btn" [class.is-on]="!!selected()?.verified" [disabled]="!selected() || verifying()"
+            [title]="(selected()?.verified ? 'applicantPage.verify.undoHint' : 'applicantPage.verify.hint') | translate" (click)="toggleVerify()" data-verify>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 12l2 2 4-4m5.6-4.02A11.96 11.96 0 0112 2.94a11.96 11.96 0 01-8.6 3.04A12 12 0 003 9c0 5.6 3.82 10.3 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.04-.13-2.05-.38-3.02z" /></svg>
+            {{ (selected()?.verified ? 'applicantPage.verify.done' : 'applicantPage.verify.action') | translate }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- The Conversations tab in place of the applicant, under the same header, as on the claims report. -->
+    @if (talk.tab() === 'chats') {
+      <app-chats-tab />
+    }
+
+    <!-- Hidden rather than removed on the other tabs, so the open document stays open. -->
+    <div class="detail-wrap" [hidden]="talk.tab() !== 'results' || !found() || pageTab() !== 'matching'">
+    <div class="detail">
+      <!-- The advert's sections, exactly as the advert lists them: the specializations it accepts (when its
+           description lists them), its requirements, then its documents. -->
+      <div class="sections">
+        <!-- The specializations the vacancy's description lists, as blocks; the applicant's own one is ticked. -->
+        @if (record()?.specializations; as sp) {
+          <section data-section="specialization" class="card">
+            <div class="card-head">
+              <span class="head-icon" aria-hidden="true">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4L2.5 9 12 14l9.5-5L12 4zm-6 7.2V16c0 1.66 2.69 3 6 3s6-1.34 6-3v-4.8M21.5 9v5" /></svg>
+              </span>
+              <div class="head-text">
+                <h2>{{ 'applicantPage.specialization.title' | translate }}</h2>
+                <p>{{ 'applicantPage.specialization.accepted' | translate: { n: num(sp.items.length) } }}</p>
+              </div>
+              <div class="head-end">
+                <button type="button" class="collapse-btn" [class.is-closed]="collapsed()['specialization']" (click)="toggleSection('specialization')"
+                  [attr.aria-expanded]="!collapsed()['specialization']" [attr.aria-label]="(collapsed()['specialization'] ? 'applicantPage.sections.expand' : 'applicantPage.sections.collapse') | translate">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 15l6-6 6 6" /></svg>
+                </button>
+              </div>
+            </div>
+            @if (!collapsed()['specialization']) {
+              <div class="card-body">
+                <div class="spec-chips">
+                  @for (item of sp.items; track $index) {
+                    <span class="spec-chip" [attr.data-status]="sp.match === $index ? 'intact' : 'none'" dir="auto" data-spec-chip>
+                      @if (sp.match === $index) {
+                        <svg class="spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="1.8" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12.5l2.7 2.7L16 9.5" /></svg>
+                      } @else {
+                        <span class="spec-dot" aria-hidden="true"></span>
+                      }
+                      {{ item }}
+                    </span>
+                  }
+                </div>
+                <!-- The applicant's major in Oracle, and whether it is on the list. -->
+                <p class="spec-line" [attr.data-status]="sp.match === null ? 'none' : sp.match >= 0 ? 'intact' : 'missing'" data-spec-line>
+                  @if (!sp.major) {
+                    {{ 'applicantPage.specialization.noMajor' | translate }}
+                  } @else if (sp.match === null) {
+                    {{ 'applicantPage.specialization.notCompared' | translate: { major: sp.major } }}
+                  } @else if (sp.match >= 0) {
+                    {{ 'applicantPage.specialization.matches' | translate: { major: sp.major } }}
+                  } @else {
+                    {{ 'applicantPage.specialization.notListed' | translate: { major: sp.major } }}
+                  }
+                </p>
+              </div>
+            }
+          </section>
+        }
+
+        <section data-section="requirements" class="card" [class.talk-focused]="focuses('requirements')">
+          <div class="card-head">
+            <span class="head-icon" aria-hidden="true">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 6h11M9 12h11M9 18h11M4.5 6l.8.8L6.8 5.3M4.5 12l.8.8 1.5-1.5M4.5 18l.8.8 1.5-1.5" /></svg>
+            </span>
+            <div class="head-text">
+              <h2>{{ 'applicantPage.sections.requirements' | translate }}</h2>
+              @if (sections()) {
+                @let ri = sectionIntact('requirements');
+                <p>{{ 'applicantPage.sections.intact' | translate: { n: num(ri.intact), total: num(ri.total) } }}</p>
+              }
+            </div>
+            <div class="head-end">
+              @if (!focuses('requirements')) {
+                <button reportAskIcon type="button" class="hover-ask" [disabled]="talk.working()" (click)="askRequirements()"
+                  [attr.aria-label]="'talk.askAbout' | translate: { name: ('applicantPage.sections.requirements' | translate) }"
+                  [title]="'talk.askAbout' | translate: { name: ('applicantPage.sections.requirements' | translate) }"></button>
+              }
+              <button type="button" class="collapse-btn" [class.is-closed]="collapsed()['requirements']" (click)="toggleSection('requirements')"
+                [attr.aria-expanded]="!collapsed()['requirements']" [attr.aria-label]="(collapsed()['requirements'] ? 'applicantPage.sections.expand' : 'applicantPage.sections.collapse') | translate">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 15l6-6 6 6" /></svg>
+              </button>
+            </div>
+          </div>
+
+          @if (!collapsed()['requirements']) {
+            <div class="card-body">
+              @if (sections(); as s) {
+                @if (!s.requirements.length) {
+                  <div class="empty" data-no-requirements>
+                    <p class="empty-title">{{ 'applicantPage.sections.noRequirements' | translate }}</p>
+                    <p class="empty-note">{{ (applicant?.fromKoc ? 'applicantPage.sections.noRequirementsKoc' : 'applicantPage.sections.noRequirementsApp') | translate }}</p>
+                  </div>
+                } @else if (!shownIn('requirements').length) {
+                  <p class="filtered-out">{{ 'applicantPage.filter.none' | translate: { name: filterLabel() } }}</p>
+                } @else {
+                  @for (f of shownIn('requirements'); track f.key) {
+                    @let t = reqTile(f);
+                    @let ref = tileRowRef(t);
+                    <div class="row" [attr.data-status]="f.status" [attr.data-finding]="f.key" [attr.data-row]="ref"
+                      [class.is-selected]="selectedKey() === f.key" [class.talk-row-focused]="focusedRow('requirements') === ref"
+                      role="button" tabindex="0" (click)="select(f)" (keydown.enter)="$event.target === $event.currentTarget && select(f)">
+                      <span class="row-icon rounded-full" [attr.data-status]="f.status"
+                        [attr.data-edit-target]="t.row ? requirementTargetId(t.row, t.rowIndex, 'requirement_status') : null"
+                        [class.report-spotlit]="t.row && isSpotlit(requirementTargetId(t.row, t.rowIndex, 'requirement_status'))"
+                        [class.talk-applied]="t.row && isApplied(requirementTargetId(t.row, t.rowIndex, 'requirement_status'))"
+                        [attr.title]="requirementWord(t)">
+                        <ng-container *ngTemplateOutlet="statusIcon; context: { $implicit: f.status }" />
+                      </span>
+                      <div class="row-body">
+                        <div class="row-title">{{ tileLabel(t) }}</div>
+                        <div class="row-ai rounded"
+                          [attr.data-edit-target]="t.row ? requirementTargetId(t.row, t.rowIndex, 'requirement_result') : null"
+                          [class.report-spotlit]="t.row && isSpotlit(requirementTargetId(t.row, t.rowIndex, 'requirement_result'))"
+                          [class.talk-applied]="t.row && isApplied(requirementTargetId(t.row, t.rowIndex, 'requirement_result'))">
+                          <svg class="sparkle" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z" /></svg>
+                          <span>{{ aiLine(f) }}</span>
+                        </div>
+                        @if (f.verified) {
+                          <div class="row-verified">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.6-4.02A11.96 11.96 0 0112 2.94a11.96 11.96 0 01-8.6 3.04A12 12 0 003 9c0 5.6 3.82 10.3 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.04-.13-2.05-.38-3.02z" /></svg>
+                            {{ 'applicantPage.verify.by' | translate: { name: f.verified.by } }}
+                          </div>
+                        }
+                      </div>
+                      <div class="row-end">
+                        @if (f.comments.length) {
+                          <span class="row-comments" [title]="'applicantPage.comments.count' | translate: { n: num(f.comments.length) }">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10h8M8 14h5M5 19l1.5-3.5A7.5 7.5 0 1112 19.5a7.6 7.6 0 01-3.6-.9L5 19z" /></svg>{{ num(f.comments.length) }}
+                          </span>
+                        }
+                        @if (t.row) {
+                          <button reportAskIcon type="button" class="hover-ask" [disabled]="talk.working()"
+                            (click)="$event.stopPropagation(); askRequirement(t.row, t.rowIndex)"
+                            [attr.aria-label]="'talk.askAbout' | translate: { name: tileLabel(t) }"
+                            [title]="'talk.askAbout' | translate: { name: tileLabel(t) }"></button>
+                        }
+                      </div>
+                    </div>
+                  }
+                }
+              } @else {
+                @for (n of [1, 2, 3]; track n) {
+                  <div class="row row-skeleton" aria-hidden="true"><div class="sk sk-line"></div><div class="sk sk-line w-1/3"></div></div>
+                }
+              }
+            </div>
+          }
+        </section>
+
+        <section data-section="attachments" class="card" [class.talk-focused]="focuses('attachments')">
+          <div class="card-head">
+            <span class="head-icon" aria-hidden="true">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" /></svg>
+            </span>
+            <div class="head-text">
+              <h2>{{ 'applicantPage.sections.documents' | translate }}</h2>
+              @if (sections()) {
+                @let di = sectionIntact('documents');
+                <p>{{ 'applicantPage.sections.intact' | translate: { n: num(di.intact), total: num(di.total) } }}</p>
+              }
+            </div>
+            <div class="head-end">
+              @if (uncheckedOracleFiles() > 0 || checkingFiles()) {
+                <button type="button" class="soft-pill"
+                  [disabled]="checkingFiles() || uploadingDocId() !== null"
+                  [title]="'applicantPage.checkFilesHint' | translate"
+                  (click)="checkOracleFiles()" data-check-oracle-files>
+                  @if (checkingFiles()) {
+                    <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>
+                    <span>{{ 'applicantPage.checking' | translate }}</span>
+                  } @else {
+                    <img [src]="aiIcon" alt="" class="w-3.5 h-3.5" />
+                    <span>{{ 'applicantPage.checkFiles' | translate: { n: num(uncheckedOracleFiles()) } }}</span>
+                  }
+                </button>
+              }
+              @if (!focuses('attachments')) {
+                <button reportAskIcon type="button" class="hover-ask" [disabled]="talk.working()" (click)="askAttachments()"
+                  [attr.aria-label]="'talk.askAbout' | translate: { name: ('applicantPage.sections.documents' | translate) }"
+                  [title]="'talk.askAbout' | translate: { name: ('applicantPage.sections.documents' | translate) }"></button>
+              }
+              <button type="button" class="collapse-btn" [class.is-closed]="collapsed()['documents']" (click)="toggleSection('documents')"
+                [attr.aria-expanded]="!collapsed()['documents']" [attr.aria-label]="(collapsed()['documents'] ? 'applicantPage.sections.expand' : 'applicantPage.sections.collapse') | translate">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 15l6-6 6 6" /></svg>
+              </button>
+            </div>
+          </div>
+
+          @if (!collapsed()['documents']) {
+            <div class="card-body">
+              @if (sections(); as s) {
+                @if (!s.documents.length) {
+                  <div class="empty" data-no-document-list>
+                    <p class="empty-title">{{ 'applicantPage.sections.noDocuments' | translate }}</p>
+                    @if (otherFiles().length) {
+                      <p class="empty-note">{{ (applicant?.fromKoc ? 'applicantPage.sections.oracleFilesBelow' : 'applicantPage.sections.otherFilesBelow') | translate }}</p>
+                    }
+                  </div>
+                } @else if (!shownIn('documents').length) {
+                  <p class="filtered-out">{{ 'applicantPage.filter.none' | translate: { name: filterLabel() } }}</p>
+                } @else {
+                  @for (f of shownIn('documents'); track f.key) {
+                    @let t = docTile(f);
+                    @let ref = docTileRef(t);
+                    @let uploadId = t.att ? (t.att.id || ('doc-' + (t.attIndex + 1))) : '';
+                    <div class="row doc-row" [attr.data-status]="f.status" [attr.data-finding]="f.key" [attr.data-row]="ref"
+                      [class.is-selected]="selectedKey() === f.key" [class.talk-row-focused]="focusedRow('attachments') === ref"
+                      role="button" tabindex="0" (click)="select(f)" (keydown.enter)="$event.target === $event.currentTarget && select(f)">
+                      <span class="row-icon" [attr.data-status]="f.status" [attr.title]="documentWord(t)">
+                        <ng-container *ngTemplateOutlet="statusIcon; context: { $implicit: f.status }" />
+                      </span>
+                      <div class="row-body">
+                        <div class="row-title">
+                          {{ tileLabel(t) }}
+                          @if (!t.required) {
+                            <span class="opt-tag">{{ 'applicantPage.tile.optional' | translate }}</span>
+                          }
+                        </div>
+                        <div class="row-ai rounded"
+                          [attr.data-edit-target]="t.att ? documentTargetId(t.att, t.attIndex, 'document_note') : null"
+                          [class.report-spotlit]="t.att && isSpotlit(documentTargetId(t.att, t.attIndex, 'document_note'))"
+                          [class.talk-applied]="t.att && isApplied(documentTargetId(t.att, t.attIndex, 'document_note'))">
+                          <svg class="sparkle" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z" /></svg>
+                          <span>{{ aiLine(f) }}</span>
+                        </div>
+                        @if (f.verified) {
+                          <div class="row-verified">
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.6-4.02A11.96 11.96 0 0112 2.94a11.96 11.96 0 01-8.6 3.04A12 12 0 003 9c0 5.6 3.82 10.3 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.04-.13-2.05-.38-3.02z" /></svg>
+                            {{ 'applicantPage.verify.by' | translate: { name: f.verified.by } }}
+                          </div>
+                        }
+                      </div>
+                      <div class="doc-end">
+                        <div class="doc-end-top">
+                          @if (f.comments.length) {
+                            <span class="row-comments" [title]="'applicantPage.comments.count' | translate: { n: num(f.comments.length) }">
+                              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 10h8M8 14h5M5 19l1.5-3.5A7.5 7.5 0 1112 19.5a7.6 7.6 0 01-3.6-.9L5 19z" /></svg>{{ num(f.comments.length) }}
+                            </span>
+                          }
+                          <button type="button" class="eye" [disabled]="!documentTab(t)" (click)="$event.stopPropagation(); viewDocument(f)"
+                            [attr.aria-label]="'applicantPage.doc.view' | translate" [title]="'applicantPage.doc.view' | translate" data-view-document>
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7z" /><circle cx="12" cy="12" r="2.8" stroke-width="1.8" /></svg>
+                          </button>
+                          <span class="status-pill rounded-full" [attr.data-status]="f.status"
+                            [attr.data-edit-target]="t.att ? documentTargetId(t.att, t.attIndex, 'document_status') : null"
+                            [class.report-spotlit]="t.att && isSpotlit(documentTargetId(t.att, t.attIndex, 'document_status'))"
+                            [class.talk-applied]="t.att && isApplied(documentTargetId(t.att, t.attIndex, 'document_status'))">{{ statusWord(f) }}</span>
+                        </div>
+                        <div class="doc-file">
+                          @if (t.att) {
+                            <label class="upload" [class.is-busy]="uploadingDocId() === uploadId"
+                              [title]="(t.att.fileUri ? 'applicantPage.doc.replace' : 'applicantPage.doc.uploadHint') | translate"
+                              (click)="$event.stopPropagation()" data-upload>
+                              @if (uploadingDocId() === uploadId) {
+                                <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>
+                                <span>{{ 'applicantPage.doc.scanning' | translate }}</span>
+                              } @else {
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0-12l-4 4m4-4l4 4" /></svg>
+                                @if (!t.att.fileUri) {
+                                  <span>{{ 'applicantPage.doc.upload' | translate }}</span>
+                                }
+                              }
+                              <input
+                                type="file"
+                                class="hidden"
+                                accept=".pdf,.png,.jpg,.jpeg,.jfif,.gif,.bmp,.tif,.tiff,.webp,.heic,.heif,.avif,.doc,.docx,.odt,.rtf,.txt,.xlsx,.xls,.ods,.csv"
+                                [disabled]="uploadingDocId() !== null"
+                                (change)="onAttachmentFileSelected(t.att, t.attIndex, $event)" />
+                            </label>
+                          }
+                          <svg class="file-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm7 0v5h5" /></svg>
+                          <span class="file-name" [title]="t.att?.fileName || ''">{{ t.att?.fileName || '–' }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  }
+                }
+                <!-- The applicant's files that are no item of the advert (more files from Oracle, extra copies). -->
+                @if (otherFiles().length) {
+                  <div class="other-files" data-other-files>
+                    <span class="other-label">{{ (applicant?.fromKoc ? 'applicantPage.sections.moreFromOracle' : 'applicantPage.sections.moreFiles') | translate }}</span>
+                    @for (tab of otherFiles(); track tab.ref) {
+                      <button type="button" class="other-chip" [class.is-on]="selectedKey() === 'file:' + tab.ref" (click)="showFile(tab)" [title]="tab.att.fileName || tab.title">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm7 0v5h5" /></svg>
+                        {{ tab.title }}
+                      </button>
+                    }
+                  </div>
+                }
+              } @else {
+                @for (n of [1, 2]; track n) {
+                  <div class="row row-skeleton" aria-hidden="true"><div class="sk sk-line"></div><div class="sk sk-line w-1/3"></div></div>
+                }
+              }
+            </div>
+          }
+        </section>
+      </div>
+
+      <!-- The original document: the selected finding, the hiring team's comments on it, and its document with what
+           the AI read highlighted. It stays in view while the sections scroll. -->
+      <aside class="side talk-keep" data-side>
+        <div class="side-head">
+          <h2>{{ 'applicantPage.panel.title' | translate }}</h2>
+          <span class="side-legend"><span class="dot"></span>{{ 'applicantPage.panel.legend' | translate }}</span>
+        </div>
+        <div class="side-body">
+          @if (selected(); as f) {
+            <div class="finding-card" [attr.data-status]="f.status" data-finding-card>
+              <span class="row-icon" [attr.data-status]="f.status">
+                <ng-container *ngTemplateOutlet="statusIcon; context: { $implicit: f.status }" />
+              </span>
+              <div class="fc-body">
+                <div class="fc-title">{{ tileLabel(f.tile) }}</div>
+                <div class="fc-ai">{{ aiLine(f) }}</div>
+                @if (f.verified) {
+                  <div class="row-verified">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.6-4.02A11.96 11.96 0 0112 2.94a11.96 11.96 0 01-8.6 3.04A12 12 0 003 9c0 5.6 3.82 10.3 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.04-.13-2.05-.38-3.02z" /></svg>
+                    {{ 'applicantPage.verify.byAt' | translate: { name: f.verified.by, when: when(f.verified.at) } }}
+                  </div>
+                }
+              </div>
+              <span class="ai-chip">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z" /></svg>
+                {{ 'applicantPage.panel.aiFinding' | translate }}
+              </span>
+            </div>
+          } @else if (panelTab(); as tab) {
+            <div class="finding-card" data-status="none">
+              <span class="row-icon" data-status="none">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1z" /></svg>
+              </span>
+              <div class="fc-body">
+                <div class="fc-title">{{ tab.title }}</div>
+                <div class="fc-ai">{{ 'applicantPage.panel.notAdvertItem' | translate }}</div>
+              </div>
+            </div>
+          }
+
+          <!-- The hiring team's comments on the finding: a slim bar under the finding, opened on demand,
+               so the document below keeps the room. -->
+          @if (selected(); as f) {
+            <div class="comments-card" [class.open]="commentsOpen()" data-comments>
+              <button type="button" class="cc-head" (click)="toggleComments()" [attr.aria-expanded]="commentsOpen()" data-comments-toggle>
+                <svg class="cc-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v10H9l-5 4V5z" /></svg>
+                <span class="cc-title">{{ 'applicantPage.comments.title' | translate }}</span>
+                @if (f.comments.length) {
+                  <span class="cc-count" data-comments-count>{{ num(f.comments.length) }}</span>
+                }
+                <span class="cc-note">{{ (commentsOpen() ? 'applicantPage.comments.hide' : f.comments.length ? 'applicantPage.comments.show' : 'applicantPage.comments.add') | translate }}</span>
+                <svg class="cc-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" /></svg>
+              </button>
+              @if (commentsOpen()) {
+                <div class="cc-body">
+                  <p class="cc-visible">{{ 'applicantPage.comments.visible' | translate }}</p>
+                  @if (!f.comments.length) {
+                    <p class="cc-empty">
+                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v10H9l-5 4V5z" /></svg>
+                      {{ 'applicantPage.comments.none' | translate }}
+                    </p>
+                  }
+                  @for (c of f.comments; track c.id) {
+                    <div class="comment">
+                      <div class="comment-meta"><span class="comment-by" [title]="c.email">{{ c.by }}</span><span>{{ when(c.at) }}</span></div>
+                      <p class="comment-text" dir="auto">{{ c.text }}</p>
+                    </div>
+                  }
+                  <div class="quick-label">{{ 'applicantPage.comments.quick' | translate }}</div>
+                  <div class="quick">
+                    @for (q of quickComments; track q) {
+                      <button type="button" class="quick-chip" (click)="useQuickComment(q)">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v10H9l-5 4V5zm5 5h6" /></svg>
+                        {{ q | translate }}
+                      </button>
+                    }
+                  </div>
+                  <div class="comment-box">
+                    <textarea rows="1" dir="auto" [value]="commentText()" (input)="onCommentInput($event)" (keydown.control.enter)="postComment()"
+                      [placeholder]="'applicantPage.comments.placeholder' | translate" [attr.aria-label]="'applicantPage.comments.placeholder' | translate" data-comment-input></textarea>
+                    <button type="button" class="post-btn" [disabled]="!commentText().trim() || posting()" (click)="postComment()" data-comment-post>
+                      {{ 'applicantPage.comments.post' | translate }}
+                      <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12l14-7-4 7 4 7-14-7z" /></svg>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <div class="doc-area" data-doc-pane>
+            @if (panelTab(); as tab) {
+              <div class="doc-bar">
+                <span class="doc-name" [title]="tab.att.fileName || tab.title">{{ tab.att.fileName || tab.title }}</span>
+                <div class="doc-tools">
+                  @if (viewerPdf() && !viewerPlain()) {
+                    <button type="button" class="tool" (click)="zoomOutViewer()" [attr.aria-label]="'applicantPage.viewer.zoomOut' | translate" [title]="'applicantPage.viewer.zoomOut' | translate">−</button>
+                    <span class="zoom">{{ num(viewerZoom()) }}%</span>
+                    <button type="button" class="tool" (click)="zoomInViewer()" [attr.aria-label]="'applicantPage.viewer.zoomIn' | translate" [title]="'applicantPage.viewer.zoomIn' | translate">+</button>
+                  }
+                  <button type="button" class="tool" (click)="viewerExpanded.set(true)" [attr.aria-label]="'applicantPage.viewer.open' | translate" [title]="'applicantPage.viewer.open' | translate" data-viewer-open>
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" /></svg>
+                  </button>
+                  <button type="button" class="tool" [disabled]="downloading()" (click)="downloadDocument(viewerUrls().download, tab.att.fileName || tab.title)" [attr.aria-label]="'fileViewer.download' | translate" [title]="'fileViewer.download' | translate">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4" /></svg>
+                  </button>
+                  <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askDocument(tab.att, tab.index, tab.extra)"
+                    [attr.aria-label]="'talk.askAbout' | translate: { name: tab.title }" [title]="'talk.askAbout' | translate: { name: tab.title }"></button>
+                </div>
+              </div>
+              <div class="doc-body">
+                @if (viewerLoading()) {
+                  <div class="doc-state"><span class="spinner"></span>{{ 'applicantPage.viewer.loading' | translate }}</div>
+                } @else if (viewerPlain() || !viewerPdf()) {
+                  <div class="doc-state">
+                    <span>{{ 'applicantPage.viewer.plain' | translate }}</span>
+                    <button type="button" class="soft-btn" (click)="viewerExpanded.set(true)">{{ 'applicantPage.viewer.open' | translate }}</button>
+                  </div>
+                } @else {
+                  <app-pdf-highlight-viewer
+                    class="w-full min-w-0"
+                    [src]="viewerPdf()"
+                    [zoom]="viewerZoom()"
+                    [page]="viewerPage()"
+                    [highlights]="activeHighlights()"
+                    [otherHighlights]="otherHighlights()"
+                    (zoomRequest)="setViewerZoom($event)"
+                    (maxZoomChange)="viewerMaxZoom.set($event)" />
+                }
+              </div>
+            } @else {
+              <div class="doc-state">
+                @if (selected(); as f) {
+                  {{ (isRequirementTile(f.tile) ? 'applicantPage.panel.noEvidence' : 'applicantPage.panel.noFile') | translate }}
+                } @else {
+                  {{ 'applicantPage.panel.pick' | translate }}
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </aside>
+    </div>
+    </div>
+
+    <!-- The application form, as the applicant filled it in (and Oracle's own details for an applicant from KOC). -->
+    @if (pageTab() === 'form' && talk.tab() === 'results' && found()) {
+      <section class="card form-card" data-section="form" [class.talk-focused]="focuses('form')">
+        <div class="card-head">
+          <span class="head-icon" aria-hidden="true">
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 3h7l5 5v12a1 1 0 01-1 1H7a1 1 0 01-1-1V4a1 1 0 011-1zm2 9h6m-6 4h6" /></svg>
+          </span>
+          <div class="head-text">
+            <h2>{{ 'applicantDetail.form.title' | translate }}</h2>
+            @if (kocReadAt()) {
+              <p>{{ 'applicantPage.form.readAt' | translate: { when: kocReadAt() } }}</p>
+            }
+          </div>
+          <div class="head-end">
+            @if (!focuses('form')) {
+              <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askForm()"
+                [attr.aria-label]="'talk.askAbout' | translate: { name: ('applicantDetail.form.title' | translate) }"
+                [title]="'talk.askAbout' | translate: { name: ('applicantDetail.form.title' | translate) }"></button>
+            }
+          </div>
+        </div>
+        <div class="form-grid">
+          <dl class="kv">
+            @for (row of applicant?.leftFormFields || []; track $index) {
+              <div class="kv-row">
+                <dt>{{ row.labelKey | translate }}</dt>
+                <dd class="rounded" [attr.data-edit-target]="formTargetId(row)" [class.report-spotlit]="isSpotlit(formTargetId(row))" [class.talk-applied]="isApplied(formTargetId(row))">{{ pick(row.value, row.valueAr) }}</dd>
+              </div>
+            }
+          </dl>
+          <dl class="kv">
+            @for (row of applicant?.rightFormFields || []; track $index) {
+              <div class="kv-row">
+                <dt>{{ row.labelKey | translate }}</dt>
+                <dd class="rounded" [attr.data-edit-target]="formTargetId(row)" [class.report-spotlit]="isSpotlit(formTargetId(row))" [class.talk-applied]="isApplied(formTargetId(row))">{{ pick(row.value, row.valueAr) }}</dd>
+              </div>
+            }
+          </dl>
+        </div>
+        <!-- Oracle's own details the form rows leave out (applicants from KOC) -->
+        @if (applicant?.oracleFormFields?.length) {
+          <h3 class="kv-group" data-oracle-form>{{ 'applicantPage.form.fromOracle' | translate }}</h3>
+          <dl class="kv kv-wide">
+            @for (row of applicant!.oracleFormFields; track row.labelKey) {
+              <div class="kv-row">
+                <dt>{{ row.labelKey | translate }}</dt>
+                <dd>{{ formValue(row) }}</dd>
+              </div>
+            }
+          </dl>
+        }
+      </section>
+    }
+
+    <!-- Ask Gemini, floating at the bottom of the screen as the page scrolls. -->
+    @if (talk.tab() === 'results') {
+      <app-ask-bar placeholderKey="talk.askAnything" />
+    }
+    </div>
+  </div>
+  </div>
+
+  <!-- A finding's status icon: check (intact), warning (to review), cross (missing or not met), dash (not sent). -->
+  <ng-template #statusIcon let-status>
+    @switch (status) {
+      @case ('intact') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9" stroke-width="1.8" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12.5l2.7 2.7L16 9.5" /></svg> }
+      @case ('review') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path stroke-linejoin="round" stroke-width="1.8" d="M12 3.5L2.5 20h19L12 3.5z" /><path stroke-linecap="round" stroke-width="2" d="M12 10v4.5m0 2.5h.01" /></svg> }
+      @case ('missing') { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9" stroke-width="1.8" /><path stroke-linecap="round" stroke-width="2" d="M9 9l6 6m0-6l-6 6" /></svg> }
+      @default { <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9" stroke-width="1.8" stroke-dasharray="3 3" /><path stroke-linecap="round" stroke-width="2" d="M8.5 12h7" /></svg> }
+    }
+  </ng-template>
+
+  <!-- Words selected on the applicant: Shazam's Ask Gemini button by them; only its click opens the chat. -->
+  @if (selection.pending(); as pending) {
+    <button
+      type="button"
+      class="selection-ask"
+      [style.top.px]="pending.top"
+      [style.left.px]="pending.left"
+      (mousedown)="$event.preventDefault()"
+      (click)="selection.confirm()">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z" />
+      </svg>
+      <span>{{ 'talk.askGemini' | translate }}</span>
+    </button>
+  }
+
+  <!-- Screening and review (applicants from KOC), opened from the header's action: the steps, the card for the step
+       the applicant is at, and every step with who did it. Made anew for each applicant, and kept while closed, so
+       a verdict being written stays until it is sent or the page shows another applicant. -->
+  @if (decisionRecords().length) {
+    <div class="drawer" [class.is-open]="decisionOpen()" role="dialog" [attr.aria-label]="'applicantPage.drawer.title' | translate"
+      [attr.aria-hidden]="decisionOpen() ? null : 'true'" data-decision-drawer>
+      <div class="drawer-head">
+        <div class="min-w-0">
+          <h2>{{ 'applicantPage.drawer.title' | translate }}</h2>
+          @if (applicant) {
+            <p class="drawer-sub">{{ applicant.name }}</p>
+          }
+        </div>
+        <button type="button" class="tool ms-auto" (click)="decisionOpen.set(false)" [attr.aria-label]="'applicantPage.drawer.close' | translate" [title]="'applicantPage.drawer.close' | translate" data-drawer-close>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="drawer-body">
+        @for (rec of decisionRecords(); track rec.id) {
+          <app-oracle-decision [bare]="true" [jobId]="jobId" [record]="rec" [roles]="teamRoles()"
+            [screenerNames]="screenerNames()" [reviewerNames]="reviewerNames()" [teamReady]="teamReady()"
+            (changed)="onOracleChanged($event)" (stale)="onOracleStale()" />
+        }
+      </div>
+    </div>
+  }
+
+  <!-- The panel's document, larger, as claims shows a file: with the AI's numbered boxes on the server's PDF of it;
+       a spreadsheet, or a file the server cannot turn into a PDF, as the viewer shows it. Never blurred. -->
+  @if (viewerExpanded() && activeViewerDoc(); as doc) {
+    <app-file-viewer
+      class="talk-keep"
+      [title]="(translationService.language() === 'ar' && doc.titleAr) ? doc.titleAr : doc.title"
+      [fileName]="doc.fileName || ''"
+      [mimeType]="doc.mimeType || ''"
+      [fileUrl]="viewerUrls().file"
+      [downloadUrl]="viewerUrls().download"
+      [pdfUrl]="viewerUrls().pdf"
+      [htmlUrl]="viewerUrls().html"
+      [custom]="!viewerPlain()"
+      (closed)="closeSideViewer()">
+      <div class="flex flex-col flex-1 min-h-0 gap-2.5 p-4">
+        <!-- Legend and zoom -->
+        <div class="flex items-center justify-between gap-3 shrink-0">
+          <div class="flex items-center flex-wrap gap-3 text-[10px] text-white/55">
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> {{ translationService.language() === 'ar' ? 'تعارض / خطأ' : 'Conflict / Critical' }}</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span> {{ translationService.language() === 'ar' ? 'تنبيه / انتهاء' : 'Warning / Expiry' }}</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span> {{ translationService.language() === 'ar' ? 'مطابق' : 'Verified' }}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0 text-white/80">
+            <button type="button" (click)="zoomOutViewer()" class="w-7 h-7 rounded-full border border-white/20 hover:bg-white/10 hover:border-white/40 text-xs cursor-pointer transition-all" [attr.aria-label]="translationService.language() === 'ar' ? 'تصغير' : 'Zoom out'">−</button>
+            <span class="text-[11px] tabular-nums w-10 text-center text-white/60">{{ viewerZoom() }}%</span>
+            <button type="button" (click)="zoomInViewer()" class="w-7 h-7 rounded-full border border-white/20 hover:bg-white/10 hover:border-white/40 text-xs cursor-pointer transition-all" [attr.aria-label]="translationService.language() === 'ar' ? 'تكبير' : 'Zoom in'">+</button>
+          </div>
+        </div>
+
+        <!-- Numbered issues: the number matches the marker beside the document; click to jump to its box -->
+        <div *ngIf="viewerIssues().length > 0" class="space-y-1.5 max-h-32 overflow-y-auto shrink-0">
+          <button
+            *ngFor="let iss of viewerIssues(); let n = index"
+            type="button"
+            (click)="selectIssue(n)"
+            [disabled]="!locatedIssues().has(n)"
+            class="w-full text-start px-2.5 py-1.5 rounded text-[11px] flex items-center gap-2 border transition-shadow enabled:cursor-pointer"
+            [class.ring-2]="activeIssue() === n"
+            [ngClass]="iss.severity === 'critical'
+              ? 'bg-rose-500/10 border-rose-500/30 text-rose-300 ring-rose-500/60'
+              : (iss.severity === 'warning'
+                ? 'bg-amber-500/10 border-amber-500/30 text-amber-300 ring-amber-400/60'
+                : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-300 ring-emerald-400/60')">
+            <span
+              class="w-4 h-4 rounded-full shrink-0 flex items-center justify-center text-[9px] font-bold text-[#111]"
+              [ngClass]="iss.severity === 'critical' ? 'bg-rose-500' : (iss.severity === 'warning' ? 'bg-amber-400' : 'bg-emerald-400')">{{ n + 1 }}</span>
+            <span class="truncate flex-1">{{ iss.label }}</span>
+            <span *ngIf="!viewerLoading() && !locatedIssues().has(n)" class="shrink-0 text-[10px] text-white/45">
+              {{ translationService.language() === 'ar' ? 'غير محدد في المستند' : 'Not located in document' }}
+            </span>
+          </button>
+        </div>
+
+        <!-- Document: pdf.js pages with issue boxes and numbered gutter markers (Contract Reviewer viewer) -->
+        <div class="relative flex-1 min-h-0 rounded-lg bg-black/25 px-2 py-3 overflow-auto">
+          <div *ngIf="viewerLoading()" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-xs text-white/50">
+            <svg class="animate-spin w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <span>{{ translationService.language() === 'ar' ? 'جارٍ تحميل المستند وتحديد الملاحظات...' : 'Loading document & highlighting issues...' }}</span>
+          </div>
+
+          <app-pdf-highlight-viewer
+            *ngIf="!viewerLoading() && viewerPdf()"
+            class="w-full min-w-0"
+            [src]="viewerPdf()"
+            [zoom]="viewerZoom()"
+            [page]="viewerPage()"
+            [highlights]="activeHighlights()"
+            [otherHighlights]="otherHighlights()"
+            [markers]="viewerMarkers()"
+            (markerClick)="selectIssue(+$event)"
+            (zoomRequest)="setViewerZoom($event)"
+            (maxZoomChange)="viewerMaxZoom.set($event)">
+          </app-pdf-highlight-viewer>
+        </div>
+      </div>
+    </app-file-viewer>
+  }
+
+  <!-- The advert, in the file viewer. -->
+  @if (advertExpanded()) {
+    <app-file-viewer
+      class="talk-keep"
+      [title]="jobTitle()"
+      [fileName]="(job()?.referenceCode || 'advert') + '.pdf'"
+      mimeType="application/pdf"
+      [fileUrl]="advertUrl()"
+      [downloadUrl]="advertUrl()"
+      (closed)="advertExpanded.set(false)" />
+  }
+
+  <!-- Delete on the Conversations tab asks first, as on the claims pages. -->
+  <app-talk-dialogs />
+  <app-scroll-to-top></app-scroll-to-top>
+</div>

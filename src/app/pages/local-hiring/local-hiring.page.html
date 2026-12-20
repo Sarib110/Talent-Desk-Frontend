@@ -1,0 +1,247 @@
+<div class="animate-fadeIn">
+<!-- Ask Gemini docks beside the page, as on the claims pages: the chat and the page share the width. -->
+<div class="layout" [class.is-expanded]="talk.panelExpanded()">
+  @if (showsPanel()) {
+    <app-talk-panel class="panel" />
+  }
+
+  <div class="main space-y-6" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
+  <!-- Overview Card -->
+  <section data-section="overview" class="overview-card rounded-xl p-5 space-y-4" [class.talk-focused]="focusesSection('overview')">
+    <div class="flex items-center gap-2">
+      <h2 class="text-sm font-semibold text-[var(--text-primary)]">
+        {{ 'localHiring.overview.title' | translate }}
+      </h2>
+      <svg *ngIf="dataService.loading()" class="w-3.5 h-3.5 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+      </svg>
+      @if (!focusesSection('overview')) {
+        <button reportAskButton type="button" class="ms-auto" [disabled]="talk.working()" (click)="askAbout(overviewContext())"></button>
+      }
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div *ngFor="let metric of overviewMetrics()" class="space-y-2">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs text-[var(--text-muted)]">
+            {{ metric.labelKey | translate }}
+          </span>
+          <span class="text-lg font-semibold text-[var(--text-primary)] tabular-nums">
+            {{ translationService.translateNumbers(metric.value) }}
+          </span>
+        </div>
+        <div class="h-7 w-full rounded" [ngClass]="metric.barClass"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Adverts: Sync from KOC, Conversations and Ask Gemini at the table's top, as on the claims history page -->
+  <section class="space-y-5 pt-6">
+    <div class="talk-keep flex flex-wrap items-end justify-between gap-3">
+      <div class="space-y-0.5">
+        <h2 class="text-base font-semibold text-[var(--text-primary)]">
+          {{ 'localHiring.adverts.title' | translate }}
+        </h2>
+        <p class="text-xs text-[var(--text-muted)]">
+          {{ 'localHiring.adverts.subtitle' | translate }}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2.5">
+        <!-- The hiring team: who screens and reviews each advert, and what each role can do. -->
+        <a routerLink="/local-hiring/team" class="filter-control rounded-lg px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer hover:!border-[#0d7ecc]"
+          [title]="'team.openHint' | translate" data-team-link>
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20v-1.5a3.5 3.5 0 00-3.5-3.5h-5A3.5 3.5 0 005 18.5V20m6-9a3.5 3.5 0 100-7 3.5 3.5 0 000 7zm8 9v-1.5a3.5 3.5 0 00-2.5-3.35M15.5 4.15a3.5 3.5 0 010 6.7" />
+          </svg>
+          {{ 'team.open' | translate }}
+        </a>
+        <!-- Sync from KOC: brings every advert's jobs, applicants and files again; the page stays usable meanwhile. -->
+        <app-koc-sync />
+        <app-talk-actions [context]="advertsContext()" />
+      </div>
+    </div>
+
+    <!-- The Conversations tab in place of the table, under the same heading. -->
+    @if (talk.tab() === 'chats') {
+      <app-chats-tab />
+    }
+
+    <!-- Hidden rather than removed on the Conversations tab, so the table keeps its page. -->
+    <div data-section="adverts" class="space-y-4" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('adverts')">
+    <!-- Search: an advert by name or number, or by a job in it (title, department, reference); and the adverts with work. -->
+    <div class="flex flex-wrap items-center gap-2.5">
+    <div class="relative w-full max-w-full sm:w-[30rem]">
+      <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+      </svg>
+      <input
+        type="search"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="onSearchChange($event)"
+        [placeholder]="'localHiring.adverts.search' | translate"
+        [attr.aria-label]="'localHiring.adverts.search' | translate"
+        data-advert-search
+        class="filter-control w-full rounded-lg ps-9 pe-3 py-2 text-xs placeholder:text-[var(--text-muted)]" />
+    </div>
+    <button
+      type="button"
+      class="filter-control rounded-lg px-3 py-2 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer"
+      [class.!border-[#0d7ecc]]="onlyWork()"
+      [attr.aria-pressed]="onlyWork()"
+      [title]="'localHiring.adverts.hasWorkHint' | translate"
+      (click)="toggleOnlyWork()"
+      data-only-work>
+      <span class="w-2 h-2 rounded-full" [ngClass]="onlyWork() ? 'bg-[#0d7ecc]' : 'bg-[var(--text-muted)]'"></span>
+      {{ 'localHiring.filter.hasWork' | translate }}
+    </button>
+    </div>
+    <div class="jobs-table-wrap rounded-xl">
+      <div class="table-responsive-wrapper overflow-visible">
+        <table class="w-full text-xs">
+          <thead class="jobs-thead">
+            <tr>
+              <th class="text-start px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'localHiring.adverts.advert' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'localHiring.adverts.jobs' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'localHiring.table.candidates' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]" [title]="'localHiring.table.toScreenHint' | translate">
+                {{ 'localHiring.table.toScreen' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]" [title]="'localHiring.table.toReviewHint' | translate">
+                {{ 'localHiring.table.toReview' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'localHiring.table.status' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'localHiring.table.period' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'team.column' | translate }}
+              </th>
+              <th class="text-end px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'localHiring.table.actions' | translate }}
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngIf="!dataService.loading() && searchQuery().trim() && filteredAdverts().length === 0">
+              <td colspan="9" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">
+                {{ 'localHiring.search.noResults' | translate }}
+              </td>
+            </tr>
+            <tr *ngIf="!dataService.loading() && !searchQuery().trim() && onlyWork() && filteredAdverts().length === 0">
+              <td colspan="9" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">
+                {{ 'localHiring.adverts.noWork' | translate }}
+              </td>
+            </tr>
+            <tr *ngIf="!dataService.loading() && !searchQuery().trim() && !onlyWork() && adverts().length === 0">
+              <td colspan="9" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]" [attr.data-not-on-team]="notOnTeam() || null">
+                {{ (notOnTeam() ? 'team.notOnTeam' : 'localHiring.adverts.empty') | translate }}
+              </td>
+            </tr>
+            <tr *ngIf="dataService.loading() && pagedAdverts().length === 0">
+              <td colspan="9" class="px-5 py-10 text-center">
+                <div class="inline-flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
+                  <svg class="w-4 h-4 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                  </svg>
+                  <span>{{ 'localHiring.adverts.loading' | translate }}</span>
+                </div>
+              </td>
+            </tr>
+            @for (row of pagedAdverts(); track row.advert.key) {
+              <tr (click)="onViewAdvert(row)"
+                  [attr.data-row]="row.advert.key"
+                  [class.talk-row-focused]="isFocusedRow('adverts', row.advert.key)"
+                  class="jobs-row cursor-pointer">
+                <td class="px-5 py-3.5">
+                  <div class="font-medium text-[var(--text-primary)]">{{ name(row.advert) }}</div>
+                  <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
+                    {{ origin(row.advert) }}@if (row.matchedJobs) {<span class="text-[#38a3eb]"> · {{ 'localHiring.adverts.matchingJobs' | translate: { count: translationService.translateNumbers(row.matchedJobs) } }}</span>}
+                  </div>
+                </td>
+                <td class="px-4 py-3.5 text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                  {{ translationService.translateNumbers(row.advert.jobs.length) }}
+                </td>
+                <td class="px-4 py-3.5 text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                  {{ translationService.translateNumbers(row.advert.applicants) }}
+                </td>
+                <td class="px-4 py-3.5 tabular-nums whitespace-nowrap" [class.text-amber-400]="row.advert.toScreen > 0" [class.text-[var(--text-muted)]]="!row.advert.toScreen">
+                  {{ translationService.translateNumbers(row.advert.toScreen) }}
+                </td>
+                <td class="px-4 py-3.5 tabular-nums whitespace-nowrap" [class.text-sky-400]="row.advert.toReview > 0" [class.text-[var(--text-muted)]]="!row.advert.toReview">
+                  {{ translationService.translateNumbers(row.advert.toReview) }}
+                  @if (row.advert.sentBack > 0) {
+                    <span class="text-[10px] text-rose-400" [title]="'localHiring.table.sentBack' | translate">· {{ translationService.translateNumbers(row.advert.sentBack) }} {{ 'localHiring.table.sentBackShort' | translate }}</span>
+                  }
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  @if (statusKey(row.advert); as status) {
+                    <span
+                      class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-medium border"
+                      [class.cursor-help]="statusHint(row.advert)"
+                      [attr.title]="statusHint(row.advert) || null"
+                      [ngClass]="statusClass(row.advert)">
+                      {{ status | translate }}
+                    </span>
+                  } @else {
+                    <span class="text-[var(--text-muted)]">-</span>
+                  }
+                </td>
+                <td class="px-4 py-3.5 text-[var(--text-secondary)] whitespace-nowrap">
+                  {{ period(row.advert) || '-' }}
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <app-team-cell [seats]="seatsOf(row.advert)" kind="advert" [canManage]="isAdmin()" (manage)="openTeam(row.advert, $event)" />
+                </td>
+                <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                  <div class="inline-flex items-center justify-end gap-2">
+                    <!-- Ask Gemini about the advert, as on the claims tables -->
+                    <button reportAskIcon type="button"
+                      [disabled]="talk.working()"
+                      (click)="$event.stopPropagation(); askAbout(advertContext(row.advert))"
+                      [attr.aria-label]="'talk.askAbout' | translate: { name: name(row.advert) }"
+                      [title]="'talk.askAbout' | translate: { name: name(row.advert) }"></button>
+                    <button
+                      type="button"
+                      (click)="$event.stopPropagation(); onViewAdvert(row)"
+                      class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                      [attr.aria-label]="'localHiring.adverts.view' | translate"
+                      [title]="'localHiring.adverts.view' | translate">
+                      <svg class="w-4 h-4 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <!-- Paging along the bottom of the table, as on claims' and Best Combination's history tables -->
+      <app-pager *ngIf="filteredAdverts().length" [page]="currentPage()" [pages]="totalPages()" (pageChange)="goToPage($event)" />
+    </div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<!-- "Ask me about the adverts and their jobs", anchored to the bottom of the screen as the page scrolls. -->
+<app-ask-bar [hidden]="talk.tab() !== 'results'" />
+</div>
+
+<app-talk-dialogs />
+<!-- An advert's screeners and reviewers (admins), from its Team cell. -->
+<app-team-editor [target]="teamTarget()" (closed)="teamTarget.set(null)" />
+<!-- Words selected on the page: Ask Gemini by them; only its click opens the chat. -->
+<app-selection-ask [selection]="selection" />

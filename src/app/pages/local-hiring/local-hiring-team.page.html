@@ -1,0 +1,460 @@
+<div class="animate-fadeIn space-y-6">
+  <!-- Local Hiring › Hiring team -->
+  <app-page-crumbs [items]="crumbs()" data-crumbs />
+
+  <!-- The team in numbers -->
+  <section data-section="teamOverview" class="@container overview-card rounded-xl p-5 space-y-4">
+    <div class="flex flex-wrap items-center gap-2">
+      <h2 class="text-sm font-semibold text-[var(--text-primary)]">{{ 'team.title' | translate }}</h2>
+      <span class="text-[11px] text-[var(--text-muted)]">{{ 'team.subtitle' | translate }}</span>
+    </div>
+    <div class="grid grid-cols-2 @lg:grid-cols-3 @4xl:grid-cols-5 gap-3">
+      @for (tile of tiles(); track tile.key) {
+        <div class="stat-tile rounded-lg px-3.5 py-3 space-y-1" [attr.data-tile]="tile.key">
+          <div class="text-[11px] text-[var(--text-muted)]">{{ tile.label }}</div>
+          <div class="text-lg font-semibold text-[var(--text-primary)] tabular-nums">{{ tile.value }}</div>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section class="space-y-4 pt-6">
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="space-y-2">
+        <div class="tabs" role="tablist">
+          <button type="button" role="tab" class="tab" [class.is-on]="tab() === 'members'" [attr.aria-selected]="tab() === 'members'"
+            (click)="tab.set('members')" data-tab="members">
+            {{ 'team.tabs.members' | translate }}
+            <span class="ms-1 tabular-nums text-[var(--text-muted)]">{{ num(rows().length) }}</span>
+          </button>
+          <button type="button" role="tab" class="tab" [class.is-on]="tab() === 'roles'" [attr.aria-selected]="tab() === 'roles'"
+            (click)="tab.set('roles')" data-tab="roles">
+            {{ 'team.tabs.roles' | translate }}
+          </button>
+        </div>
+        @if (team() && !team()!.enforced) {
+          <p class="note-line" data-access-off>{{ 'team.accessOff' | translate }}</p>
+        }
+        @if (team() && !isAdmin()) {
+          <p class="note-line" data-read-only>{{ 'team.readOnly' | translate }}</p>
+        }
+      </div>
+      @if (isAdmin() && tab() === 'members') {
+        <button type="button" class="primary-btn" (click)="openAdd()" data-add-member>
+          <span class="text-sm leading-none">+</span>
+          {{ 'team.actions.add' | translate }}
+        </button>
+      }
+    </div>
+
+    @if (tab() === 'members') {
+      <!-- Search and the role filter -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        <div class="relative w-full max-w-full sm:w-[22rem]">
+          <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="search" [ngModel]="query()" (ngModelChange)="query.set($event ?? '')"
+            [placeholder]="'team.search' | translate" [attr.aria-label]="'team.search' | translate"
+            class="filter-control w-full rounded-lg ps-9 pe-3 py-2 text-xs placeholder:text-[var(--text-muted)]" data-member-search />
+        </div>
+        @for (f of filters; track f) {
+          <button type="button" class="chip" [class.is-on]="roleFilter() === f" [attr.aria-pressed]="roleFilter() === f"
+            (click)="roleFilter.set(f)" [attr.data-filter]="f">
+            {{ ('team.filter.' + f) | translate }}
+          </button>
+        }
+      </div>
+
+      <div class="jobs-table-wrap rounded-xl">
+        <div class="table-responsive-wrapper overflow-visible">
+          <table class="w-full text-xs" data-members-table>
+            <thead class="jobs-thead">
+              <tr>
+                <th class="text-start px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">{{ 'team.table.member' | translate }}</th>
+                <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">{{ 'team.table.role' | translate }}</th>
+                <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">{{ 'team.table.worksOn' | translate }}</th>
+                <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">{{ 'team.table.added' | translate }}</th>
+                @if (isAdmin()) {
+                  <th class="text-end px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">{{ 'team.table.actions' | translate }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @if (!rows().length) {
+                <tr><td [attr.colspan]="isAdmin() ? 5 : 4" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">{{ 'team.empty' | translate }}</td></tr>
+              } @else if (!filteredRows().length) {
+                <tr><td [attr.colspan]="isAdmin() ? 5 : 4" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">{{ 'team.noResults' | translate }}</td></tr>
+              }
+              @for (row of filteredRows(); track row.member.email) {
+                <tr class="jobs-row" [attr.data-member]="row.member.email">
+                  <td class="px-5 py-3.5">
+                    <div class="flex items-center gap-3 min-w-[12rem]">
+                      <span class="tm-av is-lg" [attr.data-hue]="hue(row.member.email)">{{ letters(row.member.name || row.member.email) }}</span>
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5">
+                          <span class="font-medium text-[var(--text-primary)]">{{ row.member.name || row.member.email }}</span>
+                          @if (row.me) {
+                            <span class="tm-you">{{ 'team.you' | translate }}</span>
+                          }
+                          @if (row.member.builtIn) {
+                            <span class="tm-builtin" [title]="'team.builtIn.hint' | translate" data-built-in>{{ ('team.builtIn.' + row.member.builtIn) | translate }}</span>
+                          }
+                        </div>
+                        <div class="text-[11px] text-[var(--text-muted)] mt-0.5">{{ row.member.email }}</div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <div class="flex flex-wrap gap-1.5">
+                      @for (r of row.roles; track r) {
+                        <span class="tm-role" [attr.data-role]="r" [title]="('team.roleHint.' + r) | translate">{{ roleLabel(r) }}</span>
+                      } @empty {
+                        <span class="text-[var(--text-muted)]">–</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    @if (row.places.length) {
+                      <button type="button" class="works" [attr.aria-expanded]="card()?.row?.member?.email === row.member.email"
+                        aria-haspopup="dialog" [attr.aria-label]="tr('team.worksOn.cardTitle', { name: memberLabel(row) }) + ': ' + row.summary"
+                        (mouseenter)="showCard($event, row)" (mouseleave)="hideCard()" (focus)="showCard($event, row)" (blur)="hideCard()"
+                        (click)="pinCard($event, row)" data-works>
+                        @for (c of row.counts; track c.scope) {
+                          <span class="works-pill" [attr.data-scope]="c.scope">
+                            @switch (c.scope) {
+                              @case ('advert') {
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 10.5v3a1 1 0 001 1h2.5L13 18V6L7.5 9.5H5a1 1 0 00-1 1zM16.5 9a4 4 0 010 6" /></svg>
+                              }
+                              @case ('job') {
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M4 7h16v11a1 1 0 01-1 1H5a1 1 0 01-1-1V7zm0 5h16" /></svg>
+                              }
+                              @default {
+                                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 0114 0" /></svg>
+                              }
+                            }
+                            {{ c.text }}
+                          </span>
+                        }
+                      </button>
+                    } @else {
+                      <span [class.text-[var(--text-secondary)]]="row.member.isAdmin" [class.text-[var(--text-muted)]]="!row.member.isAdmin">{{ row.summary }}</span>
+                    }
+                  </td>
+                  <td class="px-4 py-3.5 text-[var(--text-secondary)] whitespace-nowrap">{{ added(row.member) || '–' }}</td>
+                  @if (isAdmin()) {
+                    <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                      <div class="inline-flex items-center justify-end gap-1">
+                        <button type="button" class="icon-btn" (click)="openEdit(row)"
+                          [attr.aria-label]="'team.actions.edit' | translate" [title]="'team.actions.edit' | translate" data-edit-member>
+                          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.2 5.2l3.6 3.6M4 20l4.2-.9L19.6 7.7a1.6 1.6 0 000-2.3l-1-1a1.6 1.6 0 00-2.3 0L4.9 15.8 4 20z" />
+                          </svg>
+                        </button>
+                        @if (!row.me && row.member.stored !== false) {
+                          <button type="button" class="icon-btn is-danger" (click)="askRemove(row)"
+                            [attr.aria-label]="'team.actions.remove' | translate" [title]="'team.actions.remove' | translate" data-remove-member>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 002 2h6a2 2 0 002-2l1-12M9 7V5a1 1 0 011-1h4a1 1 0 011 1v2" />
+                            </svg>
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else {
+      <!-- What each role can do: capabilities down the side, a column per role with who holds it -->
+      <div class="rm-wrap" data-roles-table>
+        <table class="rm">
+          <colgroup>
+            <col class="rm-col-label" />
+            @for (c of roleColumns(); track c.key) {
+              <col />
+            }
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" class="rm-corner">{{ 'team.matrix.capability' | translate }}</th>
+              @for (c of roleColumns(); track c.key) {
+                <th scope="col" class="rm-role" [attr.data-role-col]="c.key">
+                  <div class="rm-role-in">
+                    <span class="tm-role" [attr.data-role]="c.key" [title]="c.hint">{{ c.label }}</span>
+                    <button type="button" class="rm-people" [class.is-empty]="!c.people.length" (click)="showRole(c.key)"
+                      [title]="'team.matrix.showPeople' | translate" [attr.data-role-people]="c.key">
+                      @if (c.people.length) {
+                        <span class="rm-stack">
+                          @for (p of c.people; track p.email) {
+                            <span class="tm-av" [attr.data-hue]="p.hue">{{ p.letters }}</span>
+                          }
+                          @if (c.more) {
+                            <span class="tm-av rm-more">+{{ num(c.more) }}</span>
+                          }
+                        </span>
+                      }
+                      {{ c.count }}
+                      <svg class="rm-go" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M9 5l7 7-7 7" />
+                      </svg>
+                    </button>
+                  </div>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of matrix(); track row.key) {
+              <tr [attr.data-capability]="row.key">
+                <th scope="row" class="rm-label">{{ row.label }}</th>
+                @for (cell of row.cells; track $index) {
+                  <td class="rm-cell" [attr.data-role-col]="roleKeys[$index]" [attr.data-kind]="cell.kind">
+                    @switch (cell.kind) {
+                      @case ('yes') {
+                        <svg class="rm-check" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                        <span class="sr-only">{{ cell.text }}</span>
+                      }
+                      @case ('no') {
+                        <span class="rm-none" aria-hidden="true"></span>
+                        <span class="sr-only">{{ cell.text }}</span>
+                      }
+                      @default {
+                        <span class="rm-text">{{ cell.text }}</span>
+                      }
+                    }
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="space-y-1">
+        <p class="note-line">{{ 'team.matrix.note' | translate }}</p>
+        <p class="note-line">{{ 'team.matrix.combine' | translate }}</p>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- Where a member works: adverts holding their jobs, jobs their applicants; each opens its page -->
+@if (card(); as c) {
+  <div class="tm-card wk-card" role="dialog" [attr.aria-label]="tr('team.worksOn.cardTitle', { name: memberLabel(c.row) })"
+    [class.is-above]="c.above" [style.top.px]="c.top" [style.left.px]="c.left"
+    (mouseenter)="keepCard()" (mouseleave)="hideCard()" (focusout)="cardFocusOut($event)" data-works-card>
+    <div class="wk-head">
+      <span class="tm-av" [attr.data-hue]="hue(c.row.member.email)">{{ letters(memberLabel(c.row)) }}</span>
+      <span class="min-w-0 flex flex-col">
+        <span class="tm-card-title truncate">{{ tr('team.worksOn.cardTitle', { name: memberLabel(c.row) }) }}</span>
+        <span class="wk-summary">{{ c.row.summary }}</span>
+      </span>
+    </div>
+    <div class="wk-tree">
+      @for (n of c.tree; track n.scope + n.id) {
+        <ng-container *ngTemplateOutlet="workNode; context: { $implicit: n }" />
+      }
+    </div>
+  </div>
+}
+
+<ng-template #workNode let-n>
+  <a class="wk-node" [class.is-context]="!n.roles.length" [routerLink]="n.link" (click)="closeCard()" [attr.data-works-link]="n.scope">
+    <span class="wk-icon" [attr.data-scope]="n.scope" aria-hidden="true">
+      @switch (n.scope) {
+        @case ('advert') {
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 10.5v3a1 1 0 001 1h2.5L13 18V6L7.5 9.5H5a1 1 0 00-1 1zM16.5 9a4 4 0 010 6" /></svg>
+        }
+        @case ('job') {
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7M4 7h16v11a1 1 0 01-1 1H5a1 1 0 01-1-1V7zm0 5h16" /></svg>
+        }
+        @default {
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 12a4 4 0 100-8 4 4 0 000 8zm-7 8a7 7 0 0114 0" /></svg>
+        }
+      }
+    </span>
+    <span class="wk-text">
+      <span class="wk-label" [title]="n.label">{{ n.label }}</span>
+      @if (n.sub || n.roles.length) {
+        <span class="wk-meta">
+          @if (n.sub) {
+            <span class="wk-sub">{{ n.sub }}</span>
+          }
+          @for (r of n.roles; track r) {
+            <span class="tm-role wk-role" [attr.data-role]="r">{{ roleLabel(r) }}</span>
+          }
+        </span>
+      }
+    </span>
+    <svg class="wk-go" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+    </svg>
+  </a>
+  @if (n.children.length) {
+    <div class="wk-children">
+      @for (child of n.children; track child.scope + child.id) {
+        <ng-container *ngTemplateOutlet="workNode; context: { $implicit: child }" />
+      }
+    </div>
+  }
+</ng-template>
+
+<!-- Adding a member, or changing one's roles (admins) -->
+@if (draft(); as d) {
+  <div class="md-backdrop" (click)="closeDraft()" aria-hidden="true"></div>
+  <aside class="md-drawer" role="dialog" aria-modal="true" [attr.aria-label]="(d.mode === 'add' ? 'team.drawer.addTitle' : 'team.drawer.editTitle') | translate" data-member-drawer>
+    <div class="md-head">
+      @if (d.mode === 'edit') {
+        <span class="tm-av is-lg" [attr.data-hue]="hue(d.email)">{{ letters(d.name || d.email) }}</span>
+      }
+      <div class="min-w-0">
+        <h2 class="text-[15px] font-semibold text-[var(--text-primary)]">{{ (d.mode === 'add' ? 'team.drawer.addTitle' : 'team.drawer.editTitle') | translate }}</h2>
+        @if (d.mode === 'edit') {
+          <p class="text-xs text-[var(--text-muted)] mt-0.5 truncate">{{ d.name || d.email }} · {{ d.email }}</p>
+        }
+      </div>
+      <button type="button" class="icon-btn ms-auto" (click)="closeDraft()" [attr.aria-label]="'team.drawer.close' | translate" [title]="'team.drawer.close' | translate">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="md-body">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <label class="block">
+          <span class="md-label">{{ 'team.drawer.name' | translate }}</span>
+          <input class="md-input" [ngModel]="d.name" (ngModelChange)="patchDraft({ name: $event })" data-member-name />
+        </label>
+        <label class="block">
+          <span class="md-label">{{ 'team.drawer.email' | translate }}</span>
+          <input class="md-input" type="email" [disabled]="d.mode === 'edit'" [ngModel]="d.email" (ngModelChange)="patchDraft({ email: $event })"
+            placeholder="name@kockw.com" data-member-email />
+          @if (d.mode === 'add') {
+            <span class="block mt-1 text-[11px] text-[var(--text-muted)]">{{ 'team.drawer.emailHint' | translate }}</span>
+          }
+        </label>
+      </div>
+
+      <button type="button" class="md-toggle" (click)="patchDraft({ isAdmin: !d.isAdmin })" [attr.aria-pressed]="d.isAdmin"
+        [disabled]="!!d.builtIn" data-member-admin>
+        <span class="switch" [class.is-on]="d.isAdmin"></span>
+        <span class="text-start">
+          <span class="block text-[12.5px] font-medium text-[var(--text-primary)]">{{ 'team.drawer.admin' | translate }}</span>
+          <span class="block text-[11.5px] text-[var(--text-muted)] mt-0.5">{{ (d.builtIn ? 'team.drawer.adminLocked' : 'team.roleHint.admin') | translate }}</span>
+        </span>
+      </button>
+
+      @if (d.isAdmin) {
+        <p class="note-line" data-admin-everywhere>{{ 'team.drawer.adminEverywhere' | translate }}</p>
+      } @else {
+      <div class="space-y-2.5">
+        <div>
+          <h3 class="text-[12.5px] font-semibold text-[var(--text-primary)]">{{ 'team.drawer.where' | translate }}</h3>
+          <p class="note-line mt-0.5">{{ 'team.drawer.whereHint' | translate }}</p>
+        </div>
+
+        @if (d.places.length) {
+          <div class="place-list">
+            @for (p of d.places; track p.role + p.scope + p.scopeId; let i = $index) {
+              <div class="place" [attr.data-role]="p.role" data-place>
+                <span class="kind">{{ kindLabel(p.scope) }}</span>
+                <span class="place-who">
+                  <span class="place-name">{{ p.label }}</span>
+                  @if (p.sub) {
+                    <span class="place-sub">{{ p.sub }}</span>
+                  }
+                </span>
+                <span class="seg" role="group">
+                  <button type="button" data-role="screener" [class.is-on]="p.role === 'screener'" (click)="setPlaceRole(i, 'screener')">{{ 'team.role.screener' | translate }}</button>
+                  <button type="button" data-role="reviewer" [class.is-on]="p.role === 'reviewer'" (click)="setPlaceRole(i, 'reviewer')">{{ 'team.role.reviewer' | translate }}</button>
+                </span>
+                <button type="button" class="icon-btn is-danger" (click)="removePlace(i)" [attr.aria-label]="'team.actions.remove' | translate">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </button>
+              </div>
+            }
+          </div>
+        } @else if (!d.isAdmin) {
+          <p class="note-line">{{ 'team.drawer.nothing' | translate }}</p>
+        }
+
+        @if (picking()) {
+          <div class="picker" [attr.data-role]="pickRole()" data-place-picker>
+            <div class="flex items-center gap-2">
+              <span class="text-[11.5px] text-[var(--text-secondary)]">{{ 'team.drawer.addAs' | translate }}</span>
+              <span class="seg" role="group">
+                <button type="button" data-role="screener" [class.is-on]="pickRole() === 'screener'" (click)="pickRole.set('screener')">{{ 'team.role.screener' | translate }}</button>
+                <button type="button" data-role="reviewer" [class.is-on]="pickRole() === 'reviewer'" (click)="pickRole.set('reviewer')">{{ 'team.role.reviewer' | translate }}</button>
+              </span>
+            </div>
+            <input type="search" class="md-input" [ngModel]="pickQuery()" (ngModelChange)="pickQuery.set($event ?? '')"
+              [placeholder]="'team.drawer.pick' | translate" [attr.aria-label]="'team.drawer.pick' | translate" data-place-search />
+            <div class="options">
+              @for (o of pickOptions(); track o.advert.key) {
+                <button type="button" class="option" [disabled]="!!has('advert', o.advert.key)" (click)="addPlace('advert', o.advert.key)" data-option-advert>
+                  <span class="kind">{{ 'team.drawer.kindAdvert' | translate }}</span>
+                  <span class="place-who">
+                    <span class="place-name">{{ o.label }}</span>
+                    <span class="place-sub">{{ o.sub }}</span>
+                  </span>
+                  @if (has('advert', o.advert.key)) {
+                    <span class="tm-role" [attr.data-role]="pickRole()">{{ 'team.drawer.added' | translate }}</span>
+                  }
+                </button>
+                @for (j of o.jobs; track j.id) {
+                  <button type="button" class="option is-job" [disabled]="!!has('job', j.id)" (click)="addPlace('job', j.id)" data-option-job>
+                    <span class="kind">{{ 'team.drawer.kindJob' | translate }}</span>
+                    <span class="place-who">
+                      <span class="place-name">{{ j.label }}</span>
+                      @if (j.sub) {
+                        <span class="place-sub">{{ j.sub }}</span>
+                      }
+                    </span>
+                    @if (has('job', j.id)) {
+                      <span class="tm-role" [attr.data-role]="pickRole()">{{ 'team.drawer.added' | translate }}</span>
+                    }
+                  </button>
+                }
+              } @empty {
+                <p class="note-line px-2 py-2">{{ 'team.drawer.noPick' | translate }}</p>
+              }
+            </div>
+            <p class="note-line">{{ 'team.drawer.applicantsNote' | translate }}</p>
+          </div>
+        } @else {
+          <button type="button" class="add-line" (click)="picking.set(true)" data-add-place>
+            <span class="text-sm leading-none">+</span>
+            {{ 'team.drawer.addPlace' | translate }}
+          </button>
+        }
+      </div>
+      }
+    </div>
+
+    <div class="md-foot">
+      <button type="button" class="ghost-btn" (click)="closeDraft()">{{ 'team.drawer.cancel' | translate }}</button>
+      <button type="button" class="primary-btn" [disabled]="saving() || !draftValid()" (click)="saveDraft()" data-save-member>
+        {{ (saving() ? 'team.drawer.saving' : d.mode === 'add' ? 'team.drawer.addSave' : 'team.drawer.save') | translate }}
+      </button>
+    </div>
+  </aside>
+}
+
+@if (removing()) {
+  <app-confirm-dialog
+    [title]="'team.actions.remove'"
+    [message]="removeMessage()"
+    [confirmText]="'team.actions.remove'"
+    [cancelText]="'team.drawer.cancel'"
+    confirmColor="red"
+    (onConfirm)="confirmRemove()"
+    (onCancel)="removing.set(null)" />
+}

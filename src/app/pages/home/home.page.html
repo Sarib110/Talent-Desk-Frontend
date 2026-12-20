@@ -1,0 +1,238 @@
+<!-- The home page: the agents and the required actions. It has no chat; every agent's own page has Ask Gemini. -->
+<div class="animate-fadeIn mx-auto max-w-6xl py-2 sm:py-4">
+  <div class="space-y-6">
+  <!-- Hero Section -->
+  <section class="text-center space-y-2 pt-2">
+    <h2 class="text-2xl sm:text-3xl font-semibold text-[var(--text-primary)] tracking-tight">
+      {{ 'home.heroTitle' | translate }}
+    </h2>
+    <p class="text-xs sm:text-sm text-[var(--text-secondary)] max-w-2xl mx-auto">
+      {{ 'home.heroSubtitle' | translate }}
+    </p>
+  </section>
+
+  <div *ngIf="dataService.loading()" class="flex items-center justify-center gap-2.5 py-6 text-xs text-[var(--text-muted)]">
+    <svg class="w-4 h-4 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
+      <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+      <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+    </svg>
+    <span>{{ translationService.language() === 'ar' ? 'جارٍ تحميل البيانات...' : 'Loading workspace data...' }}</span>
+  </div>
+
+  <!-- Top 3 Agent Summary Cards -->
+  <section data-section="agents" class="relative grid grid-cols-1 md:grid-cols-3 gap-4">
+    <!-- Top-right glow emerging from behind the Onboarding card -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute -top-24 -end-40 w-[460px] h-[460px] rounded-full blur-[140px] opacity-22 z-0"
+      style="background: linear-gradient(90deg, #0B80D1 0%, #0B69AB 100%); -webkit-mask-image: radial-gradient(circle, black 0%, transparent 70%); mask-image: radial-gradient(circle, black 0%, transparent 70%);">
+    </div>
+    <div
+      *ngFor="let card of agentCards()"
+      (click)="onAgentCardClick(card.id)"
+      class="agent-card relative z-10 rounded-xl p-5 flex flex-col justify-between gap-4 cursor-pointer"
+      [ngClass]="{
+        'agent-card--blue': card.accent === 'blue',
+        'agent-card--green': card.accent === 'green',
+        'agent-card--violet': card.accent === 'violet'
+      }">
+      <!-- Card Header -->
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-start gap-3 min-w-0">
+          <!-- Accent Icon -->
+          <div
+            class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0 border"
+            [ngClass]="{
+              'bg-sky-500/15 border-sky-500/25 text-sky-400': card.accent === 'blue',
+              'bg-emerald-500/15 border-emerald-500/25 text-emerald-400': card.accent === 'green',
+              'bg-violet-500/15 border-violet-500/25 text-violet-400': card.accent === 'violet'
+            }">
+            <svg *ngIf="card.accent === 'blue'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <svg *ngIf="card.accent === 'green'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+            <svg *ngIf="card.accent === 'violet'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2" />
+            </svg>
+          </div>
+
+          <div class="min-w-0">
+            <h3 class="text-sm font-semibold text-[var(--text-primary)] truncate">
+              {{ card.titleKey | translate }}
+            </h3>
+            <p class="text-[11px] text-[var(--text-muted)] leading-relaxed mt-0.5">
+              {{ card.descriptionKey | translate }}
+            </p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            (click)="$event.stopPropagation(); onAgentCardClick(card.id)"
+            class="arrow-circle-btn w-7 h-7 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+            [attr.aria-label]="card.titleKey | translate">
+            <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 17L17 7M17 7H9M17 7v8" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Metrics + Progress -->
+      <div class="space-y-2.5 pt-1">
+        <div class="flex items-baseline gap-4 flex-wrap">
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-xl font-semibold" [ngClass]="card.primaryMetric.colorClass">
+              {{ translationService.translateNumbers(card.primaryMetric.value) }}
+            </span>
+            <span class="text-xs text-[var(--text-muted)]">
+              {{ card.primaryMetric.labelKey | translate }}
+            </span>
+          </div>
+
+          <div class="flex items-baseline gap-1.5">
+            <span class="text-xl font-semibold" [ngClass]="card.secondaryMetric.colorClass">
+              {{ translationService.translateNumbers(card.secondaryMetric.value) }}
+            </span>
+            <span class="text-xs text-[var(--text-muted)]">
+              {{ card.secondaryMetric.labelKey | translate }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Multi-segment Progress Bar -->
+        <div class="h-1.5 w-full rounded-full bg-white/10 overflow-hidden flex gap-0.5">
+          <div
+            *ngFor="let seg of card.segments"
+            class="h-full rounded-full transition-all duration-300"
+            [ngClass]="seg.colorClass"
+            [style.width.%]="seg.percent">
+          </div>
+        </div>
+
+        <!-- Legend: what the bar's colours count (a one-colour bar's number is beside it) -->
+        <div *ngIf="card.legends.length" class="flex items-center gap-3 flex-wrap pt-0.5">
+          <div *ngFor="let item of card.legends" class="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+            <span class="w-1.5 h-1.5 rounded-full shrink-0" [ngClass]="item.dotColorClass"></span>
+            <span *ngIf="item.total === undefined">
+              {{ translationService.translateNumbers(item.count) }} {{ item.labelKey | translate }}
+            </span>
+            <span *ngIf="item.total !== undefined">
+              {{ translationService.translateNumbers(item.count) }} {{ 'home.agents.ofWord' | translate }} {{ translationService.translateNumbers(item.total) }} {{ item.labelKey | translate }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Required actions: the agents' four tasks, each person in one of them only, and Oracle's refusals above them. -->
+  <div class="relative">
+    <!-- Bottom-left glow emerging from behind Required Actions -->
+    <div
+      aria-hidden="true"
+      class="pointer-events-none absolute bottom-4 -start-44 w-[480px] h-[480px] rounded-full blur-[145px] opacity-[0.14] z-0"
+      style="background: var(--success-1, #B0FF11); -webkit-mask-image: radial-gradient(circle, black 0%, transparent 70%); mask-image: radial-gradient(circle, black 0%, transparent 70%);">
+    </div>
+    <section data-section="requiredActions" class="relative z-10 required-actions-shell rounded-xl p-4 sm:p-6 space-y-4">
+    <!-- Container Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-amber-500/15 border border-amber-500/25 text-amber-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <h3 class="text-base font-semibold text-[var(--text-primary)]">
+            {{ 'home.requiredActions.title' | translate }}
+          </h3>
+          <p class="text-xs text-[var(--text-muted)]">
+            {{ 'home.requiredActions.subtitle' | translate }}
+          </p>
+        </div>
+      </div>
+
+      <div class="pending-pill inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-xs self-start sm:self-auto">
+        <span class="font-semibold text-amber-400">{{ num(totalPendingActions()) }}</span>
+        <span class="text-amber-300/90">{{ 'home.requiredActions.pendingActions' | translate }}</span>
+      </div>
+    </div>
+
+    <!-- Oracle did not take these requests: one quiet line with the people; each name opens to send the decision again. -->
+    @if (oracleProblems().total; as total) {
+      <div class="oracle-note rounded-lg px-3.5 py-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs" data-section="oracleProblems">
+        <svg class="oracle-note-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 9v3.5m0 3.5h.01M10.3 3.9L2.4 17.5A2 2 0 004.1 20.5h15.8a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z" /></svg>
+        <span class="text-[var(--text-secondary)]">
+          {{ total === 1 ? ('home.tasks.oracle.titleOne' | translate) : ('home.tasks.oracle.titleMany' | translate: { n: num(total) }) }}
+        </span>
+        @for (row of oracleProblems().rows.slice(0, 3); track row.id; let last = $last) {
+          <span><button type="button" class="oracle-name" [attr.title]="row.hint || null" (click)="openRoute(row.route)">{{ row.name }}</button>@if (!last || total > 3) {<span class="text-[var(--text-muted)]">,</span>}</span>
+        }
+        @if (total > 3) {
+          <button type="button" class="oracle-name" (click)="openRoute(['/local-hiring'], { work: '1' })">{{ 'home.tasks.oracle.more' | translate: { n: num(total - 3) } }}</button>
+        }
+        <span class="text-[11px] text-[var(--text-muted)] sm:ms-auto">{{ 'home.tasks.oracle.hint' | translate }}</span>
+      </div>
+    }
+
+    <!-- The four tasks, all the same height: what to do, how many, the first few people, and the agent's page. -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 lg:auto-rows-fr gap-4">
+      @for (card of taskCards(); track card.id) {
+        <div [attr.data-section]="card.id" [attr.data-accent]="card.accent" class="task-card rounded-xl p-4 flex flex-col">
+          <div class="flex items-start gap-3">
+            <span class="task-icon" aria-hidden="true">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" [attr.d]="card.icon" /></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="task-agent">{{ card.agentKey | translate }}</div>
+              <h4 class="text-sm font-semibold text-[var(--text-primary)] truncate">{{ card.titleKey | translate }}</h4>
+            </div>
+            <span class="task-count" [class.task-count-zero]="!card.total">{{ num(card.total) }}</span>
+          </div>
+          <p class="text-[11px] text-[var(--text-muted)] mt-2">{{ card.hintKey | translate }}</p>
+
+          @if (card.rows.length) {
+            <ul class="task-rows mt-2">
+              @for (row of card.rows.slice(0, shownRows); track row.id) {
+                <li>
+                  <button type="button" class="task-row" [attr.title]="row.hint || null" (click)="openRoute(row.route, row.queryParams)">
+                    <span class="task-avatar" aria-hidden="true">{{ initials(row.name) }}</span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-xs font-semibold text-[var(--text-primary)] truncate">{{ row.name }}</span>
+                      <span class="block text-[11px] text-[var(--text-muted)] truncate mt-0.5">{{ row.detail }}</span>
+                    </span>
+                    @if (row.tag) {
+                      <span class="task-tag" [attr.data-tone]="row.tag.tone">{{ row.tag.label }}</span>
+                    }
+                    <svg class="task-chevron rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </li>
+              }
+            </ul>
+            @if (card.total > shownRows) {
+              <button type="button" class="task-all" (click)="openRoute([card.viewAll], card.viewAllQuery)">
+                {{ 'home.tasks.viewAll' | translate }}
+                <svg class="w-3 h-3 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+              </button>
+            }
+          } @else {
+            <div class="task-empty">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke-width="1.8" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12.5l2.7 2.7L16 9.5" /></svg>
+              <span>{{ card.emptyKey | translate }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </section>
+  </div>
+  </div>
+</div>

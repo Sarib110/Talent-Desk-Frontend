@@ -1,0 +1,98 @@
+<div
+  *ngIf="isOpen"
+  (click)="onClose()"
+  class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-fadeIn">
+  <div
+    (click)="$event.stopPropagation()"
+    class="modal-shell rounded-xl w-full max-w-4xl p-6 sm:p-7 space-y-5 text-[var(--text-primary)]">
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between">
+      <h2 class="text-base sm:text-lg font-semibold text-[var(--text-primary)]">
+        {{ 'compareModal.title' | translate }}
+      </h2>
+      <button
+        type="button"
+        (click)="onClose()"
+        class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+        [attr.aria-label]="'compareModal.close' | translate">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- AI Pick Banner -->
+    <div *ngIf="aiPick as pick" class="ai-pick-banner rounded-lg px-4 py-3 flex items-center gap-2.5 text-xs">
+      <img [src]="aiIcon" [alt]="aiName" class="w-4 h-4 object-contain shrink-0" />
+      <span class="text-[var(--text-secondary)]">
+        {{ 'compareModal.aiPick' | translate }}
+        <strong class="font-semibold text-[var(--text-primary)]">{{ pick.candidate }}</strong>
+        — {{ 'compareModal.aiPickReason' | translate }}
+      </span>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class="table-responsive-wrapper">
+      <table class="w-full text-xs">
+        <thead>
+          <tr class="compare-row">
+            <th class="w-36 text-start py-3 pe-4 font-medium text-[var(--text-muted)]"></th>
+            <th
+              *ngFor="let c of candidates"
+              class="text-start py-3 px-3 font-semibold text-[var(--text-primary)]">
+              {{ c.candidate }}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="compare-row">
+            <td class="py-3 pe-4 text-[var(--text-muted)]">{{ 'compareModal.rows.title' | translate }}</td>
+            <td *ngFor="let c of candidates" class="py-3 px-3 text-[var(--text-primary)]">{{ c.title }}</td>
+          </tr>
+          <tr class="compare-row">
+            <td class="py-3 pe-4 text-[var(--text-muted)]">{{ 'compareModal.rows.experience' | translate }}</td>
+            <td *ngFor="let c of candidates" class="py-3 px-3 text-[var(--text-primary)]">
+              {{ translationService.translateNumbers(c.experienceYears) }} {{ 'compareModal.years' | translate }}
+            </td>
+          </tr>
+          <tr class="compare-row">
+            <td class="py-3 pe-4 text-[var(--text-muted)]">{{ 'compareModal.rows.confidence' | translate }}</td>
+            <td *ngFor="let c of candidates" class="py-3 px-3 text-[var(--text-primary)] tabular-nums">
+              {{ c.confidence !== null ? (translationService.translateNumbers(c.confidence) + '%') : '—' }}
+            </td>
+          </tr>
+          <tr class="compare-row">
+            <td class="py-3 pe-4 text-[var(--text-muted)] align-top">{{ 'compareModal.rows.skills' | translate }}</td>
+            <td *ngFor="let c of candidates" class="py-3 px-3 text-[var(--text-primary)] leading-relaxed align-top">
+              {{ c.skills }}
+            </td>
+          </tr>
+          <tr class="compare-row">
+            <td class="py-3 pe-4 text-[var(--text-muted)]">{{ 'compareModal.rows.timesFound' | translate }}</td>
+            <td *ngFor="let c of candidates" class="py-3 px-3 text-[var(--text-primary)] tabular-nums">
+              {{ translationService.translateNumbers(c.foundCount) }}
+            </td>
+          </tr>
+          <tr class="compare-row">
+            <td class="py-3 pe-4 text-[var(--text-muted)]">{{ 'compareModal.rows.interviews' | translate }}</td>
+            <td *ngFor="let c of candidates" class="py-3 px-3 text-[var(--text-primary)] tabular-nums">
+              {{ translationService.translateNumbers(c.interviewsCount) }}
+            </td>
+          </tr>
+          <tr class="compare-row">
+            <td class="py-3 pe-4 text-[var(--text-muted)]">{{ 'compareModal.rows.cvUsed' | translate }}</td>
+            <td *ngFor="let c of candidates" class="py-3 px-3 text-[var(--text-primary)]">
+              {{ (c.cvUsed ? 'compareModal.yes' : 'compareModal.no') | translate }}
+            </td>
+          </tr>
+          <tr class="compare-row">
+            <td class="py-3 pe-4 text-[var(--text-muted)]">{{ 'compareModal.rows.needsReview' | translate }}</td>
+            <td *ngFor="let c of candidates" class="py-3 px-3 text-[var(--text-primary)] tabular-nums">
+              {{ translationService.translateNumbers(c.needsReviewFields) }} {{ 'compareModal.fields' | translate }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

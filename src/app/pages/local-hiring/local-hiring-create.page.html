@@ -1,0 +1,292 @@
+<div class="animate-fadeIn space-y-6">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div>
+      <button
+        type="button"
+        (click)="cancel()"
+        class="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] mb-1.5 cursor-pointer">
+        <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span>{{ translationService.language() === 'ar' ? 'العودة إلى إعلانات الوظائف' : 'Back to Job Announcements' }}</span>
+      </button>
+      <h1 class="text-lg font-semibold text-[var(--text-primary)]">
+        {{ translationService.language() === 'ar' ? 'مراجعة وتعديل بيانات الإعلان الوظيفي' : 'Review & Edit Extracted Job Announcement' }}
+      </h1>
+      <p class="text-xs text-[var(--text-muted)] mt-0.5">
+        {{ translationService.language() === 'ar'
+          ? 'تحقق من المسمى الوظيفي والشروط والمستندات المطلوبة المستخرجة من الصورة، وعدّلها قبل الإنشاء.'
+          : 'Verify and edit the extracted job title, eligibility requirements, and required documents before publishing.' }}
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2.5 shrink-0">
+      <button
+        type="button"
+        (click)="cancel()"
+        [disabled]="isSaving()"
+        class="header-btn px-4 py-2 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40">
+        {{ translationService.language() === 'ar' ? 'إلغاء' : 'Cancel' }}
+      </button>
+      <button
+        type="button"
+        (click)="submit()"
+        [disabled]="isSaving()"
+        class="bg-[#0d7ecc] hover:bg-[#0b6cb3] disabled:opacity-50 text-white px-5 py-2 rounded-lg text-xs font-medium flex items-center gap-2 cursor-pointer shadow-sm">
+        <svg *ngIf="isSaving()" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+        </svg>
+        <span>{{ translationService.language() === 'ar' ? 'إنشاء الإعلان الوظيفي' : 'Create Job Announcement' }}</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Left Column: Uploaded Image Preview + Summary -->
+    <div *ngIf="isLoadingPreview() || previewObjectUrl() || draft.extractedSummary" class="lg:col-span-4 space-y-4">
+      <section *ngIf="isLoadingPreview() || previewObjectUrl()" class="surface-card rounded-xl p-4 space-y-2.5">
+        <h2 class="text-xs font-semibold text-[var(--text-primary)]">
+          {{ translationService.language() === 'ar' ? 'صورة الإعلان المرفوعة' : 'Uploaded Announcement Image' }}
+        </h2>
+        <div *ngIf="isLoadingPreview()" class="py-12 flex items-center justify-center">
+          <svg class="w-5 h-5 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+          </svg>
+        </div>
+        <img *ngIf="previewObjectUrl()" [src]="previewObjectUrl()" alt="Job announcement" class="w-full rounded-lg border border-[var(--border-card)] object-contain max-h-[520px]" />
+      </section>
+
+      <section *ngIf="draft.extractedSummary || draft.extractedSummaryAr" class="surface-card rounded-xl p-4 space-y-1.5">
+        <div class="text-xs font-semibold text-sky-400">
+          {{ isAr ? 'ملخص الاستخراج' : 'AI Extraction Summary' }}
+        </div>
+        <p class="text-xs text-[var(--text-secondary)] leading-relaxed">{{ isAr ? (draft.extractedSummaryAr || draft.extractedSummary) : draft.extractedSummary }}</p>
+      </section>
+    </div>
+
+    <!-- Right Column: Editable Job Data -->
+    <div [ngClass]="(isLoadingPreview() || previewObjectUrl() || draft.extractedSummary || draft.extractedSummaryAr) ? 'lg:col-span-8' : 'lg:col-span-12'" class="space-y-5">
+      <!-- Core Details -->
+      <section class="surface-card rounded-xl p-5 space-y-4">
+        <h2 class="text-sm font-semibold text-[var(--text-primary)]">
+          {{ isAr ? 'البيانات الأساسية للوظيفة' : 'Job Announcement Details' }}
+        </h2>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+          <div class="space-y-1.5">
+            <label class="block text-[11px] text-[var(--text-muted)]">
+              {{ isAr ? 'اسم الوظيفة' : 'Job Title' }}
+            </label>
+            <input *ngIf="!isAr" [(ngModel)]="draft.titleEn" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
+            <input *ngIf="isAr" [(ngModel)]="draft.titleAr" type="text" dir="rtl" class="field-input w-full px-3 py-2 rounded-lg" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-[11px] text-[var(--text-muted)]">
+              {{ isAr ? 'عنوان الحملة / الإعلان' : 'Campaign Title' }}
+            </label>
+            <input *ngIf="!isAr" [(ngModel)]="draft.campaignTitle" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
+            <input *ngIf="isAr" [(ngModel)]="draft.campaignTitleAr" type="text" dir="rtl" class="field-input w-full px-3 py-2 rounded-lg" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-[11px] text-[var(--text-muted)]">
+              {{ isAr ? 'الجهة / الشركة' : 'Company / Organization' }}
+            </label>
+            <input *ngIf="!isAr" [(ngModel)]="draft.companyName" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
+            <input *ngIf="isAr" [(ngModel)]="draft.companyNameAr" type="text" dir="rtl" class="field-input w-full px-3 py-2 rounded-lg" />
+          </div>
+
+          <div class="space-y-1.5">
+            <label class="block text-[11px] text-[var(--text-muted)]">
+              {{ isAr ? 'الرمز المرجعي' : 'Reference Code' }}
+            </label>
+            <input [(ngModel)]="draft.referenceCode" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
+          </div>
+
+          <div class="space-y-1.5 sm:col-span-2">
+            <label class="block text-[11px] text-[var(--text-muted)]">
+              {{ isAr ? 'فترة التقديم' : 'Application Period' }}
+            </label>
+            <input *ngIf="!isAr" [(ngModel)]="draft.applicationPeriod" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
+            <input *ngIf="isAr" [(ngModel)]="draft.applicationPeriodAr" type="text" dir="rtl" class="field-input w-full px-3 py-2 rounded-lg" />
+          </div>
+        </div>
+
+        <!-- Requirement Tags -->
+        <div class="space-y-2 pt-1">
+          <label class="block text-[11px] text-[var(--text-muted)]">
+            {{ isAr ? 'الوسوم المختصرة' : 'Requirement Tags' }}
+          </label>
+          <div class="flex items-center flex-wrap gap-2">
+            <span
+              *ngFor="let tag of activeTags; let i = index"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/5 border border-[var(--border-card)] text-[11px] text-[var(--text-secondary)]">
+              <span>{{ tag }}</span>
+              <button type="button" (click)="removeTag(i)" class="text-rose-400 hover:text-rose-300 cursor-pointer">&times;</button>
+            </span>
+            <div class="inline-flex items-center gap-1.5">
+              <input
+                [(ngModel)]="newTag"
+                (keyup.enter)="addTag()"
+                type="text"
+                [placeholder]="isAr ? 'إضافة وسم...' : 'Add tag...'"
+                class="field-input px-2.5 py-1 rounded text-[11px] w-36" />
+              <button type="button" (click)="addTag()" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/15 text-[11px] cursor-pointer">+</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Eligibility Requirements -->
+      <section class="surface-card rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">
+              {{ translationService.language() === 'ar' ? 'شروط الأهلية والمتطلبات' : 'Job Eligibility Requirements' }}
+            </h2>
+            <p class="text-[11px] text-[var(--text-muted)]">
+              {{ translationService.language() === 'ar'
+                ? 'سيتم تقييم كل متقدم تلقائياً بناءً على هذه الشروط.'
+                : 'Every applicant will be dynamically evaluated against these rules.' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="addRequirement()"
+            class="px-3 py-1.5 rounded-lg bg-[#0d7ecc]/15 border border-[#0d7ecc]/35 text-sky-400 hover:bg-[#0d7ecc]/25 text-xs font-medium cursor-pointer">
+            + {{ translationService.language() === 'ar' ? 'إضافة شرط' : 'Add Requirement' }}
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div
+            *ngFor="let req of draft.requirements; let i = index"
+            class="p-3 rounded-lg bg-white/[0.02] border border-[var(--border-card)] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs">
+            <input
+              *ngIf="!isAr"
+              [(ngModel)]="req.label"
+              type="text"
+              placeholder="Requirement label (e.g. Age under 28 years)"
+              class="field-input sm:col-span-6 px-2.5 py-1.5 rounded" />
+            <input
+              *ngIf="isAr"
+              [(ngModel)]="req.labelAr"
+              type="text"
+              dir="rtl"
+              placeholder="وصف الشرط (مثلاً: العمر أقل من 28 سنة)"
+              class="field-input sm:col-span-6 px-2.5 py-1.5 rounded" />
+            <select [(ngModel)]="req.category" class="field-input sm:col-span-2 px-2 py-1.5 rounded">
+              <option value="age">Age</option>
+              <option value="nationality">Nationality</option>
+              <option value="education">Education</option>
+              <option value="gpa">GPA</option>
+              <option value="experience">Experience</option>
+              <option value="gender">Gender</option>
+              <option value="validity">Doc Validity</option>
+              <option value="other">Other</option>
+            </select>
+            <input
+              *ngIf="!isAr"
+              [(ngModel)]="req.rule"
+              type="text"
+              placeholder="Rule (e.g. max_age: 28)"
+              class="field-input sm:col-span-3 px-2.5 py-1.5 rounded" />
+            <input
+              *ngIf="isAr"
+              [(ngModel)]="req.ruleAr"
+              type="text"
+              dir="rtl"
+              placeholder="القاعدة (مثلاً: الحد الأقصى للعمر 28)"
+              class="field-input sm:col-span-3 px-2.5 py-1.5 rounded" />
+            <div class="sm:col-span-1 flex items-center justify-end gap-2">
+              <button type="button" (click)="removeRequirement(i)" class="text-rose-400 hover:text-rose-300 p-1 cursor-pointer" title="Remove">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div *ngIf="draft.requirements.length === 0" class="text-xs text-[var(--text-muted)] py-3 text-center">
+            {{ translationService.language() === 'ar' ? 'لا توجد شروط مضافة بعد.' : 'No requirements added yet.' }}
+          </div>
+        </div>
+      </section>
+
+      <!-- Required Documents -->
+      <section class="surface-card rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-[var(--text-primary)]">
+              {{ translationService.language() === 'ar' ? 'المستندات المطلوبة' : 'Required Documents' }}
+            </h2>
+            <p class="text-[11px] text-[var(--text-muted)]">
+              {{ translationService.language() === 'ar'
+                ? 'سيقوم الذكاء الاصطناعي بفحص هذه المستندات عند رفعها من المتقدمين والتحقق من صلاحيتها.'
+                : 'Applicants will upload these documents and AI will scan expiry dates & extract fields.' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="addDocument()"
+            class="px-3 py-1.5 rounded-lg bg-[#0d7ecc]/15 border border-[#0d7ecc]/35 text-sky-400 hover:bg-[#0d7ecc]/25 text-xs font-medium cursor-pointer">
+            + {{ translationService.language() === 'ar' ? 'إضافة مستند' : 'Add Document' }}
+          </button>
+        </div>
+
+        <div class="space-y-2.5">
+          <div
+            *ngFor="let doc of draft.requiredDocuments; let i = index"
+            class="p-3 rounded-lg bg-white/[0.02] border border-[var(--border-card)] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs">
+            <input
+              *ngIf="!isAr"
+              [(ngModel)]="doc.title"
+              type="text"
+              placeholder="Document title (e.g. Civil ID)"
+              class="field-input sm:col-span-4 px-2.5 py-1.5 rounded" />
+            <input
+              *ngIf="isAr"
+              [(ngModel)]="doc.titleAr"
+              type="text"
+              dir="rtl"
+              placeholder="اسم المستند (مثلاً: البطاقة المدنية)"
+              class="field-input sm:col-span-4 px-2.5 py-1.5 rounded" />
+            <select [(ngModel)]="doc.docType" class="field-input sm:col-span-3 px-2 py-1.5 rounded">
+              <option value="civil_id">Civil ID</option>
+              <option value="passport">Passport</option>
+              <option value="certificate">Certificate / Degree</option>
+              <option value="transcript">Transcript</option>
+              <option value="other">Other Document</option>
+            </select>
+            <input
+              *ngIf="!isAr"
+              [(ngModel)]="doc.description"
+              type="text"
+              placeholder="Verification note (e.g. Must not be expired)"
+              class="field-input sm:col-span-4 px-2.5 py-1.5 rounded" />
+            <input
+              *ngIf="isAr"
+              [(ngModel)]="doc.descriptionAr"
+              type="text"
+              dir="rtl"
+              placeholder="ما يجب التحقق منه"
+              class="field-input sm:col-span-4 px-2.5 py-1.5 rounded" />
+            <div class="sm:col-span-1 flex items-center justify-end gap-2">
+              <button type="button" (click)="removeDocument(i)" class="text-rose-400 hover:text-rose-300 p-1 cursor-pointer" title="Remove">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div *ngIf="draft.requiredDocuments.length === 0" class="text-xs text-[var(--text-muted)] py-3 text-center">
+            {{ translationService.language() === 'ar' ? 'لا توجد مستندات مطلوبة مضافة بعد.' : 'No required documents added yet.' }}
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>

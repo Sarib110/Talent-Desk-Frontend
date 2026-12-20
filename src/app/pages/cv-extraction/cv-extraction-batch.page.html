@@ -1,0 +1,499 @@
+<div class="animate-fadeIn">
+<!-- Ask Gemini docks beside the page, as on the claims pages: the chat and the page share the width. -->
+<div class="layout" [class.is-expanded]="talk.panelExpanded()">
+  @if (showsPanel()) {
+    <app-talk-panel class="cand-panel" />
+  }
+
+  <div class="main space-y-6" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
+  <input #filePicker type="file" class="sr-only" multiple [accept]="accept" (change)="onPickFiles($event)" />
+
+  <!-- The batch: its name (renamed in place), where it came from, the download, and its counts as tiles that filter the
+       candidates below (a second click shows them all again). -->
+  <section data-section="overview" class="batch-head rounded-xl p-5 space-y-4" [class.talk-focused]="focusesSection('overview')">
+    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
+      <div class="flex items-start gap-3.5 min-w-0">
+        <span class="head-icon" aria-hidden="true">
+          @if (isGeneral()) {
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M3 10h18M3 15h18M9 10v10M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" /></svg>
+          } @else {
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V7z" /></svg>
+          }
+        </span>
+        <div class="min-w-0">
+          @if (isGeneral() && renaming()) {
+            <form class="flex items-center gap-2 flex-wrap" (submit)="saveName($event)">
+              <input
+                class="filter-control rounded-lg px-3 py-1.5 text-sm font-semibold w-full md:w-96"
+                name="batchName"
+                [ngModel]="nameDraft()"
+                (ngModelChange)="nameDraft.set($event)"
+                maxlength="200"
+                [attr.aria-label]="'generalHiring.batch.name' | translate"
+                (keydown.escape)="renaming.set(false)" />
+              <button type="submit" class="gh-btn gh-btn--primary" [disabled]="!nameDraft().trim()">{{ 'generalHiring.actions.save' | translate }}</button>
+              <button type="button" class="gh-btn" (click)="renaming.set(false)">{{ 'generalHiring.actions.cancel' | translate }}</button>
+            </form>
+          } @else {
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <h2 class="text-lg font-semibold text-[var(--text-primary)] leading-tight" data-batch-title>{{ batchRecord()?.batchName || batchTitle }}</h2>
+              @if (isGeneral()) {
+                <button type="button" class="icon-btn" (click)="startRename()" [title]="'generalHiring.batch.rename' | translate" [attr.aria-label]="'generalHiring.batch.rename' | translate">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.232 5.232l3.536 3.536M4 20h4l10.5-10.5a2.5 2.5 0 00-3.536-3.536L4 16.5V20z" /></svg>
+                </button>
+              }
+              @if (headState(); as state) {
+              <span class="state-pill" [attr.data-tone]="state.tone" data-batch-state>
+                @if (state.tone === 'wait') {
+                  <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>
+                } @else {
+                  <span class="state-dot"></span>
+                }
+                {{ state.label }}
+              </span>
+              }
+            </div>
+          }
+          <p class="text-xs text-[var(--text-muted)] mt-1">
+            @if (isGeneral() && batchRecord()?.workbookName) {
+              {{ 'generalHiring.batch.fromWorkbook' | translate }} <span class="text-[var(--text-secondary)]">{{ batchRecord()?.workbookName }}</span>
+              @if (batchRecord()?.sheetName) { · {{ 'generalHiring.batch.sheet' | translate }} {{ batchRecord()?.sheetName }} }
+              · {{ headCounts() }}
+            } @else if (isGeneral()) {
+              {{ 'generalHiring.batch.fromFiles' | translate }} · {{ headCounts() }}
+            } @else {
+              {{ oldSubline() }}
+            }
+          </p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+        @if (isGeneral()) {
+          <button type="button" [disabled]="downloading()" (click)="downloadWorkbook()" data-download-workbook
+            class="bg-[#0d7ecc] hover:bg-[#0b6cb3] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all shadow-sm">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18v1a2 2 0 002 2h12a2 2 0 002-2v-1" /></svg>
+            {{ batchRecord()?.hasWorkbook ? ('generalHiring.actions.downloadFilled' | translate) : ('generalHiring.actions.downloadNew' | translate) }}
+          </button>
+        }
+        @if (!focusesSection('overview')) {
+          <button reportAskButton type="button" [disabled]="talk.working()" (click)="askAbout(overviewContext())"></button>
+        }
+      </div>
+    </div>
+
+    @if (isGeneral() && processingCount() > 0) {
+      <div class="read-line" data-read-line>
+        <span class="text-[11px] text-[var(--text-secondary)] whitespace-nowrap">
+          {{ 'generalHiring.batch.reading' | translate }}
+          <span class="tabular-nums">{{ translationService.translateNumbers(readCount()) }} / {{ translationService.translateNumbers(withCvCount()) }}</span>
+        </span>
+        <span class="read-track"><span class="read-bar" [style.width.%]="readPercent()"></span></span>
+      </div>
+    }
+
+    <!-- The counts; on an older batch they filter its CVs (a second click shows them all again). -->
+    <div class="tiles">
+      @for (tile of overviewMetrics(); track tile.key) {
+        @if (isGeneral()) {
+          <div class="tile" [attr.data-tone]="tile.tone" [attr.data-tile]="tile.key">
+            <ng-container *ngTemplateOutlet="tileBody; context: { $implicit: tile }" />
+          </div>
+        } @else {
+          <button type="button" class="tile" [attr.data-tone]="tile.tone" [class.is-on]="tileOn(tile.key)" [attr.aria-pressed]="tileOn(tile.key)"
+            [attr.data-tile]="tile.key" (click)="pickTile(tile.key)">
+            <ng-container *ngTemplateOutlet="tileBody; context: { $implicit: tile }" />
+          </button>
+        }
+      }
+    </div>
+    <ng-template #tileBody let-tile>
+      <span class="tile-label"><span class="tile-dot"></span>{{ tile.labelKey | translate }}</span>
+      <span class="tile-value">
+        {{ translationService.translateNumbers(tile.value) }}
+        @if (tile.key !== 'all') {
+          <span class="tile-of">/ {{ translationService.translateNumbers(allCvs().length) }}</span>
+        }
+      </span>
+      <span class="tile-track"><span class="tile-fill" [style.width.%]="allCvs().length ? (100 * tile.value) / allCvs().length : 0"></span></span>
+    </ng-template>
+
+    <!-- What the workbook holds that the agent did not read (links, pasted pictures, an old .xls's files), in the
+         batch's own card: these show nowhere else. -->
+    @if (isGeneral() && batchRecord()?.warnings?.length) {
+      <ul class="head-notes" data-batch-notes>
+        @for (note of batchRecord()?.warnings || []; track $index) {
+          <li>
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            <span>{{ note }}</span>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (isGeneral()) {
+  <!-- General Hiring: the batch's positions as cards (their minimums and how their candidates did); a card opens the
+       position's candidates, and a candidate opens its CV and values. -->
+  <section class="space-y-5 pt-6">
+    <div class="talk-keep flex flex-wrap items-end justify-between gap-3">
+      <div class="space-y-0.5">
+        <h2 class="text-base font-semibold text-[var(--text-primary)]">{{ 'generalHiring.positions.cardsTitle' | translate }}</h2>
+        <p class="text-xs text-[var(--text-muted)]">{{ 'generalHiring.positions.cardsHint' | translate }}</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <app-talk-actions [context]="cvsContext()" />
+        <button type="button" class="gh-btn" (click)="addingPosition.set(true)" data-add-position>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v16m8-8H4" /></svg>
+          {{ 'generalHiring.positions.add' | translate }}
+        </button>
+      </div>
+    </div>
+
+    @if (talk.tab() === 'chats') {
+      <app-chats-tab />
+    }
+
+    <div data-section="cvs" class="space-y-4" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('cvs')">
+      @if ((batchRecord()?.positions?.length || 0) > 6) {
+        <div class="relative w-full max-w-full sm:w-[30rem]">
+          <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input type="search" class="filter-control w-full rounded-lg ps-9 pe-3 py-2 text-xs placeholder:text-[var(--text-muted)]"
+            [placeholder]="'generalHiring.positions.searchPositions' | translate" [attr.aria-label]="'generalHiring.positions.searchPositions' | translate"
+            [ngModel]="positionQuery()" (ngModelChange)="positionQuery.set($event)" />
+        </div>
+      }
+
+      @if (addingPosition()) {
+        <form class="surface-card rounded-xl p-4 grid grid-cols-1 md:grid-cols-5 gap-2" (submit)="savePosition($event, null)">
+          <input class="filter-control rounded-lg px-3 py-2 text-xs md:col-span-2" name="designation" [(ngModel)]="positionDraft.designation" [placeholder]="'generalHiring.positions.designation' | translate" />
+          <input class="filter-control rounded-lg px-3 py-2 text-xs" name="code" [(ngModel)]="positionDraft.code" [placeholder]="'generalHiring.positions.code' | translate" />
+          <input class="filter-control rounded-lg px-3 py-2 text-xs" name="minDegree" [(ngModel)]="positionDraft.minDegree" [placeholder]="'generalHiring.positions.minDegree' | translate" />
+          <input class="filter-control rounded-lg px-3 py-2 text-xs" name="minExperience" [(ngModel)]="positionDraft.minExperience" [placeholder]="'generalHiring.positions.minExperience' | translate" />
+          <div class="md:col-span-5 flex justify-end gap-2">
+            <button type="button" class="gh-btn" (click)="cancelPositionEdit()">{{ 'generalHiring.actions.cancel' | translate }}</button>
+            <button type="submit" class="gh-btn gh-btn--primary" [disabled]="!positionDraft.designation.trim()">{{ 'generalHiring.actions.save' | translate }}</button>
+          </div>
+        </form>
+      }
+
+      <div class="surface-card rounded-xl">
+        <div class="cand-wrap">
+          <table class="cand-table w-full text-xs" data-positions-table>
+            <thead>
+              <tr>
+                <th class="pcol-pos rounded-ss-xl">{{ 'generalHiring.positions.colPosition' | translate }}</th>
+                <th class="pcol-deg">{{ 'generalHiring.positions.minDegree' | translate }}</th>
+                <th class="pcol-exp">{{ 'generalHiring.positions.minExperience' | translate }}</th>
+                <th class="pcol-count">{{ 'generalHiring.positions.colCandidates' | translate }}</th>
+                <th class="pcol-res">{{ 'generalHiring.positions.colResults' | translate }}</th>
+                <th class="pcol-go rounded-se-xl"><span class="sr-only">{{ 'generalHiring.row.open' | translate }}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (card of positionCards(); track card.id) {
+                <tr class="cand-row is-link pos-row" [class.is-loose]="card.id === 'none'" [attr.data-position]="card.id"
+                    (click)="openPosition(card.id)">
+                  <td class="pcol-pos">
+                    <div class="flex items-center gap-3 min-w-0">
+                      <span class="pos-icon" aria-hidden="true">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                      </span>
+                      <div class="min-w-0 space-y-1">
+                        <a class="pos-title block text-[13px] font-semibold text-[var(--text-primary)] hover:text-sky-400" [title]="card.title"
+                           [routerLink]="['/cv-extraction', batchId, 'positions', card.id]" (click)="$event.stopPropagation()">{{ card.title }}</a>
+                        @if (card.code) {
+                          <span class="code-chip">{{ card.code }}</span>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td class="pcol-deg">
+                    @if (card.position) {
+                      <span class="clamp-2 text-[var(--text-primary)]" [title]="card.position.minDegree">{{ card.position.minDegree || ('generalHiring.positions.notGiven' | translate) }}</span>
+                    } @else {
+                      <span class="clamp-2 text-[var(--text-muted)]">{{ 'generalHiring.positions.unplacedHint' | translate }}</span>
+                    }
+                  </td>
+                  <td class="pcol-exp">
+                    @if (card.position) {
+                      <span class="clamp-2 text-[var(--text-primary)]" [title]="card.position.minExperience">{{ card.position.minExperience || ('generalHiring.positions.notGiven' | translate) }}</span>
+                    } @else {
+                      <span class="text-[var(--text-muted)]">-</span>
+                    }
+                  </td>
+                  <td class="pcol-count">
+                    <div class="text-sm font-semibold text-[var(--text-primary)] tabular-nums">{{ translationService.translateNumbers(card.counts.total) }}</div>
+                    @if (card.reading) {
+                      <div class="text-[11px] text-sky-400">{{ 'generalHiring.positions.readingCount' | translate: { n: translationService.translateNumbers(card.reading) } }}</div>
+                    }
+                  </td>
+                  <td class="pcol-res">
+                    <div class="res-list">
+                      @for (pill of card.results; track pill.key) {
+                        <span class="verdict-badge" [class]="'tone-' + pill.tone" [attr.data-result]="pill.key">
+                          @switch (pill.key) {
+                            @case ('met') { <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M5 13l4 4L19 7" /></svg> }
+                            @case ('notMet') { <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M6 18L18 6M6 6l12 12" /></svg> }
+                            @case ('check') { <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.6" d="M12 8v4m0 4h.01" /></svg> }
+                          }
+                          {{ pill.label }}
+                        </span>
+                      } @empty {
+                        <span class="text-[var(--text-muted)]">{{ 'generalHiring.positions.resNone' | translate }}</span>
+                      }
+                    </div>
+                  </td>
+                  <td class="pcol-go">
+                    <svg class="pos-go rtl:rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="6" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">{{ 'generalHiring.positions.noneMatch' | translate }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+  } @else {
+  <!-- CVs Section: Conversations and Ask Gemini at the table's top, as on the claims history page -->
+  <section class="space-y-4 pt-6">
+    <div class="talk-keep flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-baseline gap-2.5">
+        <h3 class="text-base font-semibold text-[var(--text-primary)]">
+          {{ 'batchDetail.cvs.title' | translate }}
+        </h3>
+        <span class="text-xs text-[var(--text-muted)]">
+          {{ translationService.translateNumbers(selectedCount()) }} {{ 'batchDetail.cvs.selected' | translate }}
+        </span>
+      </div>
+      <app-talk-actions [context]="cvsContext()" />
+    </div>
+
+    <!-- The Conversations tab in place of the table, under the same heading. -->
+    @if (talk.tab() === 'chats') {
+      <app-chats-tab />
+    }
+
+    <!-- Hidden rather than removed on the Conversations tab, so the table keeps its filters, selection and page. -->
+    <div data-section="cvs" class="space-y-3" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('cvs')">
+    <!-- Filters & Selection Actions -->
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="relative w-full sm:w-64">
+          <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event); onFilterChange()"
+            [placeholder]="'batchDetail.filters.searchPlaceholder' | translate"
+            class="filter-control w-full rounded-lg ps-9 pe-3 py-2 text-xs placeholder:text-[var(--text-muted)]" />
+        </div>
+
+        <select
+          [ngModel]="selectedStatus()"
+          (ngModelChange)="selectedStatus.set($event); onFilterChange()"
+          class="filter-control rounded-lg px-3 py-2 text-xs cursor-pointer">
+          <option value="all">{{ 'batchDetail.filters.allStatuses' | translate }}</option>
+          <option value="Needs Review">{{ 'batchDetail.status.needsReview' | translate }}</option>
+          <option value="Completed">{{ 'batchDetail.status.completed' | translate }}</option>
+          <option value="Failed">{{ 'batchDetail.status.failed' | translate }}</option>
+        </select>
+
+        <select
+          [ngModel]="selectedConfidence()"
+          (ngModelChange)="selectedConfidence.set($event); onFilterChange()"
+          class="filter-control rounded-lg px-3 py-2 text-xs cursor-pointer">
+          <option value="all">{{ 'batchDetail.filters.allConfidence' | translate }}</option>
+          <option value="high">{{ 'batchDetail.filters.confHigh' | translate: confidenceBands }}</option>
+          <option value="medium">{{ 'batchDetail.filters.confMedium' | translate: confidenceBands }}</option>
+          <option value="low">{{ 'batchDetail.filters.confLow' | translate: confidenceBands }}</option>
+        </select>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <button
+          type="button"
+          [disabled]="selectedCount() < 2"
+          (click)="openCompareModal()"
+          class="header-btn px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 disabled:opacity-45">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7" />
+          </svg>
+          <span>{{ 'batchDetail.actions.compare' | translate }} ({{ translationService.translateNumbers(selectedCount()) }})</span>
+        </button>
+
+        <button
+          type="button"
+          (click)="exportCvs()"
+          class="header-btn px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 disabled:opacity-45">
+          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span>{{ selectedCount() > 0
+            ? ('batchDetail.actions.exportSelected' | translate) + ' (' + translationService.translateNumbers(selectedCount()) + ')'
+            : ('batchDetail.actions.export' | translate) }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- CVs Table -->
+    <div class="surface-card rounded-xl overflow-hidden">
+      <div class="table-responsive-wrapper">
+        <table class="w-full text-xs">
+          <thead class="cvs-thead">
+            <tr>
+              <th class="w-10 px-4 py-3.5 text-center">
+                <input
+                  type="checkbox"
+                  class="table-checkbox"
+                  [checked]="allVisibleSelected()"
+                  (change)="toggleAllVisible()" />
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'batchDetail.table.cvName' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'batchDetail.table.candidate' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'batchDetail.table.status' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'batchDetail.table.confidence' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'batchDetail.table.extractedFields' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'batchDetail.table.history' | translate }}
+              </th>
+              <th class="text-end px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'batchDetail.table.actions' | translate }}
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let cv of pagedCvs(); let i = index"
+                class="cvs-row"
+                [attr.data-row]="cv.id"
+                [class.talk-row-focused]="isFocusedRow('cvs', cv.id)"
+                [class.cvs-row--selected]="isSelected(cv.id)">
+              <td class="px-4 py-3.5 text-center">
+                <input
+                  type="checkbox"
+                  class="table-checkbox"
+                  [checked]="isSelected(cv.id)"
+                  (change)="toggleSelection(cv.id)" />
+              </td>
+              <td class="px-4 py-3.5 font-medium text-[var(--text-primary)] whitespace-nowrap">
+                {{ cv.cvName }}
+              </td>
+              <td class="px-4 py-3.5 text-[var(--text-secondary)] whitespace-nowrap">
+                {{ cv.candidate }}
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap">
+                <span
+                  class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-medium border cursor-help"
+                  [attr.title]="statusHint(cv.status)"
+                  [ngClass]="{
+                    'bg-amber-500/15 border-amber-500/25 text-amber-400': cv.status === 'Needs Review',
+                    'bg-emerald-500/15 border-emerald-500/25 text-emerald-400': cv.status === 'Completed',
+                    'bg-rose-500/15 border-rose-500/25 text-rose-400': cv.status === 'Failed'
+                  }">
+                  {{ statusKey(cv.status) | translate }}
+                </span>
+              </td>
+              <td class="px-4 py-3.5 text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                {{ cv.confidence !== null ? (translationService.translateNumbers(cv.confidence) + '%') : '—' }}
+              </td>
+              <td class="px-4 py-3.5 text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                {{ translationService.translateNumbers(cv.extractedFields) }} / {{ translationService.translateNumbers(cv.totalFields) }}
+              </td>
+              <td class="px-4 py-3.5 text-[var(--text-muted)] whitespace-nowrap">
+                {{ 'batchDetail.table.found' | translate }} {{ translationService.translateNumbers(cv.foundCount) }}× · {{ translationService.translateNumbers(cv.interviewsCount) }} {{ 'batchDetail.table.interviews' | translate }}
+              </td>
+              <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-2">
+                  <!-- Ask Gemini about the row, as on the claims tables -->
+                  <button reportAskIcon type="button"
+                    [disabled]="talk.working()"
+                    (click)="askAbout(cvContext(cv))"
+                    [attr.aria-label]="'talk.askAbout' | translate: { name: cv.candidate || cv.cvName }"
+                    [title]="'talk.askAbout' | translate: { name: cv.candidate || cv.cvName }"></button>
+                  <button
+                    type="button"
+                    (click)="openReviewPage(cv.id)"
+                    class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                  <div class="relative inline-block">
+                    <button
+                      type="button"
+                      (click)="$event.stopPropagation(); onCvMenu(cv)"
+                      class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01" />
+                      </svg>
+                    </button>
+                    <div
+                      *ngIf="openMenuCvId() === cv.id"
+                      (click)="$event.stopPropagation()"
+                      class="absolute end-0 mt-1 w-36 rounded-lg bg-[var(--bg-card)] border border-[var(--border-card)] shadow-xl py-1 z-30 text-start">
+                      <button
+                        type="button"
+                        (click)="openMenuCvId.set(null); openReviewPage(cv.id)"
+                        class="w-full px-3 py-1.5 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer">
+                        <span>{{ translationService.language() === 'ar' ? 'مراجعة' : 'Review' }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="onDeleteCv($event, cv)"
+                        class="w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer">
+                        <span>{{ translationService.language() === 'ar' ? 'حذف' : 'Delete' }}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+            <tr *ngIf="pagedCvs().length === 0">
+              <td colspan="8" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">
+                {{ 'batchDetail.cvs.empty' | translate }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Paging along the bottom of the table, as on claims' and Best Combination's history tables -->
+      <app-pager *ngIf="filteredCvs().length" [page]="currentPage()" [pages]="totalPages()" (pageChange)="goToPage($event)" />
+    </div>
+    </div>
+  </section>
+  }
+  </div>
+</div>
+
+<!-- "Ask me about this batch", anchored to the bottom of the screen as the page scrolls. -->
+<app-ask-bar [hidden]="talk.tab() !== 'results'" />
+
+  <!-- Compare Candidates Modal -->
+  <app-compare-candidates-modal
+    [isOpen]="isCompareModalOpen()"
+    [candidates]="selectedCandidatesForCompare()"
+    (close)="closeCompareModal()">
+  </app-compare-candidates-modal>
+</div>
+
+<app-talk-dialogs />
+<!-- Words selected on the page: Ask Gemini by them; only its click opens the chat. -->
+<app-selection-ask [selection]="selection" />

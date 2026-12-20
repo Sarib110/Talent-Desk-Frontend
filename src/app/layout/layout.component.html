@@ -1,0 +1,8 @@
+<div class="relative min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip min-w-0">
+  <app-session-expired></app-session-expired>
+  <!-- overflow-x-clip, not hidden: a scroll container here would stop the docked chat and the ask bar from staying in view. -->
+  <main class="relative z-10 flex-1 px-4 sm:px-6 md:px-10 py-8 sm:py-12 w-full max-w-full overflow-x-clip min-w-0 flex flex-col justify-center">
+    <router-outlet></router-outlet>
+  </main>
+  <app-scroll-to-top></app-scroll-to-top>
+</div>

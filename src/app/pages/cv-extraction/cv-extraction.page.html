@@ -1,0 +1,383 @@
+<div class="animate-fadeIn">
+<!-- Ask Gemini docks beside the page, as on the claims pages: the chat and the page share the width. -->
+<div class="layout" [class.is-expanded]="talk.panelExpanded()">
+  @if (showsPanel()) {
+    <app-talk-panel class="panel" />
+  }
+
+  <div class="main space-y-6" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
+  <!-- Overview Card -->
+  <section data-section="overview" class="overview-card rounded-xl p-5 space-y-4" [class.talk-focused]="focusesSection('overview')">
+    <div class="flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <h2 class="text-sm font-semibold text-[var(--text-primary)]">
+          {{ 'cvExtraction.overview.title' | translate }}
+        </h2>
+        <svg *ngIf="dataService.loading()" class="w-3.5 h-3.5 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+        </svg>
+      </div>
+
+      @if (!focusesSection('overview')) {
+        <button reportAskButton type="button" [disabled]="talk.working()" (click)="askAbout(overviewContext())"></button>
+      }
+    </div>
+
+    <!-- 4 Metric Columns with Colored Bars -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      <div *ngFor="let metric of overviewMetrics()" class="space-y-2">
+        <div class="flex items-baseline justify-between gap-2">
+          <span class="text-xs text-[var(--text-muted)]">
+            {{ metric.labelKey | translate }}
+          </span>
+          <span class="text-lg font-semibold text-[var(--text-primary)] tabular-nums">
+            {{ translationService.translateNumbers(metric.value) }}
+          </span>
+        </div>
+        <div class="h-7 w-full rounded" [ngClass]="metric.barClass"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Extraction Batches Section: Conversations and Ask Gemini at the table's top, as on the claims history page -->
+  <section class="space-y-5 pt-6">
+    <div class="talk-keep flex flex-wrap items-end justify-between gap-3">
+      <div class="space-y-0.5">
+        <h2 class="text-base font-semibold text-[var(--text-primary)]">
+          {{ 'cvExtraction.batches.title' | translate }}
+        </h2>
+        <p class="text-xs text-[var(--text-muted)]">
+          {{ 'cvExtraction.batches.subtitle' | translate }}
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <app-talk-actions [context]="batchesContext()" />
+        <!-- Add new: the upload box, in a dialog (no form: the files make the batch and its positions). -->
+        <button type="button" (click)="openUpload()" data-add-new
+          class="bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all shadow-sm">
+          <span class="text-sm leading-none">+</span>
+          <span>{{ 'generalHiring.upload.addNew' | translate }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- The files on their way, once the dialog is closed: a slim line until the batch is made and opens. -->
+    @if (uploading() && !uploadOpen()) {
+      <div class="upload-strip" data-upload-strip>
+        <svg class="w-4 h-4 text-[#0d7ecc] animate-spin shrink-0" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+        </svg>
+        <span class="text-xs font-medium text-[var(--text-primary)] whitespace-nowrap">
+          {{ uploadPercent() < 100 ? ('generalHiring.upload.sending' | translate) : ('generalHiring.upload.making' | translate) }}
+          <span class="tabular-nums">{{ translationService.translateNumbers(uploadPercent()) }}%</span>
+        </span>
+        <span class="text-xs text-[var(--text-muted)] truncate min-w-0">{{ uploadNames() }}</span>
+        <span class="progress-track ms-auto"><span class="progress-bar" [style.width.%]="uploadPercent()"></span></span>
+      </div>
+    }
+
+    <!-- The Conversations tab in place of the table, under the same heading. -->
+    @if (talk.tab() === 'chats') {
+      <app-chats-tab />
+    }
+
+    <!-- Hidden rather than removed on the Conversations tab, so the table keeps its filters and page. -->
+    <div data-section="batches" class="space-y-4" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('batches')">
+    <!-- The statuses as tabs, each with its count under the search and position chosen. -->
+    <div class="stage-tabs flex flex-wrap gap-1.5" role="tablist" [attr.aria-label]="'cvExtraction.table.status' | translate" data-status-tabs>
+      @for (tab of statusTabs(); track tab.key) {
+        <button type="button" role="tab" class="stage-tab" [class.is-on]="selectedStatus() === tab.key" [attr.aria-selected]="selectedStatus() === tab.key"
+          [attr.data-status]="tab.key" [attr.title]="tab.hint" (click)="setStatus(tab.key)">
+          @if (tab.key === 'Processing' && tab.count > 0) {
+            <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24" aria-hidden="true"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>
+          }
+          {{ tab.label }}
+          <span class="stage-tab-count">{{ translationService.translateNumbers(tab.count) }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <div class="relative w-full max-w-full sm:w-[30rem]">
+        <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+        <input
+          type="search"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event); onFilterChange()"
+          [placeholder]="'cvExtraction.filters.searchPlaceholder' | translate"
+          [attr.aria-label]="'cvExtraction.filters.searchPlaceholder' | translate"
+          class="filter-control w-full rounded-lg ps-9 pe-3 py-2 text-xs placeholder:text-[var(--text-muted)]" />
+      </div>
+
+      <!-- The positions one by one, with how many batches have each; a search when the list is long. -->
+      <div class="relative" (click)="$event.stopPropagation()" data-position-picker>
+        <button type="button" class="picker-btn" [class.is-set]="selectedPosition() !== 'all'" (click)="togglePositionMenu()"
+          aria-haspopup="listbox" [attr.aria-expanded]="positionMenuOpen()">
+          <svg class="w-3.5 h-3.5 shrink-0 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+          <span class="truncate max-w-[240px]">{{ selectedPosition() === 'all' ? ('cvExtraction.filters.allPositions' | translate) : selectedPosition() }}</span>
+          <svg class="w-3.5 h-3.5 shrink-0 opacity-70 transition-transform" [class.rotate-180]="positionMenuOpen()" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
+        </button>
+        @if (positionMenuOpen()) {
+          <div class="picker-menu" data-position-menu>
+            <div class="picker-search">
+              <svg class="w-3.5 h-3.5 text-[var(--text-muted)] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" /></svg>
+              <input #positionSearch type="search" [ngModel]="positionQuery()" (ngModelChange)="positionQuery.set($event)"
+                [placeholder]="'cvExtraction.filters.findPosition' | translate" [attr.aria-label]="'cvExtraction.filters.findPosition' | translate"
+                (keydown.escape)="positionMenuOpen.set(false)" />
+            </div>
+            <div class="picker-list" role="listbox">
+              @if (!positionQuery().trim()) {
+                <button type="button" role="option" class="picker-item" [class.is-on]="selectedPosition() === 'all'" [attr.aria-selected]="selectedPosition() === 'all'" (click)="pickPosition('all')">
+                  <span class="truncate">{{ 'cvExtraction.filters.allPositions' | translate }}</span>
+                  <span class="picker-count">{{ translationService.translateNumbers(allBatches().length) }}</span>
+                </button>
+              }
+              @for (option of positionOptions(); track option.name) {
+                <button type="button" role="option" class="picker-item" [class.is-on]="selectedPosition() === option.name" [attr.aria-selected]="selectedPosition() === option.name"
+                  [title]="option.name" (click)="pickPosition(option.name)">
+                  <span class="truncate">{{ option.name }}</span>
+                  <span class="picker-count">{{ translationService.translateNumbers(option.count) }}</span>
+                </button>
+              } @empty {
+                <div class="px-3 py-4 text-center text-[11px] text-[var(--text-muted)]">{{ 'cvExtraction.filters.noPosition' | translate }}</div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      @if (filtersOn()) {
+        <button type="button" class="clear-link" (click)="clearFilters()" data-clear-filters>{{ 'cvExtraction.filters.clear' | translate }}</button>
+      }
+    </div>
+
+    <!-- Batches Table -->
+    <div class="batches-table-wrap rounded-xl overflow-hidden">
+      <div class="table-responsive-wrapper">
+        <table class="w-full text-xs">
+          <thead class="batches-thead">
+            <tr>
+              <th class="text-start px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'cvExtraction.table.batchName' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'cvExtraction.table.position' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'cvExtraction.table.cvs' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'cvExtraction.table.status' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'cvExtraction.table.successRate' | translate }}
+              </th>
+              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'cvExtraction.table.avgConfidence' | translate }}
+              </th>
+              <th class="text-end px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                {{ 'cvExtraction.table.actions' | translate }}
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngIf="dataService.loading() && pagedBatches().length === 0">
+              <td colspan="7" class="px-5 py-10 text-center">
+                <div class="inline-flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
+                  <svg class="w-4 h-4 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                  </svg>
+                  <span>{{ translationService.language() === 'ar' ? 'جارٍ تحميل الدفعات...' : 'Loading batches...' }}</span>
+                </div>
+              </td>
+            </tr>
+            <tr *ngFor="let batch of pagedBatches(); let i = index"
+                (click)="onViewBatch(batch)"
+                [attr.data-row]="batch.id"
+                [class.talk-row-focused]="isFocusedRow('batches', batch.id)"
+                class="batches-row cursor-pointer">
+              <td class="px-5 py-3.5 font-medium text-[var(--text-primary)] whitespace-nowrap">
+                {{ batch.batchName }}
+              </td>
+              <td class="px-4 py-3.5 text-[var(--text-secondary)] whitespace-nowrap">
+                {{ batch.position }}
+              </td>
+              <td class="px-4 py-3.5 text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                {{ translationService.translateNumbers(batch.cvs) }}
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap">
+                <span
+                  class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-medium border cursor-help"
+                  [attr.title]="statusHint(batch.status)"
+                  [ngClass]="{
+                    'bg-emerald-500/15 border-emerald-500/25 text-emerald-400': batch.status === 'Completed',
+                    'bg-amber-500/15 border-amber-500/25 text-amber-400': batch.status === 'Processing',
+                    'bg-sky-500/15 border-sky-500/25 text-sky-400': batch.status === 'Needs Review'
+                  }">
+                  {{ statusKey(batch.status) | translate }}
+                </span>
+              </td>
+              <td class="px-4 py-3.5 text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                {{ batch.successRate !== null ? (translationService.translateNumbers(batch.successRate) + '%') : '—' }}
+              </td>
+              <td class="px-4 py-3.5 text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                {{ batch.avgConfidence !== null ? (translationService.translateNumbers(batch.avgConfidence) + '%') : '—' }}
+              </td>
+              <td class="px-5 py-3.5 text-end whitespace-nowrap">
+                <div class="inline-flex items-center justify-end gap-2">
+                  <!-- Ask Gemini about the row, as on the claims tables -->
+                  <button reportAskIcon type="button"
+                    [disabled]="talk.working()"
+                    (click)="$event.stopPropagation(); askAbout(batchContext(batch))"
+                    [attr.aria-label]="'talk.askAbout' | translate: { name: batch.batchName }"
+                    [title]="'talk.askAbout' | translate: { name: batch.batchName }"></button>
+                  <button
+                    type="button"
+                    (click)="$event.stopPropagation(); onViewBatch(batch)"
+                    class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                    [attr.aria-label]="'cvExtraction.table.view' | translate">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                    </svg>
+                  </button>
+                  <div class="relative inline-block">
+                    <button
+                      type="button"
+                      (click)="$event.stopPropagation(); onBatchMenu(batch)"
+                      class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
+                      [attr.aria-label]="'cvExtraction.table.more' | translate">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01" />
+                      </svg>
+                    </button>
+                    <div
+                      *ngIf="openMenuBatchId() === batch.id"
+                      (click)="$event.stopPropagation()"
+                      class="absolute end-0 mt-1 w-36 rounded-lg bg-[var(--bg-card)] border border-[var(--border-card)] shadow-xl py-1 z-30 text-start">
+                      <button
+                        type="button"
+                        (click)="openMenuBatchId.set(null); onViewBatch(batch)"
+                        class="w-full px-3 py-1.5 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer">
+                        <span>{{ 'cvExtraction.table.view' | translate }}</span>
+                      </button>
+                      <button
+                        type="button"
+                        (click)="onDeleteBatch($event, batch)"
+                        class="w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer">
+                        <span>{{ translationService.language() === 'ar' ? 'حذف' : 'Delete' }}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="pagedBatches().length === 0">
+              <td colspan="7" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">
+                {{ 'cvExtraction.batches.empty' | translate }}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <!-- Paging along the bottom of the table, as on claims' and Best Combination's history tables -->
+      <app-pager *ngIf="filteredBatches().length" [page]="currentPage()" [pages]="totalPages()" (pageChange)="goToPage($event)" />
+    </div>
+    </div>
+  </section>
+  </div>
+</div>
+
+<!-- Files dragged over the page: one quiet layer says where they go (a drop anywhere makes a new batch). -->
+@if (dragOver() && !uploadOpen()) {
+  <div class="drop-overlay" aria-hidden="true" data-drop-overlay>
+    <div class="drop-card">
+      <svg class="w-7 h-7 text-[#0d7ecc]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 16V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" />
+      </svg>
+      <span class="text-sm font-semibold text-[var(--text-primary)]">{{ 'generalHiring.upload.dropHere' | translate }}</span>
+      <span class="text-xs text-[var(--text-muted)] text-center max-w-md">{{ 'generalHiring.upload.hint' | translate }}</span>
+    </div>
+  </div>
+}
+
+<!-- Add new: the upload box. Files picked or dropped here make the batch; it opens when made. -->
+@if (uploadOpen()) {
+  <div class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fadeIn" (click)="closeUpload()" data-upload-modal>
+    <div role="dialog" aria-modal="true" [attr.aria-label]="'generalHiring.upload.modalTitle' | translate" (click)="$event.stopPropagation()"
+      class="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-card)] shadow-2xl overflow-hidden">
+      <div class="px-6 py-4 border-b border-[var(--border-divider)] flex items-start justify-between gap-4">
+        <div>
+          <h3 class="text-base font-semibold text-[var(--text-primary)]">{{ 'generalHiring.upload.modalTitle' | translate }}</h3>
+          <p class="text-xs text-[var(--text-muted)] mt-0.5">{{ 'generalHiring.upload.modalHint' | translate }}</p>
+        </div>
+        <button type="button" (click)="closeUpload()" class="p-1.5 -me-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
+          [attr.aria-label]="'generalHiring.upload.close' | translate">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <label class="drop-zone" [class.is-over]="dragOver()" [class.is-busy]="uploading()" data-drop-zone>
+          <input type="file" class="sr-only" multiple [accept]="accept" [disabled]="uploading()" (change)="onPick($event)" />
+          @if (uploading()) {
+            <svg class="w-6 h-6 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+              <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+            </svg>
+            <span class="text-sm font-medium text-[var(--text-primary)]">
+              {{ uploadPercent() < 100 ? ('generalHiring.upload.sending' | translate) : ('generalHiring.upload.making' | translate) }}
+              <span class="tabular-nums">{{ translationService.translateNumbers(uploadPercent()) }}%</span>
+            </span>
+            <span class="text-xs text-[var(--text-muted)] truncate max-w-full">{{ uploadNames() }}</span>
+            <span class="progress-track progress-track--wide"><span class="progress-bar" [style.width.%]="uploadPercent()"></span></span>
+          } @else {
+            <span class="drop-icon" aria-hidden="true">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" /></svg>
+            </span>
+            <span class="text-sm font-semibold text-[var(--text-primary)]">{{ 'generalHiring.upload.title' | translate }}</span>
+            <span class="text-xs text-[var(--text-muted)]">{{ 'generalHiring.upload.or' | translate }}</span>
+            <span class="pick-btn">{{ 'generalHiring.upload.choose' | translate }}</span>
+          }
+        </label>
+
+        <!-- What it takes, in two plain cards. -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="kind-card">
+            <span class="kind-icon" data-kind="book" aria-hidden="true">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M3 10h18M3 15h18M9 10v10M5 4h14a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z" /></svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-[var(--text-primary)]">{{ 'generalHiring.upload.workbookTitle' | translate }}</div>
+              <div class="text-[11px] leading-relaxed text-[var(--text-muted)] mt-0.5">{{ 'generalHiring.upload.workbookHint' | translate }}</div>
+            </div>
+          </div>
+          <div class="kind-card">
+            <span class="kind-icon" data-kind="cv" aria-hidden="true">
+              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-[var(--text-primary)]">{{ 'generalHiring.upload.cvsTitle' | translate }}</div>
+              <div class="text-[11px] leading-relaxed text-[var(--text-muted)] mt-0.5">{{ 'generalHiring.upload.cvsHint' | translate }}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- "Ask me about the CV extraction batches", anchored to the bottom of the screen as the page scrolls. -->
+<app-ask-bar [hidden]="talk.tab() !== 'results'" />
+</div>
+
+<app-talk-dialogs />
+<!-- Words selected on the page: Ask Gemini by them; only its click opens the chat. -->
+<app-selection-ask [selection]="selection" />
