@@ -373,6 +373,9 @@ export interface ScreeningActionRow {
   jobTitle?: string | null;
   jobTitleAr?: string | null;
   appliedOn?: string | null;
+  /** The AI's match: its % and status (absent from an older server). */
+  matchPercent?: number | null;
+  matchStatus?: string | null;
 }
 
 export interface ScreeningActionList {
@@ -440,6 +443,9 @@ export interface LocalHiringJobRecord {
   /** On the job's page: how many applicants the shown page is taken from (all, or those of the AI match filtered). */
   applicantsTotal?: number;
   applicantsOffset?: number;
+  /** On the job's page: how many of its applicants have each AI match, and the requirements most often missed. */
+  matchSpread?: { percent: number; status: string; people: number }[];
+  missedRequirements?: { label: string; labelAr: string; people: number }[];
 }
 
 /** A document the candidate's vacancy requires, with the file the applicant sent (from Oracle), if it came in. */
@@ -458,6 +464,13 @@ export interface OnboardingDocumentApiRecord {
   aiNote?: string;
   aiCheckFailed?: boolean;
   wrongDocument?: boolean;
+}
+
+export interface DocumentMark {
+  id: string;
+  title: string;
+  titleAr?: string;
+  state: 'completed' | 'check' | 'extracting' | 'missing';
 }
 
 export interface OnboardingCandidateRecord {
@@ -479,6 +492,8 @@ export interface OnboardingCandidateRecord {
   /** Required documents received, of all required (the list has the counts without the documents). */
   docsReceived?: number;
   docsTotal?: number;
+  /** Each required document in a word: received, to look at (a difference, or not readable), being read, or not in. */
+  docMarks?: DocumentMark[];
   oracleFields?: FormFieldPair[];
   documents?: OnboardingDocumentApiRecord[];
   jobId?: string | null;

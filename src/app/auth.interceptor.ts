@@ -1,38 +1,19 @@
 import { HttpInterceptorFn } from '@angular/common/http';
-import { inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { inject } from '@angular/core';
+import { apiRoot } from './services/api-root';
 import { PortalIntegrationService } from './services/portal-integration.service';
 
-/** Signed GCS URLs must not receive app JWT (breaks signature / CORS). */
-function isGoogleCloudStorageUrl(url: string): boolean {
-  if (!url.startsWith('http')) {
-    return false;
-  }
-  try {
-    const host = new URL(url).hostname;
-    return host === 'storage.googleapis.com' || host.endsWith('.storage.googleapis.com');
-  } catch {
-    return false;
-  }
-}
-
+/** Our API gets the portal's token, or else the session cookie. Signed file links must get neither. */
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  if (isGoogleCloudStorageUrl(req.url)) {
-    return next(req);
-  }
+  if (!req.url.startsWith(apiRoot())) return next(req);
 
-  const portalService = inject(PortalIntegrationService);
-  const platformId = inject(PLATFORM_ID);
-  const isBrowser = isPlatformBrowser(platformId);
-
-  const token = portalService.getToken()
-    || (isBrowser ? localStorage.getItem('auth_token') : null);
-  const lang = (isBrowser && (localStorage.getItem('lang') || localStorage.getItem('app-language'))) || 'en';
-
-  let headers = req.headers.set('Accept-Language', lang);
-  if (token) {
-    headers = headers.set('Authorization', `Bearer ${token}`);
-  }
-
-  return next(req.clone({ headers }));
+  const portal = inject(PortalIntegrationService);
+  const token = portal.getToken();
+  const lang = localStorage.getItem('lang') || localStorage.getItem('app-language') || 'en';
+  const headers = req.headers.set('Accept-Language', lang);
+  return next(
+    token
+      ? req.clone({ headers: headers.set('Authorization', `Bearer ${token}`) })
+      : req.clone({ headers, withCredentials: !portal.inPortal }),
+  );
 };

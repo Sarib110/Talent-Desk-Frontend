@@ -1,5 +1,12 @@
-import { Component, DestroyRef, inject, OnInit, signal, computed, effect, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { TopBandComponent } from '../../layout/top-band/top-band.component';
+import { Component, DestroyRef, inject, signal, computed, effect, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
+import { DocKind, IconName, UI, docKind } from '../../components/ui';
+import { Crumb } from '../../components/page-crumbs/page-crumbs.component';
+import { PersonHeadComponent } from '../../components/person-head/person-head.component';
+import { PDF_FIT_ZOOM, PdfHighlightViewerComponent } from '../../components/pdf-highlight-viewer/pdf-highlight-viewer.component';
 import { ActivatedRoute, Router } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { TranslationService } from '../../services/translation.service';
@@ -7,7 +14,7 @@ import { ToastService } from '../../services/toast.service';
 import { ScrollToTopComponent } from '../../components/scroll-to-top/scroll-to-top.component';
 import { FileViewerComponent } from '../../components/file-viewer/file-viewer.component';
 import { aiIcon, aiName } from '../../ai-brand';
-import { RecruitmentDataService, OnboardingCandidateRecord } from '../../services/recruitment-data.service';
+import { RecruitmentDataService, OnboardingCandidateRecord, withDocumentsFirst } from '../../services/recruitment-data.service';
 import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { errorDetail } from '../../services/http-error';
 import { candidateScope } from '../../services/talk.service';
@@ -44,6 +51,8 @@ export interface OnboardingDocumentCard {
   state: DocumentCardState;
   extractedFields: OracleFieldRow[];
   hasFile: boolean;
+  /** The stored file, so a new one in its place is read again. */
+  fileUri: string;
   aiNote: string;
   /** The AI could not read the file, or it is not the document asked for. */
   needsLook: boolean;
@@ -67,58 +76,47 @@ export interface OnboardingCandidateProfile {
 @Component({
   selector: 'app-onboarding-candidate-page',
   standalone: true,
-  imports: [ViewOnlyTagComponent, CommonModule, TranslatePipe, ScrollToTopComponent, FileViewerComponent, ...PAGE_TALK_IMPORTS],
+  imports: [...UI, TopBandComponent, PersonHeadComponent, ViewOnlyTagComponent, NgTemplateOutlet, TranslatePipe, ScrollToTopComponent, FileViewerComponent, PdfHighlightViewerComponent, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './onboarding-candidate.page.html',
   styles: [PAGE_TALK_STYLES, `
-    .surface-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-    }
-
-    .hero-card {
-      background: linear-gradient(135deg, rgba(13, 126, 204, 0.12) 0%, var(--bg-card) 55%);
-      border: 1px solid rgba(13, 126, 204, 0.25);
-    }
-
-    .kv-row {
-      border-bottom: 1px solid var(--border-divider);
-    }
-
-    .kv-row:last-child {
-      border-bottom: none;
-    }
-
-    .extracting-banner {
-      background: rgba(13, 126, 204, 0.1);
-      border: 1px solid rgba(13, 126, 204, 0.25);
-    }
-
-    .discrepancy-row {
-      background: rgba(245, 158, 11, 0.08);
-      border: 1px solid rgba(245, 158, 11, 0.28);
-    }
-
-    .date-input {
-      background: transparent;
-      border: none;
-      color: var(--text-primary);
-      font-weight: 500;
-      font-size: 11px;
-      outline: none;
-      color-scheme: dark;
-    }
-
-    :host-context(.light) .date-input {
-      color-scheme: light;
-    }
-
-    .date-input:disabled {
-      opacity: 0.7;
-    }
+    .detail-wrap { container: detail / inline-size; }
+    .detail { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+    @container detail (max-width: 819px) { .detail { grid-template-columns: minmax(0, 1fr); gap: 16px; } }
+    /* A job that asks for no documents: the facts take the page. */
+    .detail.is-bare { grid-template-columns: minmax(0, 1fr); }
+    .is-bare > .docs { display: none; }
+    .is-bare > .td-stack { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; gap: 20px; }
+    .docs { overflow: hidden; container: docs / inline-size; }
+    .doc-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 10px 12px 10px 20px; }
+    :host-context([dir='rtl']) .doc-bar { padding: 10px 20px 10px 12px; }
+    .doc-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--td-ink); }
+    .doc-body { height: min(560px, 62vh); overflow: auto; padding: 4px 20px 20px; }
+    .doc-state { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; height: 100%; padding: 16px; text-align: center; font-size: 14px; color: var(--td-t2); }
+    .spinner { width: 22px; height: 22px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 999px; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; margin-top: 10px; }
+    @container docs (max-width: 559px) { .fields { grid-template-columns: minmax(0, 1fr); } }
+    .fields dd { display: inline-flex; align-items: center; gap: 10px; }
+    .card-line { display: flex; align-items: flex-start; gap: 9px; min-width: 0; }
+    .card-line > app-icon { margin-top: 2px; }
+    .option { display: flex; align-items: center; gap: 12px; width: 100%; padding: 11px 16px; border: 2px solid var(--td-line); border-radius: 10px; background: none; color: var(--td-ink); font-size: 13px; text-align: start; cursor: pointer; }
+    .option:hover:not(:disabled) { border-color: var(--td-t3); }
+    .option:disabled { cursor: default; }
+    .option.is-on { border-color: var(--td-accent-ink); background: var(--td-selected); }
+    .option b { display: block; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+    .option span > span { color: var(--td-t2); }
+    .radio { flex: none; width: 18px; height: 18px; border: 1.5px solid var(--td-t3); border-radius: 999px; }
+    .option:disabled .radio { display: none; }
+    .option.is-on .radio { border: 5px solid var(--td-accent-ink); background: #fff; }
+    .date { width: 160px; height: 36px; font-weight: 600; }
+    :host-context(.light) .date { color-scheme: light; }
+    .date { color-scheme: dark; }
+    .is-busy { cursor: wait; opacity: 0.7; }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
   `],
 })
-export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
+export class OnboardingCandidatePage extends PageTalkHost {
   readonly aiIcon = aiIcon();
   readonly aiName = aiName();
   private route = inject(ActivatedRoute);
@@ -130,6 +128,8 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   private api = inject(TalentDeskApiService);
 
   candidateId = '';
+  /** The route's new hire, for what is worked out from it (the pager). */
+  private readonly routeId = signal('');
   /** False when the candidate could not be loaded (removed, or not this user's). */
   found = signal(true);
   profile = signal<OnboardingCandidateProfile>({
@@ -198,7 +198,7 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
     const missing = this.totalDocs() - this.uploadedCount();
     if (missing > 0) {
       const from = this.fromHr() ? (ar ? ' من Oracle' : ' from Oracle') : '';
-      return ar ? `بانتظار ${missing} من المستندات${from}` : `Waiting for ${missing} document${missing === 1 ? '' : 's'}${from}`;
+      return ar ? `بانتظار ${this.num(missing)} من المستندات${from}` : `Waiting for ${missing} document${missing === 1 ? '' : 's'}${from}`;
     }
     if (this.readingCount() > 0) return ar ? 'يقرأ الذكاء الاصطناعي المستندات' : 'The AI is reading the documents';
     return ar ? 'راجع الاختلافات أدناه' : 'Settle the differences below';
@@ -207,13 +207,33 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   constructor() {
     super();
     inject(DestroyRef).onDestroy(() => clearTimeout(this.readingTimer));
+    // Another new hire (the pager) opens on the same page: everything shown is then theirs.
+    this.route.paramMap.pipe(takeUntilDestroyed()).subscribe((params) => void this.load(params.get('id') || ''));
+    // The open document follows the choice, and a new file in its place.
+    effect(() => {
+      const doc = this.current();
+      const key = doc?.hasFile ? `${this.routeId()}|${doc.id}|${doc.fileUri}` : '';
+      untracked(() => void this.loadPreview(doc, key));
+    });
+    // Another difference to settle starts on the document's value again.
+    effect(() => {
+      this.differenceKey();
+      untracked(() => this.choice.set('document'));
+    });
   }
 
-  async ngOnInit() {
-    this.candidateId = this.route.snapshot.paramMap.get('id') || '';
+  private async load(id: string) {
+    if (id === this.candidateId) return;
+    this.candidateId = id;
+    this.routeId.set(id);
+    clearTimeout(this.readingTimer);
+    this.found.set(true);
+    this.selectedId.set(null);
+    this.viewing.set(null);
     // Ask Gemini about this candidate: the backend reads the Oracle data and documents itself (page_talk.py).
     this.talk.openPage(candidateScope(this.candidateId), 'candidate', pageWords('candidate'));
-    const record = await this.dataService.loadOnboardingCandidate(this.candidateId, true);
+    const record = await this.dataService.loadOnboardingCandidate(id, true);
+    if (this.candidateId !== id) return; // another one was opened meanwhile
     if (record) {
       this.applyRecord(record);
     } else {
@@ -240,6 +260,7 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
         state: d.state,
         extractedFields: fields,
         hasFile: Boolean(d.fileUri),
+        fileUri: d.fileUri || '',
         aiNote: d.aiNote || '',
         needsLook: Boolean(d.aiCheckFailed || d.wrongDocument),
         aiCheckFailed: Boolean(d.aiCheckFailed),
@@ -273,7 +294,9 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   /** Reads the candidate again without a loader; the page changes only when the data did. */
   private refreshQuietly() {
     if (!this.candidateId || !this.found()) return;
-    void this.dataService.loadOnboardingCandidate(this.candidateId, true).then((record) => {
+    const id = this.candidateId;
+    void this.dataService.loadOnboardingCandidate(id, true).then((record) => {
+      if (this.candidateId !== id) return;
       if (record && JSON.stringify(record) !== this.lastShown) this.applyRecord(record);
       else if (record && record.documents?.some((d) => d.state === 'extracting')) {
         clearTimeout(this.readingTimer);
@@ -287,8 +310,123 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
     return this.translationService.language() === 'ar' ? doc.titleAr || doc.title : doc.title;
   }
 
-  goBack() {
-    this.router.navigate(['/onboarding']);
+  // ── The page's title: who starts, and where they are in the list ──
+
+  readonly name = computed(() => {
+    const { nameEn, nameAr } = this.profile();
+    return this.translationService.language() === 'ar' ? nameAr || nameEn : nameEn;
+  });
+
+  readonly subtitle = computed(() => {
+    const { position, department, oracleId } = this.profile();
+    const oracle = oracleId ? `${this.translationService.translate('onboardingDetail.oracleNo')} ${oracleId}` : '';
+    return [position, department, oracle].filter(Boolean).join(this.translationService.isRtl() ? '، ' : ', ');
+  });
+
+  /** The new hires before and after, in the order of the onboarding page. */
+  readonly place = computed(() => {
+    const list = withDocumentsFirst(this.dataService.onboardingCandidates());
+    const i = list.findIndex((c) => c.id === this.routeId());
+    return i < 0 || list.length < 2 ? null : { n: i + 1, total: list.length, prev: list[i - 1]?.id ?? null, next: list[i + 1]?.id ?? null };
+  });
+
+  readonly crumbs = computed<Crumb[]>(() => {
+    const at = this.place();
+    const t = (key: string, params?: Record<string, string>) => this.translationService.translate(key, params);
+    return [
+      { label: t('workspace.tabs.onboarding'), link: ['/onboarding'] },
+      ...(at ? [{ label: t('applicantPage.pager.position', { n: this.num(at.n), total: this.num(at.total) }) }] : []),
+    ];
+  });
+
+  goTo(id: string | null) {
+    if (id) this.router.navigate(['/onboarding', id]);
+  }
+
+  protected num(value: number): string {
+    return this.translationService.translateNumbers(value);
+  }
+
+  // ── The documents as small sheets, and the open one ──
+
+  readonly selectedId = signal<string | null>(null);
+  /** The open document: the chosen one, else the first that needs a person, else the first with a file. */
+  readonly current = computed(() => {
+    const docs = this.documents();
+    return docs.find((d) => d.id === this.selectedId()) ?? docs.find((d) => this.toLookAt(d)) ?? docs.find((d) => d.hasFile) ?? docs[0] ?? null;
+  });
+
+  private toLookAt(doc: OnboardingDocumentCard): boolean {
+    return doc.state === 'completed' && (doc.needsLook || doc.extractedFields.some((f) => f.discrepancy && !f.discrepancy.resolved));
+  }
+
+  markOf(doc: OnboardingDocumentCard): { tone: string | null; icon: IconName } {
+    if (doc.state === 'missing') return { tone: null, icon: 'clock' };
+    if (doc.state === 'extracting') return { tone: null, icon: 'dots' };
+    return this.toLookAt(doc) ? { tone: 'wait', icon: 'warn' } : { tone: 'good', icon: 'check' };
+  }
+
+  kindOf(doc: OnboardingDocumentCard): DocKind {
+    return doc.state === 'missing' ? 'none' : docKind(doc.id, doc.title);
+  }
+
+  readonly preview = signal<ArrayBuffer | null>(null);
+  readonly previewLoading = signal(false);
+  readonly zoom = signal(PDF_FIT_ZOOM);
+  private previewKey = '';
+
+  /** The open document as the server's PDF; what has none (a spreadsheet) opens in the large viewer only. */
+  private async loadPreview(doc: OnboardingDocumentCard | null, key: string) {
+    if (key === this.previewKey) return;
+    this.previewKey = key;
+    this.preview.set(null);
+    this.zoom.set(PDF_FIT_ZOOM);
+    this.previewLoading.set(!!key);
+    if (!doc || !key) return;
+    try {
+      const pdf = await firstValueFrom(this.api.fetchArrayBuffer(`${this.api.getOnboardingDocumentFileUrl(this.candidateId, doc.id)}?as_pdf=true`));
+      if (this.previewKey === key) this.preview.set(pdf?.byteLength ? pdf : null);
+    } catch {
+      // No PDF of it: the page says it shows in the large viewer.
+    } finally {
+      if (this.previewKey === key) this.previewLoading.set(false);
+    }
+  }
+
+  // ── A value the document and Oracle do not agree on ──
+
+  readonly choice = signal<'oracle' | 'document'>('document');
+  readonly settling = signal(false);
+  /** The difference to settle now: the open document's first one, else the first of any document. */
+  readonly difference = computed(() => {
+    const open = this.current();
+    const docs = this.documents();
+    for (const doc of open ? [open, ...docs] : docs) {
+      if (doc.state !== 'completed') continue;
+      const field = doc.extractedFields.find((f) => f.discrepancy && !f.discrepancy.resolved);
+      if (!field?.discrepancy) continue;
+      return {
+        doc,
+        field,
+        options: [
+          { choice: 'document' as const, value: field.discrepancy.documentValue, from: this.docTitle(doc) },
+          { choice: 'oracle' as const, value: field.discrepancy.oracleValue, from: 'Oracle' },
+        ],
+      };
+    }
+    return null;
+  });
+  private readonly differenceKey = computed(() => {
+    const diff = this.difference();
+    return diff ? `${diff.doc.id}|${diff.field.labelKey}` : '';
+  });
+
+  async settle() {
+    const diff = this.difference();
+    if (!diff || this.settling()) return;
+    this.settling.set(true);
+    await this.resolveDiscrepancy(diff.doc.id, diff.field.labelKey, this.choice());
+    this.settling.set(false);
   }
 
   /** Has the AI read the document again (after a failed reading). */

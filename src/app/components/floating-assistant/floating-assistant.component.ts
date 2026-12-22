@@ -178,7 +178,7 @@ export interface AssistantChatMessage {
       </div>
 
       <!-- Focused Section Banner (when opened via a section's Gemini icon) -->
-      <div *ngIf="focus && !focusIsSelection" class="mt-3 shrink-0 self-stretch flex items-center gap-2 ps-3 pe-1 py-1.5 rounded-lg border border-[var(--ast-border)] bg-[var(--ast-chip)] text-[11px] text-[var(--ast-muted)]">
+      <div *ngIf="focus && !focusIsSelection" class="mt-3 shrink-0 self-stretch flex items-center gap-2 ps-3 pe-1 py-1.5 rounded-lg border border-[var(--ast-border)] bg-[var(--ast-chip)] text-[12px] text-[var(--ast-muted)]">
         <img [src]="aiIcon" alt="" class="w-3.5 h-3.5 object-contain shrink-0" />
         <span class="shrink-0">{{ isArabic ? 'التركيز على:' : 'Focused on:' }}</span>
         <span class="truncate text-[var(--ast-text)] font-medium" [title]="focus.title">{{ focus.title }}</span>
@@ -197,7 +197,7 @@ export interface AssistantChatMessage {
           <!-- User Message -->
           <div *ngIf="msg.sender === 'user'" class="flex justify-end w-full">
             <div class="bg-[var(--ast-bubble)] text-[var(--ast-text)] rounded-xl rtl:rounded-tl-xs ltr:rounded-tr-xs px-4 py-2.5 max-w-[80%] shadow-sm">
-              <div *ngIf="msg.quote" class="mb-1.5 ps-2 border-s-2 border-[var(--ast-muted)] text-[11px] md:text-xs text-[var(--ast-muted)] leading-relaxed line-clamp-3" [title]="msg.quote">
+              <div *ngIf="msg.quote" class="mb-1.5 ps-2 border-s-2 border-[var(--ast-muted)] text-[12px] md:text-xs text-[var(--ast-muted)] leading-relaxed line-clamp-3" [title]="msg.quote">
                 {{ msg.quote }}
               </div>
               <div class="text-xs md:text-sm text-[var(--ast-text)] leading-relaxed">
@@ -237,7 +237,7 @@ export interface AssistantChatMessage {
       <!-- Bottom Controls Section -->
       <div class="w-full flex flex-col gap-4 shrink-0">
         <!-- Selected text quote chip -->
-        <div *ngIf="focus && focusIsSelection" class="self-start flex items-center gap-1.5 max-w-full ps-3 pe-1 py-1 rounded-full border border-[var(--ast-border)] bg-[var(--ast-chip)] text-[11px] text-[var(--ast-muted)]">
+        <div *ngIf="focus && focusIsSelection" class="self-start flex items-center gap-1.5 max-w-full ps-3 pe-1 py-1 rounded-full border border-[var(--ast-border)] bg-[var(--ast-chip)] text-[12px] text-[var(--ast-muted)]">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 6.1H3"/><path d="M21 12.1H3"/><path d="M15.1 18H3"/></svg>
           <span class="truncate text-[var(--ast-text)] font-medium" [title]="focus.text">“{{ focus.text }}”</span>
           <button type="button" (click)="clearFocus()"

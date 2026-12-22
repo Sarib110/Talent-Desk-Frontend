@@ -1,12 +1,14 @@
 import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '../../pipes/translate.pipe';
-import { Crumb, PageCrumbsComponent } from '../../components/page-crumbs/page-crumbs.component';
+import { UI } from '../../components/ui';
+import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
 import { ConfirmDialogComponent } from '../../components/talk/confirm-dialog.component';
 import { TEAM_STYLES } from '../../components/hiring-team/team-styles';
+import { AuthService } from '../../services/auth.service';
 import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { RecruitmentDataService, LocalHiringJobRecord } from '../../services/recruitment-data.service';
 import { ToastService } from '../../services/toast.service';
@@ -14,9 +16,8 @@ import { TranslationService } from '../../services/translation.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
 import { errorDetail } from '../../services/http-error';
 import { advertKeyOf } from '../../utils/advert-key';
-import { TEAM_ROLES, HiringTeam, TeamMember, TeamRole, TeamScope, avatarHue, initials, sameEmail } from '../../utils/team';
+import { TEAM_ROLES, HiringTeam, TeamMember, TeamRole, TeamScope, sameEmail } from '../../utils/team';
 import { AdvertGroup, advertName, groupAdverts, searchWords } from './adverts';
-import { LOCAL_HIRING_LIST_STYLES } from './local-hiring.page';
 
 /** One role a member holds somewhere, named for the page. */
 interface Place {
@@ -68,13 +69,12 @@ interface MatrixRow {
   cells: Array<{ kind: 'yes' | 'no' | 'text'; text: string }>;
 }
 
-/** A role's column: its pill and the people holding it. */
+/** A role: its pill, what it does and the people holding it. */
 interface RoleColumn {
   key: 'admin' | TeamRole;
   label: string;
   hint: string;
-  people: Array<{ email: string; letters: string; hue: number }>;
-  more: number;
+  people: Array<{ email: string; name: string }>;
   count: string;
 }
 
@@ -86,802 +86,81 @@ interface RoleColumn {
 @Component({
   selector: 'app-local-hiring-team-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, PageCrumbsComponent, ConfirmDialogComponent],
+  imports: [...UI, BandActionsDirective, NgTemplateOutlet, FormsModule, RouterLink, TranslatePipe, ConfirmDialogComponent],
   templateUrl: './local-hiring-team.page.html',
   styles: [
-    LOCAL_HIRING_LIST_STYLES,
     TEAM_STYLES,
     `
-      .stat-tile {
-        border: 1px solid var(--border-card);
-        background: var(--bg-hover);
+      .team { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: 20px; }
+      .td-rows { --cols: minmax(210px, 1.6fr) minmax(130px, 0.9fr) minmax(130px, 1fr) 160px 84px; }
+      .note { display: flex; align-items: center; gap: 9px; padding: 10px 16px; font-size: 14px; color: var(--td-t2); }
+      .you { margin-inline-start: 8px; font-size: 13px; font-weight: 400; color: var(--td-t2); }
+      .roles { display: flex; flex-wrap: wrap; gap: 6px; }
+      .works { display: inline-flex; flex-wrap: wrap; gap: 2px 12px; padding: 4px 0; font-size: 14px; color: var(--td-accent-ink); text-align: start; cursor: pointer; }
+      .works span { font-weight: 600; }
+      .works:hover span { text-decoration: underline; text-underline-offset: 3px; }
+
+      .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 16px; margin-top: 14px; }
+      .card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 12px; border-radius: 10px; background: var(--td-sub); }
+      .card p { flex: 1; font-size: 14px; line-height: 1.45; color: var(--td-t2); }
+      .holders { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; font-size: 13px; color: var(--td-t2); cursor: pointer; }
+      .holders:hover:not(:disabled) { color: var(--td-ink); text-decoration: underline; text-underline-offset: 3px; }
+      .holders:disabled { cursor: default; }
+      .faces { display: inline-flex; }
+      .faces app-avatar + app-avatar { margin-inline-start: -7px; }
+      .faces app-avatar { box-shadow: 0 0 0 2px var(--td-sub); }
+      .rights { margin-top: 18px; overflow-x: auto; }
+      .rights table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 14px; }
+      .rights th, .rights td { padding: 10px 12px; border-top: 1px solid var(--td-hair); text-align: start; color: var(--td-ink); }
+      .rights thead th { border-top: 0; background: var(--td-sub); font-size: 13px; font-weight: 600; color: var(--td-t2); }
+      .rights tbody th { width: 42%; font-weight: 400; }
+
+      /* The panel beside the list; over the page where the list needs the room. */
+      .side { display: flex; flex-direction: column; overflow: hidden; }
+      .side-back { display: none; }
+      .side-head { flex: none; padding: 20px; border-radius: 0; box-shadow: none; }
+      .side-name { display: block; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+      .side-mail { display: block; font-size: 14px; color: rgba(255, 255, 255, 0.86); overflow-wrap: anywhere; }
+      .side-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 20px 4px; }
+      .side-foot { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 16px 20px 20px; }
+      .line { display: flex; align-items: center; gap: 10px; padding: 14px 0; border-top: 1px solid var(--td-hair); font-size: 14px; color: var(--td-ink); }
+      .sign-in { display: grid; gap: 10px; padding: 14px; margin-bottom: 16px; border: 1px solid var(--td-line); border-radius: 10px; background: var(--td-sub); }
+      .line b, .option b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+      button.line { cursor: pointer; }
+      button.line:disabled { cursor: default; }
+      .wrap { white-space: normal; overflow: visible; }
+      .role { flex: none; width: 122px; height: 38px; }
+      .switch { position: relative; flex: none; width: 42px; height: 24px; border-radius: 999px; background: var(--td-t3); transition: background-color 0.15s ease; }
+      .switch::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 999px; background: #fff; transition: inset-inline-start 0.15s ease; }
+      .switch.is-on { background: var(--td-accent-ink); }
+      .switch.is-on::after { inset-inline-start: 21px; }
+      button.line:disabled .switch { opacity: 0.6; }
+      .picker { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--td-line); border-radius: 10px; background: var(--td-sub); }
+      .options { max-height: 280px; overflow-y: auto; }
+      .option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 8px; font-size: 14px; color: var(--td-ink); text-align: start; cursor: pointer; }
+      .option:hover:not(:disabled) { background: var(--bg-hover); }
+      .option:disabled { cursor: default; color: var(--td-t2); }
+      .option.is-job { padding-inline-start: 26px; }
+      @media (min-width: 1200px) {
+        .team.has-side { grid-template-columns: minmax(0, 1.82fr) minmax(0, 1fr); }
+        .side { position: sticky; top: 20px; max-height: calc(100vh - 40px); }
+        .has-side .td-rows { --cols: minmax(190px, 1.5fr) minmax(110px, 0.9fr) minmax(120px, 1fr) 84px; }
+        .has-side .wide { display: none; }
       }
-      .tabs {
-        display: inline-flex;
-        gap: 4px;
-        padding: 3px;
-        border-radius: 10px;
-        border: 1px solid var(--border-card);
-        background: var(--bg-card);
-      }
-      .tab {
-        padding: 6px 12px;
-        border-radius: 7px;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        cursor: pointer;
-      }
-      .tab:hover {
-        color: var(--text-primary);
-      }
-      .tab.is-on {
-        background: rgba(13, 126, 204, 0.16);
-        color: var(--text-primary);
-      }
-      .chip {
-        padding: 5px 11px;
-        border-radius: 999px;
-        border: 1px solid var(--border-card);
-        background: var(--bg-card);
-        font-size: 11.5px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        cursor: pointer;
-      }
-      .chip.is-on {
-        border-color: #0d7ecc;
-        color: var(--text-primary);
-      }
-      .primary-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 8px 14px;
-        border-radius: 8px;
-        background: #0d7ecc;
-        color: #fff;
-        font-size: 12px;
-        font-weight: 500;
-        cursor: pointer;
-      }
-      .primary-btn:hover {
-        background: #0b6cb3;
-      }
-      .icon-btn {
-        padding: 6px;
-        border-radius: 6px;
-        color: var(--text-muted);
-        cursor: pointer;
-      }
-      .icon-btn:hover {
-        color: var(--text-primary);
-        background: var(--bg-hover);
-      }
-      .icon-btn.is-danger:hover {
-        color: #fb7185;
-        background: rgba(244, 63, 94, 0.1);
-      }
-      /* Works on: a pill each for the adverts, jobs and applicants; the card of where the member works */
-      .works {
-        display: inline-flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 5px;
-        margin: -2px;
-        padding: 2px;
-        border-radius: 9px;
-        text-align: start;
-        cursor: pointer;
-      }
-      .works:focus-visible {
-        outline: 2px solid rgba(13, 126, 204, 0.6);
-        outline-offset: 1px;
-      }
-      .works-pill {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-        padding: 2px 8px 2px 6px;
-        border-radius: 999px;
-        border: 1px solid var(--border-card);
-        background: var(--bg-hover);
-        font-size: 11px;
-        font-weight: 500;
-        line-height: 16px;
-        color: var(--text-secondary);
-        white-space: nowrap;
-        transition: border-color 0.15s ease, color 0.15s ease;
-      }
-      .works:hover .works-pill,
-      .works[aria-expanded='true'] .works-pill {
-        border-color: rgba(13, 126, 204, 0.45);
-        color: var(--text-primary);
-      }
-      .works-pill svg {
-        width: 12px;
-        height: 12px;
-        flex-shrink: 0;
-      }
-      .works-pill[data-scope='advert'] svg,
-      .wk-icon[data-scope='advert'] {
-        color: #38a3eb;
-      }
-      .works-pill[data-scope='job'] svg,
-      .wk-icon[data-scope='job'] {
-        color: #34d399;
-      }
-      .works-pill[data-scope='applicant'] svg,
-      .wk-icon[data-scope='applicant'] {
-        color: var(--text-secondary);
-      }
-      :host-context(.light) .works-pill[data-scope='advert'] svg,
-      :host-context(.light) .wk-icon[data-scope='advert'] {
-        color: #0b6cb3;
-      }
-      :host-context(.light) .works-pill[data-scope='job'] svg,
-      :host-context(.light) .wk-icon[data-scope='job'] {
-        color: #047857;
-      }
-      .wk-card {
-        width: 340px;
-        max-height: 380px;
-        gap: 8px;
-        padding: 12px;
-      }
-      .wk-head {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 0 2px 10px;
-        border-bottom: 1px solid var(--border-divider);
-      }
-      .wk-summary {
-        font-size: 11px;
-        color: var(--text-muted);
-      }
-      .wk-tree,
-      .wk-children {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-      }
-      .wk-children {
-        margin-inline-start: 18px;
-        padding-inline-start: 8px;
-        border-inline-start: 1px solid var(--border-divider);
-      }
-      .wk-node {
-        display: flex;
-        align-items: center;
-        gap: 9px;
-        padding: 6px;
-        border-radius: 9px;
-        color: inherit;
-        text-decoration: none;
-        transition: background-color 0.12s ease;
-      }
-      .wk-node:hover,
-      .wk-node:focus-visible {
-        background: var(--bg-hover);
-        outline: none;
-      }
-      .wk-icon {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        width: 26px;
-        height: 26px;
-        border-radius: 8px;
-      }
-      .wk-icon svg {
-        width: 14px;
-        height: 14px;
-      }
-      .wk-icon[data-scope='advert'] {
-        background: rgba(13, 126, 204, 0.16);
-      }
-      .wk-icon[data-scope='job'] {
-        background: rgba(16, 185, 129, 0.14);
-      }
-      .wk-icon[data-scope='applicant'] {
-        background: rgba(148, 163, 184, 0.16);
-      }
-      .wk-text {
-        display: flex;
-        flex: 1 1 auto;
-        flex-direction: column;
-        min-width: 0;
-        line-height: 1.3;
-      }
-      .wk-label {
-        display: -webkit-box;
-        -webkit-box-orient: vertical;
-        -webkit-line-clamp: 2;
-        overflow: hidden;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-primary);
-        overflow-wrap: anywhere;
-      }
-      .wk-meta {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 3px 6px;
-        margin-top: 2px;
-        min-width: 0;
-      }
-      .wk-sub {
-        min-width: 0;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        font-size: 10.5px;
-        color: var(--text-muted);
-      }
-      .wk-node.is-context .wk-label {
-        font-weight: 400;
-        color: var(--text-secondary);
-      }
-      .wk-node.is-context .wk-icon {
-        opacity: 0.65;
-      }
-      .wk-role {
-        flex-shrink: 0;
-        padding: 0 7px;
-        font-size: 10px;
-        line-height: 16px;
-      }
-      .wk-go {
-        width: 12px;
-        height: 12px;
-        flex-shrink: 0;
-        color: var(--text-muted);
-        opacity: 0.45;
-        transition: opacity 0.12s ease, transform 0.12s ease;
-      }
-      .wk-node:hover .wk-go,
-      .wk-node:focus-visible .wk-go {
-        opacity: 1;
-        transform: translateX(2px);
-      }
-      :host-context([dir='rtl']) .wk-go {
-        transform: scaleX(-1);
-      }
-      :host-context([dir='rtl']) .wk-node:hover .wk-go,
-      :host-context([dir='rtl']) .wk-node:focus-visible .wk-go {
-        transform: scaleX(-1) translateX(2px);
-      }
-      .note-line {
-        font-size: 11.5px;
-        color: var(--text-muted);
+      @media (max-width: 1199.98px) {
+        .side-back { display: block; position: fixed; inset: 0; z-index: 69; background: rgba(4, 24, 26, 0.5); }
+        .side { position: fixed; inset-block: 0; inset-inline-end: 0; z-index: 70; width: min(480px, 100vw); border-radius: 0; }
       }
 
-      /* What each role can do: capabilities down the side, a column per role in the role's colour */
-      .rm-wrap {
-        overflow-x: auto;
-        border-radius: 14px;
-        border: 1px solid var(--border-card);
-        background: var(--bg-card);
-      }
-      .rm {
-        width: 100%;
-        min-width: 640px;
-        border-collapse: separate;
-        border-spacing: 0;
-        table-layout: fixed;
-      }
-      .rm-col-label {
-        width: 40%;
-      }
-      .rm th,
-      .rm td {
-        border-bottom: 1px solid var(--border-divider);
-      }
-      .rm tbody tr:last-child > * {
-        border-bottom: none;
-      }
-      .rm [data-role-col='admin'] {
-        --rc: 124, 110, 246;
-        --rc-ink: #a89cf8;
-      }
-      .rm [data-role-col='screener'] {
-        --rc: 245, 158, 11;
-        --rc-ink: #fbbf24;
-      }
-      .rm [data-role-col='reviewer'] {
-        --rc: 56, 189, 248;
-        --rc-ink: #38bdf8;
-      }
-      .rm [data-role-col='viewer'] {
-        --rc: 148, 163, 184;
-        --rc-ink: #cbd5e1;
-      }
-      :host-context(.light) .rm [data-role-col='viewer'] {
-        --rc-ink: #475569;
-      }
-      :host-context(.light) .rm [data-role-col='admin'] {
-        --rc-ink: #6d28d9;
-      }
-      :host-context(.light) .rm [data-role-col='screener'] {
-        --rc-ink: #b45309;
-      }
-      :host-context(.light) .rm [data-role-col='reviewer'] {
-        --rc-ink: #0369a1;
-      }
-      .rm-corner,
-      .rm-label {
-        padding-inline: 20px;
-        text-align: start;
-        background: rgba(13, 126, 204, 0.06);
-        border-inline-end: 1px solid var(--border-divider);
-      }
-      .rm-corner {
-        padding-block: 14px;
-        vertical-align: bottom;
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--text-secondary);
-      }
-      .rm-role {
-        padding: 14px 10px 12px;
-        vertical-align: top;
-        border-top: 2px solid rgb(var(--rc));
-        background: rgba(var(--rc), 0.09);
-      }
-      .rm-role-in {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 9px;
-      }
-      .rm-people {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        max-width: 100%;
-        padding: 3px 9px 3px 4px;
-        border-radius: 999px;
-        border: 1px solid rgba(var(--rc), 0.28);
-        background: rgba(var(--rc), 0.1);
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        white-space: nowrap;
-        cursor: pointer;
-        transition: background-color 0.15s ease, color 0.15s ease;
-      }
-      .rm-people:hover,
-      .rm-people:focus-visible {
-        background: rgba(var(--rc), 0.18);
-        color: var(--text-primary);
-        outline: none;
-      }
-      .rm-people.is-empty {
-        padding-inline-start: 9px;
-      }
-      .rm-stack {
-        display: inline-flex;
-        align-items: center;
-      }
-      .rm-stack .tm-av {
-        width: 20px;
-        height: 20px;
-        font-size: 8.5px;
-      }
-      .rm-stack .tm-av + .tm-av {
-        margin-inline-start: -3px;
-      }
-      .rm-more {
-        background: var(--bg-hover);
-        color: var(--text-secondary);
-      }
-      .rm-go {
-        width: 11px;
-        height: 11px;
-        color: var(--text-muted);
-      }
-      :host-context([dir='rtl']) .rm-go {
-        transform: scaleX(-1);
-      }
-      .rm-label {
-        padding-block: 12px;
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-primary);
-      }
-      .rm-cell {
-        padding: 12px 10px;
-        text-align: center;
-        vertical-align: middle;
-        background: rgba(var(--rc), 0.035);
-      }
-      .rm tbody tr:hover > .rm-cell {
-        background: rgba(var(--rc), 0.08);
-      }
-      .rm tbody tr:hover > .rm-label {
-        background: rgba(13, 126, 204, 0.11);
-      }
-      .rm-check {
-        display: inline-block;
-        width: 17px;
-        height: 17px;
-        vertical-align: middle;
-        color: var(--rc-ink);
-      }
-      .rm-none {
-        display: inline-block;
-        width: 12px;
-        height: 2px;
-        border-radius: 2px;
-        vertical-align: middle;
-        background: var(--text-muted);
-        opacity: 0.45;
-      }
-      .rm-text {
-        font-size: 11.5px;
-        font-weight: 500;
-        color: var(--text-secondary);
-      }
-
-      /* The member drawer */
-      .md-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 69;
-        background: rgba(2, 6, 23, 0.35);
-      }
-      :host-context(.light) .md-backdrop {
-        background: rgba(15, 23, 42, 0.18);
-      }
-      .md-drawer {
-        position: fixed;
-        inset-block: 0;
-        inset-inline-end: 0;
-        z-index: 70;
-        display: flex;
-        flex-direction: column;
-        width: min(520px, 100vw);
-        border-inline-start: 1px solid var(--border-card);
-        background: var(--bg-app);
-        box-shadow: var(--report-drawer-shadow);
-        animation: md-in 0.22s ease;
-      }
-      :host-context([dir='rtl']) .md-drawer {
-        animation-name: md-in-rtl;
-      }
-      @keyframes md-in {
-        from { transform: translateX(100%); }
-        to { transform: none; }
-      }
-      @keyframes md-in-rtl {
-        from { transform: translateX(-100%); }
-        to { transform: none; }
-      }
-      .md-head {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 16px 20px;
-        border-bottom: 1px solid var(--border-divider);
-      }
-      .md-body {
-        flex: 1 1 auto;
-        min-height: 0;
-        overflow: auto;
-        padding: 18px 20px 24px;
-        display: flex;
-        flex-direction: column;
-        gap: 18px;
-      }
-      .md-foot {
-        display: flex;
-        align-items: center;
-        justify-content: flex-end;
-        gap: 8px;
-        padding: 14px 20px;
-        border-top: 1px solid var(--border-divider);
-      }
-      .md-label {
-        display: block;
-        margin-bottom: 6px;
-        font-size: 11.5px;
-        font-weight: 500;
-        color: var(--text-secondary);
-      }
-      .md-input {
-        width: 100%;
-        padding: 8px 11px;
-        border-radius: 8px;
-        border: 1px solid var(--border-card);
-        background: var(--bg-card);
-        color: var(--text-primary);
-        font-size: 12.5px;
-      }
-      .md-input:focus {
-        outline: none;
-        border-color: #0d7ecc;
-      }
-      .md-input:disabled {
-        color: var(--text-muted);
-      }
-      .md-toggle:disabled {
-        cursor: default;
-        opacity: 0.75;
-      }
-      .tm-builtin {
-        display: inline-flex;
-        align-items: center;
-        padding: 0 6px;
-        border-radius: 999px;
-        font-size: 10px;
-        font-weight: 500;
-        line-height: 16px;
-        border: 1px solid rgba(124, 110, 246, 0.35);
-        color: #a89cf8;
-        white-space: nowrap;
-      }
-      :host-context(.light) .tm-builtin {
-        color: #6d28d9;
-      }
-      .md-toggle {
-        display: flex;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 12px 14px;
-        border-radius: 10px;
-        border: 1px solid var(--border-card);
-        background: var(--bg-card);
-        cursor: pointer;
-      }
-      .switch {
-        position: relative;
-        flex-shrink: 0;
-        width: 32px;
-        height: 18px;
-        margin-top: 1px;
-        border-radius: 999px;
-        background: var(--bg-hover);
-        border: 1px solid var(--border-card);
-        transition: background-color 0.15s ease;
-      }
-      .switch::after {
-        content: '';
-        position: absolute;
-        top: 2px;
-        inset-inline-start: 2px;
-        width: 12px;
-        height: 12px;
-        border-radius: 999px;
-        background: var(--text-muted);
-        transition: inset-inline-start 0.15s ease, background-color 0.15s ease;
-      }
-      .switch.is-on {
-        background: #0d7ecc;
-        border-color: #0d7ecc;
-      }
-      .switch.is-on::after {
-        inset-inline-start: 16px;
-        background: #fff;
-      }
-      .place-list {
-        display: flex;
-        flex-direction: column;
-        border: 1px solid var(--border-card);
-        border-radius: 10px;
-        background: var(--bg-card);
-        overflow: hidden;
-      }
-      .place {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        padding: 9px 12px;
-        border-bottom: 1px solid var(--border-divider);
-      }
-      .place:last-child {
-        border-bottom: none;
-      }
-      .place-who {
-        display: flex;
-        flex-direction: column;
-        min-width: 0;
-        flex: 1 1 auto;
-        line-height: 1.3;
-      }
-      .place-name {
-        font-size: 12.5px;
-        font-weight: 500;
-        color: var(--text-primary);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .place-sub {
-        font-size: 11px;
-        color: var(--text-muted);
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      .kind {
-        flex-shrink: 0;
-        padding: 1px 7px;
-        border-radius: 6px;
-        font-size: 10px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        background: var(--bg-hover);
-      }
-      .seg {
-        display: inline-flex;
-        padding: 2px;
-        border-radius: 8px;
-        border: 1px solid var(--border-card);
-        background: var(--bg-app);
-      }
-      .seg button {
-        padding: 3px 9px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 500;
-        color: var(--text-secondary);
-        cursor: pointer;
-      }
-      .seg button.is-on {
-        background: rgba(13, 126, 204, 0.18);
-        color: var(--text-primary);
-      }
-      /* The member drawer in the role colours (the role pills' amber and sky): the toggles, the picker, the rows. */
-      .seg button[data-role],
-      .picker[data-role],
-      .place[data-role] {
-        --rc: 245, 158, 11;
-        --rc-ink: #fbbf24;
-      }
-      .seg button[data-role='reviewer'],
-      .picker[data-role='reviewer'],
-      .place[data-role='reviewer'] {
-        --rc: 56, 189, 248;
-        --rc-ink: #38bdf8;
-      }
-      .seg button[data-role='viewer'],
-      .picker[data-role='viewer'],
-      .place[data-role='viewer'] {
-        --rc: 148, 163, 184;
-        --rc-ink: #cbd5e1;
-      }
-      :host-context(.light) .seg button[data-role='viewer'],
-      :host-context(.light) .picker[data-role='viewer'],
-      :host-context(.light) .place[data-role='viewer'] {
-        --rc-ink: #475569;
-      }
-      :host-context(.light) .seg button[data-role='screener'],
-      :host-context(.light) .picker[data-role='screener'],
-      :host-context(.light) .place[data-role='screener'] {
-        --rc-ink: #b45309;
-      }
-      :host-context(.light) .seg button[data-role='reviewer'],
-      :host-context(.light) .picker[data-role='reviewer'],
-      :host-context(.light) .place[data-role='reviewer'] {
-        --rc-ink: #0369a1;
-      }
-      .seg button[data-role] {
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-      }
-      .seg button[data-role]::before {
-        content: '';
-        width: 6px;
-        height: 6px;
-        border-radius: 999px;
-        background: rgb(var(--rc));
-        opacity: 0.5;
-      }
-      .seg button[data-role].is-on {
-        background: rgba(var(--rc), 0.18);
-        color: var(--rc-ink);
-        box-shadow: inset 0 0 0 1px rgba(var(--rc), 0.42);
-      }
-      .seg button[data-role].is-on::before {
-        opacity: 1;
-      }
-      .picker[data-role] {
-        border-color: rgba(var(--rc), 0.42);
-        background: linear-gradient(rgba(var(--rc), 0.05), rgba(var(--rc), 0.05)), var(--bg-card);
-        transition: border-color 0.15s ease;
-      }
-      .picker[data-role] .md-input:focus {
-        border-color: rgb(var(--rc));
-      }
-      .picker[data-role] .option:hover:not(:disabled),
-      .picker[data-role] .option:focus-visible {
-        background: rgba(var(--rc), 0.1);
-      }
-      .place[data-role] {
-        background: rgba(var(--rc), 0.05);
-        box-shadow: inset 3px 0 0 rgb(var(--rc));
-      }
-      :host-context([dir='rtl']) .place[data-role] {
-        box-shadow: inset -3px 0 0 rgb(var(--rc));
-      }
-      .picker {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding: 10px;
-        border: 1px solid var(--border-card);
-        border-radius: 10px;
-        background: var(--bg-card);
-      }
-      .options {
-        display: flex;
-        flex-direction: column;
-        max-height: 280px;
-        overflow: auto;
-      }
-      .option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        width: 100%;
-        padding: 7px 8px;
-        border-radius: 8px;
-        text-align: start;
-        cursor: pointer;
-      }
-      .option:hover:not(:disabled),
-      .option:focus-visible {
-        background: var(--bg-hover);
-        outline: none;
-      }
-      .option:disabled {
-        cursor: default;
-        opacity: 0.6;
-      }
-      .option.is-job {
-        padding-inline-start: 26px;
-      }
-      .add-line {
-        align-self: flex-start;
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        padding: 6px 11px;
-        border-radius: 8px;
-        border: 1px dashed var(--border-card);
-        font-size: 12px;
-        font-weight: 500;
-        color: #38a3eb;
-        cursor: pointer;
-      }
-      .add-line:hover {
-        border-color: #0d7ecc;
-        background: rgba(13, 126, 204, 0.08);
-      }
-      :host-context(.light) .add-line {
-        color: #0b6cb3;
-      }
-      .ghost-btn {
-        padding: 8px 14px;
-        border-radius: 8px;
-        border: 1px solid var(--border-card);
-        background: var(--bg-card);
-        font-size: 12px;
-        font-weight: 500;
-        color: var(--text-primary);
-        cursor: pointer;
-      }
-      .ghost-btn:hover {
-        background: var(--bg-hover);
-      }
-      .primary-btn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
-      }
+      /* The card of where a member works */
+      .wk-card { width: 360px; max-width: calc(100vw - 24px); max-height: 380px; padding: 14px; font-size: 14px; color: var(--td-ink); }
+      .wk-card b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+      .wk-head { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--td-hair); }
+      .wk-tree, .wk-children { display: flex; flex-direction: column; gap: 2px; }
+      .wk-children { margin-inline-start: 12px; padding-inline-start: 8px; border-inline-start: 1px solid var(--td-line); }
+      .wk-node { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 8px; color: inherit; text-decoration: none; }
+      .wk-node:hover, .wk-node:focus-visible { background: var(--bg-hover); }
+      .wk-node.is-context b { font-weight: 400; color: var(--td-t2); }
     `,
   ],
 })
@@ -890,6 +169,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
   protected readonly data = inject(RecruitmentDataService);
   private readonly api = inject(TalentDeskApiService);
   private readonly toast = inject(ToastService);
+  protected readonly auth = inject(AuthService);
   private readonly headerService = inject(WorkspaceHeaderService);
   private readonly route = inject(ActivatedRoute);
 
@@ -897,7 +177,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
   protected readonly roleKeys = ['admin', 'screener', 'reviewer', 'viewer'] as const;
   protected readonly teamRoles = TEAM_ROLES;
 
-  protected readonly tab = signal<'members' | 'roles'>('members');
+  protected readonly showRights = signal(false);
   protected readonly query = signal('');
   protected readonly roleFilter = signal<'all' | 'admin' | TeamRole>('all');
   protected readonly draft = signal<MemberDraft | null>(null);
@@ -905,6 +185,9 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
   protected readonly pickRole = signal<TeamRole>('screener');
   protected readonly pickQuery = signal('');
   protected readonly saving = signal(false);
+  /** The link just made for the member in the panel; the server never shows it again. */
+  protected readonly signInLink = signal('');
+  protected readonly draftMember = computed(() => this.rows().find((r) => sameEmail(r.member.email, this.draft()?.email || ''))?.member);
   protected readonly removing = signal<MemberRow | null>(null);
   protected readonly card = signal<{ row: MemberRow; tree: WorkNode[]; top: number; left: number; above: boolean } | null>(null);
   private cardTimer: ReturnType<typeof setTimeout> | null = null;
@@ -915,20 +198,10 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
   protected readonly team = computed(() => this.data.hiringTeam());
   protected readonly isAdmin = computed(() => !!this.team()?.me.isAdmin);
 
-  readonly crumbs = computed<Crumb[]>(() => [
-    { label: this.i18n.translate('workspace.tabs.localHiring'), link: ['/local-hiring'] },
-    { label: this.i18n.translate('team.title') },
-  ]);
-
   private readonly header = effect(() => {
     this.i18n.language();
-    untracked(() =>
-      this.headerService.setOverride({
-        title: this.i18n.translate('team.title'),
-        subtitle: this.i18n.translate('team.subtitle'),
-        backRoute: '/local-hiring',
-      }),
-    );
+    const override = { title: this.tr('team.title'), subtitle: this.subtitle() };
+    untracked(() => this.headerService.setOverride(override));
   });
 
   async ngOnInit() {
@@ -974,7 +247,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
     const number = advert.kind === 'hr' ? this.tr('localHiring.adverts.number', { number: String(advert.advertId) }) : '';
     const n = advert.jobs.length;
     const jobs = n === 1 ? this.tr('team.worksOn.job') : this.tr('team.worksOn.jobs', { count: this.num(n) });
-    return [number, jobs].filter(Boolean).join(' · ');
+    return [number, jobs].filter(Boolean).join(this.comma());
   }
 
   private place(role: TeamRole, scope: TeamScope, scopeId: string, applicantName = '', jobId: string | null = null): Place {
@@ -987,7 +260,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
       const advert = job ? this.advertByKey().get(advertKeyOf(job)) : undefined;
       return {
         role, scope, scopeId, label: this.jobTitle(job) || scopeId, jobId: scopeId,
-        sub: [job?.referenceCode, advert ? this.advertLabel(advert, '') : ''].filter(Boolean).join(' · '),
+        sub: [job?.referenceCode, advert ? this.advertLabel(advert, '') : ''].filter(Boolean).join(this.comma()),
       };
     }
     const job = jobId ? this.jobById().get(jobId) : undefined;
@@ -1025,8 +298,14 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
     });
   });
 
-  protected readonly tiles = computed(() => {
+  /** How many people hold a role, for its tab. */
+  protected holding(role: 'all' | 'admin' | TeamRole): number {
     const rows = this.rows();
+    return role === 'all' ? rows.length : rows.filter((r) => r.roles.includes(role)).length;
+  }
+
+  /** The team in a sentence: how many people, and how many of the adverts have someone on them. */
+  private readonly subtitle = computed(() => {
     const team = this.team();
     const adverts = this.adverts();
     const covered = adverts.filter((a) =>
@@ -1034,14 +313,10 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
         (x) => (x.scope === 'advert' && x.scopeId === a.key) || (x.scope === 'job' && a.jobs.some((j) => j.id === x.scopeId)),
       ),
     ).length;
-    return [
-      { key: 'members', label: this.tr('team.tiles.members'), value: this.num(rows.length) },
-      { key: 'admins', label: this.tr('team.tiles.admins'), value: this.num(rows.filter((r) => r.roles.includes('admin')).length) },
-      { key: 'screeners', label: this.tr('team.tiles.screeners'), value: this.num(rows.filter((r) => r.roles.includes('screener')).length) },
-      { key: 'reviewers', label: this.tr('team.tiles.reviewers'), value: this.num(rows.filter((r) => r.roles.includes('reviewer')).length) },
-      { key: 'viewers', label: this.tr('team.tiles.viewers'), value: this.num(rows.filter((r) => r.roles.includes('viewer')).length) },
-      { key: 'covered', label: this.tr('team.tiles.covered'), value: this.tr('team.tiles.coveredOf', { n: this.num(covered), total: this.num(adverts.length) }) },
-    ];
+    if (!team) return this.tr('team.subtitle');
+    const n = team.members.length;
+    const people = n === 1 ? this.tr('team.summary.one') : this.tr('team.summary.many', { n: this.num(n) });
+    return adverts.length ? `${people} ${this.tr('team.summary.covered', { n: this.num(covered), total: this.num(adverts.length) })}` : people;
   });
 
   /** How many adverts, jobs and applicants the member holds a role on. */
@@ -1057,15 +332,11 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
   private summary(member: TeamMember, counts: MemberRow['counts']): string {
     if (member.isAdmin && !counts.length) return this.tr('team.worksOn.all');
     if (!counts.length) return this.tr('team.worksOn.none');
-    return counts.map((c) => c.text).join(' · ');
+    return counts.map((c) => c.text).join(this.comma());
   }
 
-  protected hue(email: string): number {
-    return avatarHue(email);
-  }
-
-  protected letters(name: string): string {
-    return initials(name);
+  protected comma(): string {
+    return this.i18n.isRtl() ? '، ' : ', ';
   }
 
   protected roleLabel(role: 'admin' | TeamRole): string {
@@ -1077,8 +348,20 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
   }
 
   protected added(member: TeamMember): string {
-    if (!member.addedAt) return '';
-    const d = new Date(member.addedAt);
+    return this.day(member.addedAt);
+  }
+
+  /** For an admin: whether the member can sign in, and when they last did. */
+  protected signInState(member: TeamMember): string {
+    if (!member.signIn || this.auth.inPortal) return '';
+    if (member.signIn !== 'active') return this.tr(`team.signIn.${member.signIn}`);
+    const last = this.day(member.lastSignInAt);
+    return last ? this.tr('team.signIn.last', { date: last }) : this.tr('team.signIn.active');
+  }
+
+  private day(value: string | null | undefined): string {
+    if (!value) return '';
+    const d = new Date(value);
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString(this.i18n.language() === 'ar' ? 'ar-KW' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
   }
@@ -1266,18 +549,17 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
         key,
         label: this.roleLabel(key),
         hint: this.tr(`team.roleHint.${key}`),
-        people: holders.slice(0, 4).map((r) => ({ email: r.member.email, letters: initials(r.member.name || r.member.email), hue: avatarHue(r.member.email) })),
-        more: Math.max(0, n - 4),
+        people: holders.slice(0, 4).map((r) => ({ email: r.member.email, name: this.memberLabel(r) })),
         count: n === 0 ? this.tr('team.matrix.peopleNone') : n === 1 ? this.tr('team.matrix.peopleOne') : this.tr('team.matrix.peopleMany', { count: this.num(n) }),
       };
     });
   });
 
-  /** The people holding a role, in the Members tab. */
+  /** The people holding a role, in the list. */
   protected showRole(key: 'admin' | TeamRole) {
     this.query.set('');
     this.roleFilter.set(key);
-    this.tab.set('members');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   // ── Adding and changing members (admins) ──
@@ -1288,6 +570,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
   }
 
   protected openEdit(row: MemberRow) {
+    this.signInLink.set('');
     this.draft.set({
       mode: 'edit', email: row.member.email, name: row.member.name, isAdmin: row.member.isAdmin || !!row.member.builtIn,
       builtIn: row.member.builtIn || null, places: [...row.places],
@@ -1373,11 +656,38 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
           : await firstValueFrom(this.api.updateTeamMember(d.email, { name: d.name.trim(), isAdmin: d.isAdmin, assignments }));
       this.data.hiringTeam.set(team);
       this.toast.show(this.tr('team.saved'), 'success');
-      this.closeDraft();
+      const added = d.mode === 'add' && !this.auth.inPortal && this.rows().find((r) => sameEmail(r.member.email, d.email.trim()));
+      if (added) {
+        this.openEdit(added);
+        await this.makeLink();
+      } else {
+        this.closeDraft();
+      }
     } catch (err) {
       this.toast.show(errorDetail(err), 'error');
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  protected async makeLink() {
+    const email = this.draft()?.email;
+    if (!email) return;
+    try {
+      const { token } = await firstValueFrom(this.api.createSignInLink(email));
+      if (this.draft()?.email === email) this.signInLink.set(`${window.location.origin}/set-password#${token}`);
+    } catch (err) {
+      this.toast.show(errorDetail(err) || this.tr('auth.error.failed'), 'error');
+    }
+  }
+
+  protected async copyLink(field: HTMLInputElement) {
+    field.select();
+    try {
+      await navigator.clipboard.writeText(field.value);
+      this.toast.show(this.tr('team.signIn.copied'), 'success');
+    } catch {
+      /* the link stays selected, to copy by hand */
     }
   }
 

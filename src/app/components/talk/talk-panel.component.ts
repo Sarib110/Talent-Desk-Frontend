@@ -146,7 +146,7 @@ const REPLY_TOP_GAP = 12;
         border: 1px solid var(--ast-border);
         border-radius: 12px;
         background: var(--ast-chip);
-        font-family: 'Cairo', sans-serif;
+        font-family: var(--font-arabic);
         font-size: 11px;
         color: var(--ast-muted);
       }
@@ -236,7 +236,7 @@ const REPLY_TOP_GAP = 12;
         padding-inline-start: 8px;
         overflow: hidden;
         border-inline-start: 2px solid var(--ast-muted);
-        font-family: 'Cairo', sans-serif;
+        font-family: var(--font-arabic);
         font-size: 11px;
         line-height: 1.625;
         overflow-wrap: anywhere;

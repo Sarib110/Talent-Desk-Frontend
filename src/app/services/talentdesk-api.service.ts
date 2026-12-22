@@ -3,7 +3,7 @@ import type { HiringTeam, TeamRole, TeamScope } from '../utils/team';
 import { HttpClient, HttpContext, HttpEvent, HttpEventType, HttpResponse } from '@angular/common/http';
 import { QUIET } from '../loading.interceptor';
 import { Observable, Subscription, firstValueFrom } from 'rxjs';
-import { environment } from '../../environments/environment';
+import { apiRoot } from './api-root';
 
 export interface BoundingBoxDto {
   page: number;
@@ -87,17 +87,8 @@ function quietly(quiet: boolean): { context?: HttpContext } {
 export class TalentDeskApiService {
   private http = inject(HttpClient);
 
-  /** The portal's API_BASE_URL, else its apiBaseUrl, else the environment's; then the agent's prefix. */
   private get apiRoot(): string {
-    const win = typeof window !== 'undefined' ? (window as any) : undefined;
-    const base = (
-      win?.__AGENT_CONFIG__?.API_BASE_URL?.trim() ||
-      win?.__NIBRAS_CONTEXT__?.apiBaseUrl ||
-      environment.baseUrl ||
-      ''
-    ).replace(/\/$/, '');
-    const prefix = environment.apiPrefix || '/api';
-    return `${base}${prefix}`;
+    return apiRoot();
   }
 
   getDashboard(quiet = false): Observable<{
@@ -566,6 +557,11 @@ export class TalentDeskApiService {
 
   removeTeamMember(email: string): Observable<HiringTeam> {
     return this.http.delete<HiringTeam>(`${this.apiRoot}/team/members/${encodeURIComponent(email)}`, quietly(true));
+  }
+
+  /** A one-time link with which the member chooses a password (a new one when they had one). */
+  createSignInLink(email: string): Observable<{ token: string; reset: boolean }> {
+    return this.http.post<{ token: string; reset: boolean }>(`${this.apiRoot}/team/members/${encodeURIComponent(email)}/sign-in-link`, {}, quietly(true));
   }
 
   setScopeTeam(body: { scope: TeamScope; scopeId: string; screeners: string[]; reviewers: string[]; viewers: string[]; vacant?: TeamRole[] }): Observable<HiringTeam> {

@@ -1,27 +1,25 @@
-import { inject, PLATFORM_ID } from '@angular/core';
-import { isPlatformBrowser } from '@angular/common';
+import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { AuthService } from './auth.service';
 import { PortalIntegrationService } from './portal-integration.service';
-import { environment } from '../../environments/environment';
 
-export const authGuard: CanActivateFn = async () => {
+/** Only for people signed in: with the portal's token, or with a session of their own. */
+export const authGuard: CanActivateFn = async (_route, state) => {
   const router = inject(Router);
-  const platformId = inject(PLATFORM_ID);
-  const portalService = inject(PortalIntegrationService);
+  const auth = inject(AuthService);
+  const portal = inject(PortalIntegrationService);
 
-  if (environment.enableAuthGuard === false) {
-    return true;
-  }
+  await portal.tokenReady;
+  if (portal.getToken()) return true;
+  const user = await auth.load().catch(() => null);
+  if (user) return true;
+  if (auth.inPortal) return router.createUrlTree(['/lockdown']);
+  return router.createUrlTree(['/login'], { queryParams: state.url === '/home' ? {} : { next: state.url } });
+};
 
-  if (isPlatformBrowser(platformId)) {
-    await portalService.tokenReady;
-
-    const token = portalService.getToken();
-    if (token) {
-      return true;
-    }
-    return router.createUrlTree(['/lockdown']);
-  }
-
-  return true;
+/** The sign-in page is for people who are not signed in yet. */
+export const guestGuard: CanActivateFn = async () => {
+  const router = inject(Router);
+  const user = await inject(AuthService).load().catch(() => null);
+  return user ? router.createUrlTree(['/home']) : true;
 };

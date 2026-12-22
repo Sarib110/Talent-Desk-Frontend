@@ -1,0 +1,14 @@
+:host { --field-h: 46px; }
+h1 { font-size: 30px; line-height: 1.15; font-weight: 600; letter-spacing: -0.025em; }
+.intro { margin-top: 10px; margin-bottom: 28px; font-size: 15px; line-height: 1.55; color: var(--td-t2); }
+form { display: grid; gap: 18px; }
+.td-field { height: var(--field-h); }
+.is-fixed { background: var(--td-sub); color: var(--td-t2); }
+.td-btn--block { min-height: 46px; font-size: 15px; }
+.between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.check { display: inline-flex; align-items: center; gap: 9px; min-height: 28px; font-size: 14px; cursor: pointer; }
+.check input { width: 17px; height: 17px; accent-color: var(--td-accent); }
+.tip, .problem { padding: 11px 14px; border-radius: 8px; font-size: 14px; line-height: 1.5; }
+.tip { background: var(--td-sub); color: var(--td-t2); }
+.problem { display: flex; align-items: flex-start; gap: 9px; background: var(--td-bad-tint); color: var(--td-bad); }
+.problem app-icon { margin-top: 1px; }

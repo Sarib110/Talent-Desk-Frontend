@@ -1,0 +1,90 @@
+:host { display: block; }
+.person, .event, .more, .link { font: inherit; text-align: start; }
+.td-kpi p { margin-top: 8px; }
+
+.td-page-title p.is-error { color: #ffc3a6; }
+.retry { margin-inline-start: 8px; color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.page { position: relative; margin-top: -76px; padding: 0 16px 48px; }
+@media (min-width: 640px) { .page { padding-inline: 24px; } }
+@media (min-width: 1024px) { .page { padding-inline: 32px; } }
+.is-loading .td-kpi { min-height: 128px; }
+.is-loading .td-kpi > *, .is-loading .total { visibility: hidden; }
+
+/* ─── The four numbers ─── */
+.bars { display: flex; align-items: flex-end; gap: 3px; height: 64px; flex: 0 1 170px; min-width: 0; }
+.bar-slot { display: flex; align-items: flex-end; flex: 1 1 0; max-width: 18px; height: 100%; margin-inline-start: auto; }
+.bar { width: 100%; border-radius: 3px 3px 0 0; background: var(--td-c1); transition: opacity 0.15s ease; }
+.bar-slot:hover .bar { opacity: 0.7; }
+
+.cells { grid-template-columns: repeat(29, minmax(0, 1fr)); gap: 2px; margin-top: 12px; }
+.cells > span { height: 12px; border-radius: 2px; }
+
+/* ─── The board ─── */
+.heading { margin: 24px 0 12px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.column { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 12px; border-radius: 16px; border-top: 4px solid var(--column); background: var(--td-tray); }
+.column[data-section='cvs'] { --column: var(--td-c5); }
+.column[data-section='screen'] { --column: var(--td-c1); }
+.column[data-section='review'] { --column: var(--td-c2); }
+.column[data-section='onboarding'] { --column: var(--td-c3); }
+.column header { display: flex; align-items: center; justify-content: space-between; padding-inline: 4px; }
+.column h3 { font-size: 15px; font-weight: 700; }
+.total { min-width: 26px; padding-inline: 8px; border-radius: 999px; background: var(--td-panel); font-weight: 700; line-height: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+
+.person { display: block; width: 100%; padding: 14px; border: 0; color: inherit; cursor: pointer; transition: box-shadow 0.15s ease; }
+.person:hover { box-shadow: 0 0 0 2px var(--column), var(--td-shadow); }
+.person-top { display: flex; align-items: flex-start; gap: 10px; }
+.who { flex: 1 1 0; min-width: 0; line-height: 1.32; }
+.who b, .who span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who b { font-weight: 700; }
+/* Names keep their own direction, so a long one is cut at its end, and still line up with the job under it. */
+:host-context([dir='rtl']) .who b { text-align: right; }
+:host-context([dir='ltr']) .who b { text-align: left; }
+.who span { color: var(--td-t3); }
+
+.person-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--td-hair); font-size: 13px; }
+.note { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; color: var(--td-t2); }
+.note > span { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.note[data-tone='good'] { color: var(--td-ok); }
+.note[data-tone='wait'] { color: var(--td-warn); }
+.note[data-tone='bad'] { color: var(--td-bad); }
+.note[data-tone='info'] { color: var(--td-brand-ink); }
+.when { flex: none; color: var(--td-t3); }
+
+.empty { padding: 20px 8px; text-align: center; color: var(--td-t2); }
+.more { margin-top: auto; padding: 8px; border: 0; border-radius: 8px; background: none; color: var(--td-t2); font-weight: 600; text-align: center; cursor: pointer; }
+.more:hover { background: var(--bg-hover); color: var(--td-ink); }
+
+.oracle-note { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 16px; padding: 10px 14px; border-radius: 10px; background: var(--td-bad-tint); font-size: 13px; }
+.oracle-hint { margin-inline-start: auto; color: var(--td-t2); }
+.link { padding: 0; border: 0; background: none; color: var(--td-bad); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* ─── The next two weeks ─── */
+.weeks { margin-top: 20px; padding: 20px; }
+.weeks header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px; }
+.weeks h2 { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; }
+.days { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; }
+.day { min-width: 0; min-height: 92px; padding: 8px; border-radius: 8px; background: var(--td-sub); }
+.day > span { display: block; font-size: 12px; color: var(--td-t3); }
+.day > b { display: block; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.day.is-weekend { background: var(--td-weekend); }
+.day.is-today { background: var(--td-inverse); color: var(--td-inverse-ink); }
+.day.is-today > span { color: inherit; }
+.event { display: block; width: calc(100% + 8px); margin: 4px -4px 0; padding: 4px 5px; border: 0; border-radius: 6px; color: #fff; font-size: 11.5px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; cursor: pointer; }
+.event[data-part='closes'] { background: var(--td-brand); }
+.event[data-part='starts'] { background: var(--td-accent); }
+.event:hover { filter: brightness(1.1); }
+
+/* Narrow screens: a list of the days something happens on, and today. */
+@media (max-width: 1099px) {
+  .days { grid-template-columns: 1fr; }
+  .day { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 0; }
+  .day.is-empty:not(.is-today) { display: none; }
+  .day > span { min-width: 44px; }
+  .event { width: auto; margin: 0; padding: 4px 8px; font-size: 13px; }
+}
+
+/* Four cards in a row, or two and two: never three and one left over. */
+@media (min-width: 640px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1240px) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

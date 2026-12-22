@@ -5,6 +5,7 @@ import { RecruitmentDataService } from '../../services/recruitment-data.service'
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
 import { errorDetail } from '../../services/http-error';
+import { UI } from '../ui';
 import { dayLabel } from '../../utils/day';
 
 const POLL_MS = 4000;
@@ -20,15 +21,13 @@ const POLL_MS = 4000;
 @Component({
   selector: 'app-hr-sync',
   standalone: true,
+  imports: [...UI],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (shown()) {
       <span class="sync-wrap">
-        <button type="button" class="sync-button" (click)="start()" [disabled]="running()" aria-describedby="hr-sync-preview">
-          <svg class="w-[15px] h-[15px]" [class.animate-spin]="running()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-              d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
+        <button type="button" class="td-btn td-btn--glass" (click)="start()" [disabled]="running()" aria-describedby="hr-sync-preview">
+          <app-icon name="sync" [class.animate-spin]="running()" />
           {{ running() ? tx('Syncing from Oracle…', 'جارٍ المزامنة من Oracle…') : tx('Sync from Oracle', 'مزامنة من Oracle') }}
           @if (lastFailed() && !running()) {
             <span class="failed-dot" aria-hidden="true"></span>
@@ -70,8 +69,8 @@ const POLL_MS = 4000;
         gap: 10px;
       }
       .progress-line {
-        font-size: 11px;
-        color: var(--text-muted);
+        font-size: 13px;
+        color: #d5e9e5;
         white-space: nowrap;
       }
       .sync-wrap {
@@ -82,7 +81,7 @@ const POLL_MS = 4000;
         width: 7px;
         height: 7px;
         border-radius: 999px;
-        background: #f43f5e;
+        background: var(--td-c4);
       }
       /* The preview card under the button, shown on hover or keyboard focus. */
       .sync-preview {
@@ -146,11 +145,11 @@ const POLL_MS = 4000;
       }
       .pv-failed .pv-icon,
       .pv-failed .pv-main {
-        color: #fb7185;
+        color: var(--td-bad);
       }
       :host-context(.light) .pv-failed .pv-icon,
       :host-context(.light) .pv-failed .pv-main {
-        color: #be123c;
+        color: var(--td-bad);
       }
       .pv-foot {
         padding-top: 9px;
@@ -158,33 +157,6 @@ const POLL_MS = 4000;
         font-size: 11px;
         line-height: 1.45;
         color: var(--text-secondary);
-      }
-      /* Shaped as Conversations beside it (talk-actions.component.ts). */
-      .sync-button {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        height: 30px;
-        padding: 0 13px 0 11px;
-        border-radius: 999px;
-        background: var(--report-talk-button, rgba(255, 255, 255, 0.08));
-        font-size: 12px;
-        font-weight: 500;
-        white-space: nowrap;
-        color: var(--report-talk-button-text, var(--text-primary));
-        cursor: pointer;
-        transition: filter 0.2s ease, opacity 0.2s ease;
-      }
-      .sync-button:hover:not(:disabled) {
-        filter: brightness(1.2);
-      }
-      .sync-button:disabled {
-        cursor: not-allowed;
-        opacity: 0.6;
-      }
-      .sync-button:focus-visible {
-        outline: 2px solid var(--report-focus, #0d7ecc);
-        outline-offset: 2px;
       }
     `,
   ],

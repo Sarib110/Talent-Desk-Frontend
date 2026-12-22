@@ -37,7 +37,7 @@ import { TalkIconComponent } from './talk-icon.component';
         border: 1px solid var(--ast-border);
         border-radius: 16px;
         background: var(--ast-chip);
-        font-family: 'Cairo', sans-serif;
+        font-family: var(--font-arabic);
         font-size: 12px;
         line-height: calc(1 / 0.75);
         text-align: start;

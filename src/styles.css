@@ -1,55 +1,129 @@
 @import 'tailwindcss';
+@import './ui.css';
 
-/* ─── Dark Theme Variables (Default) ───────────────────── */
+/* ─── Design tokens: dark (the element itself) ───────────── */
 talentdesk-root {
-  --bg-app: #212121;
-  --bg-card: #1e2128;
-  --border-card: rgba(255, 255, 255, 0.08);
+  --td-ink: #e9f3f1;
+  --td-t2: #b6cac6;
+  --td-t3: #93aca7;
+  --td-ground: #081716;
+  --td-panel: #112625;
+  --td-sub: #172f2d;
+  --td-tray: #0c1f1e;
+  --td-weekend: #0d201f;
+  --td-line: #284542;
+  --td-hair: #1f3937;
+  --td-field: #0c1f1e;
+  --td-selected: #1a4641;
+  --td-track: #1f3937;
+  --td-inverse: #dcefeb;
+  --td-inverse-ink: #0d2322;
 
-  --text-primary: #ffffff;
-  --text-secondary: rgba(255, 255, 255, 0.6);
-  --text-muted: rgba(255, 255, 255, 0.4);
+  /* Orange: the one main action on a page. Teal: links, selection, focus and progress. */
+  --td-brand: #c8431c;
+  --td-brand-hover: #ad3815;
+  --td-brand-tint: #3b1e13;
+  --td-brand-ink: #ffa684;
+  --td-accent: #0f7d74;
+  --td-accent-ink: #7fd6c8;
+  --td-focus: #7fd6c8;
 
-  --bg-pill: rgba(255, 255, 255, 0.03);
-  --border-pill: rgba(255, 255, 255, 0.08);
-  --bg-pill-active: rgba(255, 255, 255, 0.06);
-  --border-pill-active: rgba(255, 255, 255, 0.4);
+  /* Chart colours, checked for colour blindness in both themes; use them in this order. */
+  --td-c1: #1fa396;
+  --td-c1-soft: #205a54;
+  --td-c2: #c5941f;
+  --td-c3: #d4502a;
+  --td-c4: #e7698b;
+  --td-c5: #2f9e6e;
 
-  --bg-btn: rgba(255, 255, 255, 0.04);
-  --border-btn: rgba(255, 255, 255, 0.08);
-  --bg-btn-hover: rgba(255, 255, 255, 0.08);
+  /* States: text and its tint. */
+  --td-violet: #c3b2f7;
+  --td-ok: #74d6b2;
+  --td-ok-tint: #123b2f;
+  --td-warn: #f0c260;
+  --td-warn-tint: #3b2e10;
+  --td-bad: #f79bb1;
+  --td-bad-tint: #451e2a;
 
-  --bg-hover: rgba(255, 255, 255, 0.04);
-  --border-divider: rgba(255, 255, 255, 0.08);
-  --dropzone-border: rgba(255, 255, 255, 0.2);
+  --td-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 14px 36px rgba(0, 0, 0, 0.28);
+  --td-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3), 0 4px 14px rgba(0, 0, 0, 0.2);
 
-  --top-bar-bg: rgba(255, 255, 255, 0.03);
-  --top-bar-select-bg: rgba(255, 255, 255, 0.07);
+  --color-sky-300: #7fd6c8;
+  --color-sky-400: #7fd6c8;
+  --color-sky-500: #1fa396;
+  --color-emerald-300: #74d6b2;
+  --color-emerald-400: #74d6b2;
+  --color-emerald-500: #2f9e6e;
+  --color-green-300: #74d6b2;
+  --color-green-400: #74d6b2;
+  --color-green-500: #2f9e6e;
+  --color-amber-300: #f0c260;
+  --color-amber-400: #f0c260;
+  --color-amber-500: #c5941f;
+  --color-rose-300: #f79bb1;
+  --color-rose-400: #f79bb1;
+  --color-rose-500: #e7698b;
+  --color-red-300: #f79bb1;
+  --color-red-400: #f79bb1;
+  --color-red-500: #e7698b;
+  --color-violet-300: #c3b2f7;
+  --color-violet-400: #c3b2f7;
+  --color-violet-500: #8f76dd;
+  --color-blue-300: #7fd6c8;
+  --color-blue-400: #7fd6c8;
+  --color-blue-500: #1fa396;
 
-  /* Stat Card Background Horizontal Glow Gradients (Dark) */
-  --glow-cyan: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(13, 126, 204, 0.12) 65%, rgba(13, 126, 204, 0.04) 82%, transparent 95%, transparent 100%);
-  --glow-green: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(16, 185, 129, 0.12) 65%, rgba(16, 185, 129, 0.04) 82%, transparent 95%, transparent 100%);
-  --glow-red: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(225, 29, 72, 0.12) 65%, rgba(225, 29, 72, 0.04) 82%, transparent 95%, transparent 100%);
-  --glow-blue: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(59, 130, 246, 0.12) 65%, rgba(59, 130, 246, 0.04) 82%, transparent 95%, transparent 100%);
-  --glow-amber: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(245, 158, 11, 0.12) 65%, rgba(245, 158, 11, 0.04) 82%, transparent 95%, transparent 100%);
+  --radius-xl: 14px;
+  --text-xs: 0.8125rem;
 
-  /* Table Header & Row Theme Colors (Dark) */
-  --bg-table-header: #2a2e37;
-  --bg-table-row: #1e2128;
-  --bg-table-row-alt: #1f2d3a;
-  --table-header: linear-gradient(to right, #252c37, #393536, #333136);
-  --history-table-header-gradient: linear-gradient(90deg, #5884ce33 0%, #e3c3c033 50%, #e1e7cb33 75%, #b1a2c333 100%);
-  --table-column-gradient: linear-gradient(to right, #2f262d, #2b282c);
-  --table-header-text: rgba(255, 255, 255, 0.9);
-  --table-row-hover: #263545;
+  /* The names the pages use, drawn from the tokens above (the same in both themes). */
+  --bg-app: var(--td-ground);
+  --bg-card: var(--td-panel);
+  --border-card: var(--td-line);
 
-  --checkbox-bg: rgba(255, 255, 255, 0.03);
-  --checkbox-border: rgba(255, 255, 255, 0.2);
+  --text-primary: var(--td-ink);
+  --text-secondary: var(--td-t2);
+  --text-muted: var(--td-t3);
+
+  --bg-pill: var(--td-sub);
+  --border-pill: var(--td-line);
+  --bg-pill-active: var(--td-selected);
+  --border-pill-active: var(--td-accent-ink);
+
+  --bg-btn: var(--td-panel);
+  --border-btn: var(--td-line);
+  --bg-btn-hover: var(--td-sub);
+
+  --bg-hover: color-mix(in srgb, var(--td-ink) 5%, transparent);
+  --border-divider: var(--td-hair);
+  --dropzone-border: color-mix(in srgb, var(--td-t3) 55%, transparent);
+
+  --top-bar-bg: var(--td-sub);
+  --top-bar-select-bg: var(--td-field);
+
+  --bg-table-header: var(--td-sub);
+  --bg-table-row: var(--td-panel);
+  --bg-table-row-alt: var(--td-panel);
+  --table-header: linear-gradient(var(--td-sub), var(--td-sub));
+  --history-table-header-gradient: linear-gradient(var(--td-sub), var(--td-sub));
+  --table-column-gradient: linear-gradient(var(--td-sub), var(--td-sub));
+  --table-header-text: var(--td-t2);
+  --table-row-hover: color-mix(in srgb, var(--td-selected) 45%, var(--td-panel));
+
+  --checkbox-bg: var(--td-field);
+  --checkbox-border: var(--td-t3);
+
+  --glow-cyan: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--td-accent) 12%, transparent) 65%, transparent 95%);
+  --glow-green: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--td-c1) 12%, transparent) 65%, transparent 95%);
+  --glow-red: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--td-c4) 12%, transparent) 65%, transparent 95%);
+  --glow-blue: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--td-accent) 12%, transparent) 65%, transparent 95%);
+  --glow-amber: linear-gradient(90deg, transparent 35%, color-mix(in srgb, var(--td-c2) 12%, transparent) 65%, transparent 95%);
 
   /* Root Layout Container */
   background-color: var(--bg-app);
   color: var(--text-primary);
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
+  line-height: 1.45;
   display: block;
   width: 100%;
   max-width: 100%;
@@ -71,71 +145,97 @@ talentdesk-root .app-content {
   }
 }
 
-/* ─── Light Theme Overrides ──────────────────────────────── */
+/* ─── Design tokens: light ──────────────────────────────── */
 talentdesk-root.light {
-  --bg-app: #ffffff;
-  --bg-card: #f8fafc;
-  --border-card: #94a3b8;
+  --td-ink: #0d2322;
+  --td-t2: #3f5754;
+  --td-t3: #56706c;
+  --td-ground: #edf2f0;
+  --td-panel: #ffffff;
+  --td-sub: #f5f9f8;
+  --td-tray: #dfe8e5;
+  --td-weekend: #e6edeb;
+  --td-line: #d5e0dd;
+  --td-hair: #e5ecea;
+  --td-field: #ffffff;
+  --td-selected: #d9ebe7;
+  --td-track: #e5ecea;
+  --td-inverse: #0d2322;
+  --td-inverse-ink: #ffffff;
 
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
+  /* Orange: the one main action on a page. Teal: links, selection, focus and progress. */
+  --td-brand: #c8431c;
+  --td-brand-hover: #ad3815;
+  --td-brand-tint: #fde9e1;
+  --td-brand-ink: #a83512;
+  --td-accent: #0c7a74;
+  --td-accent-ink: #0c7a74;
+  --td-focus: #0c7a74;
 
-  --bg-pill: #f1f5f9;
-  --border-pill: #cbd5e1;
-  --bg-pill-active: #e2e8f0;
-  --border-pill-active: #0d7ecc;
+  /* Chart colours, checked for colour blindness in both themes; use them in this order. */
+  --td-c1: #008c80;
+  --td-c1-soft: #bfe0db;
+  --td-c2: #e0a11b;
+  --td-c3: #cc4a24;
+  --td-c4: #b93252;
+  --td-c5: #36a87f;
 
-  --bg-btn: #f1f5f9;
-  --border-btn: #cbd5e1;
-  --bg-btn-hover: #e2e8f0;
+  /* States: text and its tint. */
+  --td-violet: #5b3fa8;
+  --td-ok: #0a6a4f;
+  --td-ok-tint: #dbf2e9;
+  --td-warn: #7d5200;
+  --td-warn-tint: #fcefcc;
+  --td-bad: #a92547;
+  --td-bad-tint: #fbe3e9;
 
-  --bg-hover: rgba(0, 0, 0, 0.04);
-  --border-divider: #cbd5e1;
-  --dropzone-border: #94a3b8;
+  --td-shadow: 0 1px 2px rgba(7, 40, 40, 0.06), 0 14px 36px rgba(7, 40, 40, 0.09);
+  --td-shadow-sm: 0 1px 2px rgba(7, 40, 40, 0.06), 0 4px 14px rgba(7, 40, 40, 0.05);
 
-  --top-bar-bg: #e2e8f0;
-  --top-bar-select-bg: #ffffff;
-
-  /* Stat Card Background Horizontal Glow Gradients (Light) */
-  --glow-cyan: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(13, 126, 204, 0.08) 65%, rgba(13, 126, 204, 0.02) 82%, transparent 95%, transparent 100%);
-  --glow-green: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(16, 185, 129, 0.08) 65%, rgba(16, 185, 129, 0.02) 82%, transparent 95%, transparent 100%);
-  --glow-red: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(225, 29, 72, 0.08) 65%, rgba(225, 29, 72, 0.02) 82%, transparent 95%, transparent 100%);
-  --glow-blue: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(59, 130, 246, 0.08) 65%, rgba(59, 130, 246, 0.02) 82%, transparent 95%, transparent 100%);
-  --glow-amber: linear-gradient(90deg, transparent 0%, transparent 35%, rgba(245, 158, 11, 0.08) 65%, rgba(245, 158, 11, 0.02) 82%, transparent 95%, transparent 100%);
-
-  /* Table Header & Row Theme Colors (Light) */
-  --bg-table-header: #f1f5f9;
-  --bg-table-row: #f8fafc;
-  --bg-table-row-alt: rgba(15, 23, 42, 0.02);
-  --table-header: linear-gradient(to right, #677389, #808591, #9c9a9f);
-  --history-table-header-gradient: linear-gradient(90deg, #40506B 0%, #4f4a55b3 100%);
-  --table-column-gradient: linear-gradient(to right, #eef3f9, #f7f7f9);
-  --table-header-text: #ffffff;
-  --table-row-hover: #eef4fa;
-
-  --checkbox-bg: rgba(0, 0, 0, 0.02);
-  --checkbox-border: rgba(0, 0, 0, 0.3);
+  --color-sky-300: #0c7a74;
+  --color-sky-400: #0c7a74;
+  --color-sky-500: #008c80;
+  --color-emerald-300: #0a6a4f;
+  --color-emerald-400: #0a6a4f;
+  --color-emerald-500: #36a87f;
+  --color-green-300: #0a6a4f;
+  --color-green-400: #0a6a4f;
+  --color-green-500: #36a87f;
+  --color-amber-300: #7d5200;
+  --color-amber-400: #7d5200;
+  --color-amber-500: #e0a11b;
+  --color-rose-300: #a92547;
+  --color-rose-400: #a92547;
+  --color-rose-500: #b93252;
+  --color-red-300: #a92547;
+  --color-red-400: #a92547;
+  --color-red-500: #b93252;
+  --color-violet-300: #5b3fa8;
+  --color-violet-400: #5b3fa8;
+  --color-violet-500: #7c5fd0;
+  --color-blue-300: #0c7a74;
+  --color-blue-400: #0c7a74;
+  --color-blue-500: #008c80;
 }
 
 /* ─── Tailwind Theme Registration ────────────────────────── */
 @theme {
-  --font-sans: 'Poppins', sans-serif;
-  --font-poppins: 'Poppins', sans-serif;
-  --font-alexandria: 'Alexandria', sans-serif;
+  --font-sans: 'Schibsted Grotesk', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --font-arabic: 'IBM Plex Sans Arabic', 'Schibsted Grotesk', system-ui, sans-serif;
 }
 
 /* ─── Font & Weight Scoped to talentdesk-root ─── */
 talentdesk-root *, talentdesk-root *::before, talentdesk-root *::after {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-family: 'Poppins', sans-serif;
+  font-family: var(--font-sans);
 }
 
 talentdesk-root[dir='rtl'] *,
 talentdesk-root[dir='rtl'] *::before,
 talentdesk-root[dir='rtl'] *::after {
-  font-family: 'Alexandria', 'Cairo', 'Poppins', sans-serif;
+  font-family: var(--font-arabic);
+  letter-spacing: 0 !important;
 }
 
 talentdesk-root button,
@@ -153,14 +253,14 @@ talentdesk-root h5,
 talentdesk-root h6,
 talentdesk-root label,
 talentdesk-root a {
-  font-weight: 300;
+  font-weight: 400;
 }
 
-talentdesk-root .font-light { font-weight: 300 !important; }
-talentdesk-root .font-normal { font-weight: 300 !important; }
-talentdesk-root .font-medium { font-weight: 400 !important; }
-talentdesk-root .font-semibold { font-weight: 500 !important; }
-talentdesk-root .font-bold, talentdesk-root .font-extrabold, talentdesk-root .font-black { font-weight: 600 !important; }
+talentdesk-root .font-light { font-weight: 400 !important; }
+talentdesk-root .font-normal { font-weight: 400 !important; }
+talentdesk-root .font-medium { font-weight: 500 !important; }
+talentdesk-root .font-semibold { font-weight: 600 !important; }
+talentdesk-root .font-bold, talentdesk-root .font-extrabold, talentdesk-root .font-black { font-weight: 700 !important; }
 
 /* Select Dropdowns */
 talentdesk-root select {
@@ -171,7 +271,7 @@ talentdesk-root select {
   background-repeat: no-repeat !important;
   background-position: right 14px center !important;
   background-size: 14px 14px !important;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='rgba(255,255,255,0.7)' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23b6cac6' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
 }
 
 talentdesk-root[dir='rtl'] select {
@@ -179,7 +279,7 @@ talentdesk-root[dir='rtl'] select {
 }
 
 talentdesk-root.light select {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%23334155' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%233f5754' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") !important;
 }
 
 talentdesk-root select option {
@@ -206,18 +306,12 @@ talentdesk-root .table-checkbox {
 }
 
 talentdesk-root .table-checkbox:hover {
-  border-color: rgba(255, 255, 255, 0.4);
-  background-color: rgba(255, 255, 255, 0.08);
-}
-
-talentdesk-root.light .table-checkbox:hover {
-  border-color: rgba(0, 0, 0, 0.4);
-  background-color: rgba(0, 0, 0, 0.05);
+  border-color: var(--td-accent-ink);
 }
 
 talentdesk-root .table-checkbox:checked {
-  background-color: #0d7ecc;
-  border-color: #0d7ecc;
+  background-color: var(--td-accent);
+  border-color: var(--td-accent);
 }
 
 talentdesk-root .table-checkbox:checked::after {
@@ -232,9 +326,9 @@ talentdesk-root .table-checkbox:checked::after {
 
 /* Scrollbars Scoped to talentdesk-root */
 talentdesk-root ::-webkit-scrollbar { width: 6px; height: 6px; }
-talentdesk-root ::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); }
-talentdesk-root ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 3px; }
-talentdesk-root ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+talentdesk-root ::-webkit-scrollbar-track { background: transparent; }
+talentdesk-root ::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--td-t3) 40%, transparent); border-radius: 3px; }
+talentdesk-root ::-webkit-scrollbar-thumb:hover { background: var(--td-t3); }
 
 /* Navigation Tab Buttons */
 talentdesk-root .nav-tab-btn {
@@ -255,8 +349,8 @@ talentdesk-root .nav-tab-btn:hover {
 }
 
 talentdesk-root .nav-tab-btn.active {
-  color: #0d7ecc;
-  border-bottom-color: #0d7ecc;
+  color: var(--td-accent-ink);
+  border-bottom-color: var(--td-accent-ink);
   font-weight: 500;
 }
 
@@ -369,11 +463,7 @@ talentdesk-root table td {
 }
 
 talentdesk-root .divide-y > * {
-  border-color: rgba(255, 255, 255, 0.05) !important;
-}
-
-talentdesk-root.light .divide-y > * {
-  border-color: #e2e8f0 !important;
+  border-color: var(--td-hair) !important;
 }
 
 talentdesk-root table th.text-start,
@@ -602,12 +692,12 @@ talentdesk-root .modal-content-responsive {
   position: relative;
   z-index: 1;
   border-radius: 16px;
-  box-shadow: 0 0 0 1px rgba(129, 140, 248, 0.45), 0 0 28px rgba(6, 182, 212, 0.12) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--td-c1) 45%, transparent), 0 0 28px rgba(6, 182, 212, 0.12) !important;
   transition: box-shadow 0.3s ease;
 }
 tr.focus-target { box-shadow: none !important; }
 tr.focus-target > td {
-  box-shadow: inset 0 1px 0 rgba(129, 140, 248, 0.45), inset 0 -1px 0 rgba(129, 140, 248, 0.45);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--td-c1) 45%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--td-c1) 45%, transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .focus-dim, .focus-target { transition: none; }
@@ -623,8 +713,8 @@ tr.focus-target > td {
   gap: 6px;
   padding: 6px 12px;
   border-radius: 9999px;
-  background: var(--bg-card, #1e2128);
-  border: 1px solid rgba(129, 140, 248, 0.45);
+  background: var(--bg-card, #112625);
+  border: 1px solid color-mix(in srgb, var(--td-c1) 45%, transparent);
   color: var(--text-primary, #ffffff);
   font-size: 12px;
   font-weight: 500;
@@ -633,7 +723,7 @@ tr.focus-target > td {
   animation: selection-ask-in 0.12s ease-out;
 }
 .selection-ask:hover {
-  border-color: rgba(129, 140, 248, 0.85);
+  border-color: color-mix(in srgb, var(--td-c1) 85%, transparent);
 }
 @keyframes selection-ask-in {
   from { opacity: 0; margin-top: 4px; }
@@ -643,37 +733,30 @@ tr.focus-target > td {
 }
 
 :is(app-local-hiring-applicant-page, app-home-page, app-cv-extraction-page, app-cv-extraction-batch-page, app-cv-extraction-position-page, app-cv-review-page, app-local-hiring-page, app-local-hiring-job-page, app-local-hiring-advert-page, app-local-hiring-create-page, app-local-hiring-team-page, app-onboarding-page, app-onboarding-candidate-page) {
-  --report-surface: #222222;
-  --report-card-border: rgba(255, 255, 255, 0.05);
-  --report-bar: #242424;
+  --report-surface: var(--td-panel);
+  --report-card-border: var(--td-line);
+  --report-bar: var(--td-sub);
   --report-action: rgba(255, 255, 255, 0.02);
-  --report-button: linear-gradient(90deg, #2c2b32, #373737 55%, #322f30);
-  --report-button-text: #fcfcfc;
-  --report-text: #fcfcfc;
-  --report-text-body: #dedede;
-  --report-text-soft: #b5b5b5;
-  --report-text-meta: #888888;
-  --report-talk-button: linear-gradient(90deg, #2c2b2d, #383637);
-  --report-talk-button-text: #ffffff;
-  --report-table-border: rgba(255, 255, 255, 0.25);
-  --report-head: linear-gradient(
-    90deg,
-    #2b3342,
-    #3b3b41 30%,
-    #453f40 50%,
-    #464641 72%,
-    #3c3940
-  );
-  --report-head-border: rgba(255, 255, 255, 0.2);
-  --report-head-text: #ffffff;
-  --report-divider: #404040;
-  --report-search: #333333;
-  --report-approved: #4ff072;
-  --report-approved-fill: #243427;
-  --report-clarify: #ffc20c;
-  --report-clarify-fill: #352f1d;
-  --report-rejected: #ff5255;
-  --report-rejected-fill: #3a2224;
+  --report-button: linear-gradient(var(--td-inverse), var(--td-inverse));
+  --report-button-text: var(--td-inverse-ink);
+  --report-text: var(--td-ink);
+  --report-text-body: var(--td-t2);
+  --report-text-soft: var(--td-t2);
+  --report-text-meta: var(--td-t3);
+  --report-talk-button: linear-gradient(var(--td-inverse), var(--td-inverse));
+  --report-talk-button-text: var(--td-inverse-ink);
+  --report-table-border: var(--td-line);
+  --report-head: linear-gradient(var(--td-sub), var(--td-sub));
+  --report-head-border: var(--td-hair);
+  --report-head-text: var(--td-t2);
+  --report-divider: var(--td-hair);
+  --report-search: var(--td-field);
+  --report-approved: var(--td-ok);
+  --report-approved-fill: var(--td-ok-tint);
+  --report-clarify: var(--td-warn);
+  --report-clarify-fill: var(--td-warn-tint);
+  --report-rejected: var(--td-bad);
+  --report-rejected-fill: var(--td-bad-tint);
   --report-edit-border: conic-gradient(
     #ff6b5f,
     #ff9a3c 70deg,
@@ -684,107 +767,47 @@ tr.focus-target > td {
     #b65cff 310deg,
     #ff6b5f
   );
-  --report-edit-shadow: 0 0 24px rgba(239, 209, 26, 0.35);
-  --report-row-focus: rgba(239, 209, 26, 0.1);
-  --report-hover: rgba(255, 255, 255, 0.04);
-  --report-focus: #61b2ff;
+  --report-edit-shadow: 0 0 24px color-mix(in srgb, var(--td-c2) 30%, transparent);
+  --report-row-focus: color-mix(in srgb, var(--td-c2) 12%, transparent);
+  --report-hover: var(--bg-hover);
+  --report-focus: var(--td-focus);
   --report-drawer-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
   --report-icon-filter: none;
-  --talk-bg: #24262b;
-  --talk-glow-top: #3f3a32;
-  --talk-glow-bottom: #284243;
-  --talk-border: rgba(255, 255, 255, 0.06);
-  --talk-shadow: none;
-  --talk-bubble: #2f3034;
-  --talk-bubble-text: #efefef;
-  --talk-reply-text: #e6e6e6;
-  --talk-chip: #212f3b;
-  --talk-chip-text: #0c7ecc;
-  --talk-rule: rgba(255, 255, 255, 0.07);
-  --talk-input: #24272c;
-  --talk-input-border: rgba(255, 255, 255, 0.08);
-  --talk-placeholder: #9e9fa1;
-  --talk-attach: linear-gradient(to right, #494849, #413e43);
-  --talk-send: #4a4c4f;
-  --ast-text: #e6e5f0;
-  --ast-muted: #9b99a8;
-  --ast-border: rgba(255, 255, 255, 0.1);
-  --ast-hover: rgba(255, 255, 255, 0.06);
-  --ast-chip: #373541;
-  --ast-chip-hover: #454251;
-  --selection-ask-bg: #1a1a1a;
-  --selection-ask-text: #ffffff;
-  --ask-bg: #24262b;
-  --ask-border: linear-gradient(
-    90deg,
-    rgba(255, 170, 80, 0.55),
-    #39405e 25%,
-    #39405e 75%,
-    rgba(132, 140, 255, 0.6)
-  );
-  --ask-shadow: 0 0 22px rgba(57, 64, 94, 0.55);
+  --talk-bg: var(--td-panel);
+  --talk-glow-top: transparent;
+  --talk-glow-bottom: transparent;
+  --talk-border: var(--td-line);
+  --talk-shadow: var(--td-shadow);
+  --talk-bubble: var(--td-sub);
+  --talk-bubble-text: var(--td-ink);
+  --talk-reply-text: var(--td-ink);
+  --talk-chip: var(--td-selected);
+  --talk-chip-text: var(--td-accent-ink);
+  --talk-rule: var(--td-hair);
+  --talk-input: var(--td-field);
+  --talk-input-border: var(--td-line);
+  --talk-placeholder: var(--td-t3);
+  --talk-attach: linear-gradient(var(--td-inverse), var(--td-inverse));
+  --talk-send: var(--td-accent);
+  --ast-text: var(--td-ink);
+  --ast-muted: var(--td-t3);
+  --ast-border: var(--td-line);
+  --ast-hover: var(--bg-hover);
+  --ast-chip: var(--td-sub);
+  --ast-chip-hover: var(--td-selected);
+  --selection-ask-bg: var(--td-panel);
+  --selection-ask-text: var(--td-ink);
+  --ask-bg: var(--td-panel);
+  --ask-border: linear-gradient(90deg, var(--td-c3), var(--td-c1) 45%, var(--td-c1));
+  --ask-shadow: var(--td-shadow);
   --report-panel-width: clamp(400px, 30vw, 600px);
   --focus-ring: color-mix(in srgb, var(--report-clarify) 55%, transparent);
 }
 
 talentdesk-root.light :is(app-local-hiring-applicant-page, app-home-page, app-cv-extraction-page, app-cv-extraction-batch-page, app-cv-extraction-position-page, app-cv-review-page, app-local-hiring-page, app-local-hiring-job-page, app-local-hiring-advert-page, app-local-hiring-create-page, app-local-hiring-team-page, app-onboarding-page, app-onboarding-candidate-page) {
-  --report-surface: #ffffff;
-  --report-card-border: rgba(0, 0, 0, 0.06);
-  --report-bar: #f8fafc;
   --report-action: transparent;
-  --report-button: linear-gradient(to right, #41516b, #616777, #838087);
-  --report-button-text: #ffffff;
-  --report-text: #111827;
-  --report-text-body: #4b5563;
-  --report-text-soft: #4b5563;
-  --report-text-meta: #6b7280;
-  --report-talk-button: linear-gradient(to right, #40506a, #818088);
-  --report-talk-button-text: #ffffff;
-  --report-table-border: rgba(0, 0, 0, 0.08);
-  --report-head: linear-gradient(to right, #f1f5f9, #e2e8f0, #cbd5e0);
-  --report-head-border: rgba(0, 0, 0, 0.08);
-  --report-head-text: #111827;
-  --report-divider: #e5e7eb;
-  --report-search: #ffffff;
-  --report-approved: #10b981;
-  --report-approved-fill: rgba(16, 185, 129, 0.1);
-  --report-clarify: #d97706;
-  --report-clarify-fill: rgba(217, 119, 6, 0.1);
-  --report-rejected: #dc2626;
-  --report-rejected-fill: rgba(220, 38, 38, 0.08);
-  --report-edit-shadow: 0 0 24px rgba(217, 119, 6, 0.25);
-  --report-row-focus: rgba(217, 119, 6, 0.1);
-  --report-hover: rgba(0, 0, 0, 0.04);
-  --report-focus: #2563eb;
-  --report-drawer-shadow: 0 24px 64px rgba(15, 23, 42, 0.2);
+  --report-drawer-shadow: 0 24px 64px rgba(7, 40, 40, 0.2);
   --report-icon-filter: brightness(0) opacity(0.7);
-  --talk-bg: #ffffff;
-  --talk-glow-top: transparent;
-  --talk-glow-bottom: transparent;
-  --talk-border: #e2e8f0;
-  --talk-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
-  --talk-bubble: #f1f5f9;
-  --talk-bubble-text: #111827;
-  --talk-reply-text: #374151;
-  --talk-chip: #e0f2fe;
-  --talk-chip-text: #0369a1;
-  --talk-rule: #e5e7eb;
-  --talk-input: #ffffff;
-  --talk-input-border: #e2e8f0;
-  --talk-placeholder: #9ca3af;
-  --talk-attach: linear-gradient(to right, #646364, #524e54);
-  --talk-send: #40506a;
-  --ast-text: #1e293b;
-  --ast-muted: #64748b;
-  --ast-border: #e2e8f0;
-  --ast-hover: rgba(15, 23, 42, 0.05);
-  --ast-chip: #f1f5f9;
-  --ast-chip-hover: #e2e8f0;
-  --selection-ask-bg: #ffffff;
-  --selection-ask-text: #111827;
-  --ask-bg: #ffffff;
-  --ask-border: linear-gradient(90deg, rgba(217, 119, 6, 0.5), #c7d2fe 25%, #c7d2fe 75%, rgba(99, 102, 241, 0.6));
-  --ask-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 }
 
 :is(app-local-hiring-applicant-page, app-home-page, app-cv-extraction-page, app-cv-extraction-batch-page, app-cv-extraction-position-page, app-cv-review-page, app-local-hiring-page, app-local-hiring-job-page, app-local-hiring-advert-page, app-local-hiring-create-page, app-local-hiring-team-page, app-onboarding-page, app-onboarding-candidate-page) .talk-focused {
@@ -872,3 +895,25 @@ talentdesk-root.light :is(app-local-hiring-applicant-page, app-home-page, app-cv
 [dir='rtl'] .flip-rtl {
   transform: scaleX(-1);
 }
+
+/* ─── Shared look ─────────────────────────────────────────── */
+talentdesk-root :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--td-focus);
+  outline-offset: 2px;
+}
+talentdesk-root .td-band :is(a, button):focus-visible {
+  outline-color: #ffffff;
+}
+
+/* Buttons that sit on the band. */
+talentdesk-root .band-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+talentdesk-root .band-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.2); }
+
+/* White cards rest on the ground with a soft shadow. */
+talentdesk-root :is(.overview-card, .surface-card, .hero-card, [class*='-table-wrap'], .hero) { box-shadow: var(--td-shadow-sm); }

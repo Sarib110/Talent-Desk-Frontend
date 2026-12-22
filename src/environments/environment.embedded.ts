@@ -1,11 +1,9 @@
 /**
- * Portal (embedded) build: no JWT secret and no test auth panel in the bundle.
+ * Portal (embedded) build: no sign-in page of its own.
  * The portal supplies the user's token through __NIBRAS_CONTEXT__.
  */
 export const environment = {
   production: true,
   baseUrl: '',
   apiPrefix: '/api',
-  enableAuthGuard: true,
-  showTestAuthPanel: false,
 };

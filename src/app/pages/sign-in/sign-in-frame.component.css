@@ -1,0 +1,33 @@
+.frame { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; background: var(--td-panel); color: var(--td-ink); }
+.form-side { display: flex; flex-direction: column; min-width: 0; padding: 20px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.form { width: 100%; max-width: 400px; margin: auto; padding-block: 40px; }
+.show { display: none; }
+
+@media (min-width: 640px) { .form-side { padding: 28px 36px; } }
+@media (min-width: 1024px) {
+  .frame { grid-template-columns: minmax(440px, 0.82fr) minmax(0, 1fr); }
+  .show {
+    position: relative; display: flex; align-items: center; overflow: hidden; color: #fff;
+    background: radial-gradient(90% 70% at 85% 10%, rgba(127, 214, 200, 0.2), transparent 70%), linear-gradient(140deg, #052a2e 0%, #0a4a4a 55%, #0f6660 100%);
+  }
+}
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lines path { fill: none; stroke: #7fd6c8; stroke-width: 1.2; }
+.show-in { position: relative; width: 100%; max-width: 660px; margin: auto; padding: 48px; }
+.headline { max-width: 520px; text-wrap: balance; font-size: clamp(30px, 2.7vw, 42px); line-height: 1.14; font-weight: 600; letter-spacing: -0.03em; }
+.lead { max-width: 480px; margin-top: 14px; font-size: 16px; line-height: 1.55; color: #d5e9e5; }
+
+.board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 40px; color: var(--td-ink); }
+.board .td-panel { box-shadow: 0 24px 60px rgba(0, 20, 22, 0.35); }
+.board-main { grid-column: 1 / -1; padding: 8px 20px; }
+.board-head { display: flex; align-items: center; justify-content: space-between; padding-block: 12px; font-size: 16px; }
+.board-head b { font-weight: 600; }
+.person { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--td-hair); font-size: 14px; }
+.board-side, .board-docs { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; padding: 18px 20px; }
+.board-side { position: relative; }
+.bars { position: absolute; inset-inline-end: 20px; bottom: 18px; display: flex; align-items: flex-end; gap: 4px; width: 46%; height: 56px; }
+.bars > span { flex: 1; border-radius: 3px 3px 0 0; background: var(--td-c1); }
+@media (max-width: 1279px) { .note { display: none; } }
+@media (max-height: 760px) { .board-side, .board-docs { display: none; } }

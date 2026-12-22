@@ -6,13 +6,13 @@ export type Theme = 'dark' | 'light';
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private platformId = inject(PLATFORM_ID);
-  theme = signal<Theme>('dark');
+  theme = signal<Theme>('light');
 
   constructor() {
     if (!isPlatformBrowser(this.platformId)) return;
     const ctxTheme = (window as any).__NIBRAS_CONTEXT__?.theme;
     const saved = localStorage.getItem('theme') as Theme | null;
-    const initial = ctxTheme === 'light' || ctxTheme === 'dark' ? ctxTheme : (saved ?? 'dark');
+    const initial = ctxTheme === 'light' || ctxTheme === 'dark' ? ctxTheme : (saved ?? 'light');
     this.applyTheme(initial);
   }
 

@@ -1,11 +1,11 @@
 import { Component, HostListener, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { PagerComponent } from '../../components/pager/pager.component';
-import { Crumb, PageCrumbsComponent } from '../../components/page-crumbs/page-crumbs.component';
+import { UI } from '../../components/ui';
+import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
 import { TeamCellComponent } from '../../components/hiring-team/team-cell.component';
 import { TeamEditorComponent, TeamTarget, toggleTarget } from '../../components/hiring-team/team-editor.component';
 import { advertSeats, jobSeatsIn } from '../../utils/team';
@@ -24,23 +24,28 @@ import {
   rowText,
 } from '../../components/talk/page-talk';
 import { jobStatusHint } from '../../utils/status-info';
+import { PART_LABEL, countOf, dialLabel } from './advert-words';
+import { StageBarsComponent } from './stage-bars.component';
 import {
   AdvertGroup,
   MatchingJobItem,
+  StagePart,
+  advertDial,
   advertName,
   advertPeriod,
-  advertStatusClass,
   advertStatusKey,
   groupAdverts,
   jobItemOf,
   jobMatches,
-  jobStatusClass,
   jobStatusKey,
+  jobStatusTone,
+  nextStep,
   searchWords,
+  stageParts,
   workOf,
 } from './adverts';
-import { LOCAL_HIRING_LIST_STYLES } from './local-hiring.page';
 import { AccessService } from '../../services/access.service';
+import { kuwaitToday } from '../../utils/day';
 
 /**
  * One advert of Local Hiring (/local-hiring/advert/:advertKey): its counts and application period, then its jobs, the
@@ -52,16 +57,25 @@ import { AccessService } from '../../services/access.service';
   selector: 'app-local-hiring-advert-page',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, RouterLink, TranslatePipe, PagerComponent, PageCrumbsComponent, TeamCellComponent,
-    TeamEditorComponent, ...PAGE_TALK_IMPORTS,
+    FormsModule, RouterLink, TranslatePipe, PagerComponent, TeamCellComponent, TeamEditorComponent, StageBarsComponent,
+    BandActionsDirective, ...UI, ...PAGE_TALK_IMPORTS,
   ],
   providers: [TalkState],
   templateUrl: './local-hiring-advert.page.html',
-  styles: [PAGE_TALK_STYLES, LOCAL_HIRING_LIST_STYLES, `
-    .stat-tile {
-      border: 1px solid var(--border-card);
-      background: var(--bg-hover);
-    }
+  styles: [PAGE_TALK_STYLES, `
+    .tops { display: grid; gap: 16px; }
+    @media (min-width: 1000px) { .tops { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .about { display: flex; align-items: center; gap: 20px; }
+    dl { flex: 1; min-width: 0; margin: 0; font-size: 14px; }
+    dl > div { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; min-height: 40px; padding-block: 6px; }
+    dl > div + div { border-top: 1px solid var(--td-hair); }
+    dt { color: var(--td-t2); }
+    dd { margin: 0; font-weight: 600; color: var(--td-ink); }
+    .jobs { --cols: minmax(0, 1.7fr) minmax(90px, 1.3fr) 84px 104px minmax(0, 1.2fr) 118px 236px; }
+    @media (max-width: 1199.98px) { .jobs { --cols: minmax(0, 1.6fr) minmax(70px, 1fr) 80px 100px 110px 236px; } }
+    .bar { height: 11px; }
+    .bar > span { min-width: 3px; }
+    .step { min-width: 104px; }
   `],
 })
 export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
@@ -74,6 +88,7 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
 
   /** The advert's key in the route (utils/advert-key.ts). */
   readonly advertKey = signal('');
+  private readonly today = kuwaitToday();
 
   constructor() {
     super();
@@ -101,15 +116,6 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
   /** The jobs list is read and holds no job of this advert. */
   readonly notFound = computed(() => !this.dataService.loading() && !this.advert());
 
-  readonly crumbs = computed<Crumb[]>(() => {
-    const t = (key: string) => this.translationService.translate(key);
-    const advert = this.advert();
-    return [
-      { label: t('workspace.tabs.localHiring'), link: ['/local-hiring'] },
-      { label: advert ? this.name(advert) : this.notFound() ? t('localHiring.advert.notFoundTitle') : '…' },
-    ];
-  });
-
   /** The header: the advert's name, and Oracle's advert number or where its jobs come from. */
   private readonly header = effect(() => {
     const advert = this.advert();
@@ -117,18 +123,16 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
     this.translationService.language();
     untracked(() => {
       const t = (key: string) => this.translationService.translate(key);
+      const crumbs = [{ label: t('workspace.tabs.localHiring'), link: ['/local-hiring'] }];
       if (advert) {
+        const words = this.translationService;
         this.headerService.setOverride({
+          crumbs,
           title: this.name(advert),
-          subtitle: [this.origin(advert), t('localHiring.advert.subtitle')].join(' · '),
-          backRoute: '/local-hiring',
+          subtitle: `${this.origin(advert)}. ${countOf(words, advert.jobs.length, 'job')}, ${countOf(words, advert.applicants, 'applicant')}.`,
         });
       } else if (missing) {
-        this.headerService.setOverride({
-          title: t('localHiring.advert.notFoundTitle'),
-          subtitle: t('workspace.subtitles.localHiring'),
-          backRoute: '/local-hiring',
-        });
+        this.headerService.setOverride({ crumbs, title: t('localHiring.advert.notFoundTitle'), subtitle: '' });
       }
     });
   });
@@ -158,8 +162,12 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
     return advertStatusKey(advert);
   }
 
-  protected statusClass(advert: AdvertGroup): string {
-    return advertStatusClass(advert);
+  protected dialOf(advert: AdvertGroup) {
+    return dialLabel(advertDial(advert, this.today), this.translationService);
+  }
+
+  protected num(value: number): string {
+    return this.translationService.translateNumbers(value);
   }
 
   /** How many of the advert's vacancies are open ("Open vacancies: 2 of 3"), for a Oracle advert. */
@@ -203,8 +211,10 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
     });
   });
 
-  toggleOnlyWork() {
-    this.onlyWork.update((on) => !on);
+  protected readonly withWork = computed(() => this.matchingJobs().filter((job) => workOf(job) > 0).length);
+
+  setOnlyWork(on: boolean) {
+    this.onlyWork.set(on);
     this.currentPage.set(1);
   }
 
@@ -232,8 +242,18 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
     return jobStatusKey(job);
   }
 
-  protected jobStatusClass(job: MatchingJobItem): string {
-    return jobStatusClass(job);
+  protected readonly jobStatusTone = jobStatusTone;
+
+  protected partsOf(job: MatchingJobItem): StagePart[] {
+    return stageParts(job, job.candidates);
+  }
+
+  protected barLabel(parts: StagePart[]): string {
+    return parts.map((part) => `${this.translationService.translate(PART_LABEL[part.key])}: ${this.num(part.count)}`).join(', ');
+  }
+
+  protected nextOf(job: MatchingJobItem) {
+    return nextStep(job, this.access.mayEditJob(this.advert()?.jobs.find((j) => j.id === job.id)));
   }
 
   protected jobStatusHint(job: MatchingJobItem): string {

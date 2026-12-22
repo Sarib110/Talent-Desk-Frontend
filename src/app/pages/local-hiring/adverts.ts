@@ -1,6 +1,7 @@
 import { LocalHiringJobRecord } from '../../services/recruitment-data.service';
 import { advertKeyOf } from '../../utils/advert-key';
 import { dayLabel } from '../../utils/day';
+import { StageTab } from '../../utils/status-info';
 
 /**
  * Local Hiring's adverts, grouped on the client from the jobs list (the dashboard's jobs, each with its applicant
@@ -29,6 +30,8 @@ export interface MatchingJobItem {
   toScreen: number;
   toReview: number;
   sentBack: number;
+  /** Reviewed, or already past screening in Oracle. */
+  reviewed: number;
 }
 
 export function jobItemOf(job: LocalHiringJobRecord, lang: string): MatchingJobItem {
@@ -48,6 +51,7 @@ export function jobItemOf(job: LocalHiringJobRecord, lang: string): MatchingJobI
     toScreen: job.applicantStats?.toScreen ?? 0,
     toReview: job.applicantStats?.toReview ?? 0,
     sentBack: job.applicantStats?.sentBack ?? 0,
+    reviewed: job.applicantStats?.reviewed ?? 0,
   };
 }
 
@@ -62,13 +66,49 @@ export function jobStatusKey(job: MatchingJobItem): string {
   return job.status === 'Completed' ? 'localHiring.status.completed' : 'localHiring.status.inProgress';
 }
 
-const OPEN_CLASS = 'bg-emerald-500/15 border-emerald-500/25 text-emerald-400';
-const CLOSED_CLASS = 'bg-slate-500/15 border-slate-500/25 text-[var(--text-secondary)]';
-const IN_PROGRESS_CLASS = 'bg-amber-500/15 border-amber-500/25 text-amber-400';
+/** The chip of a job's status: green while it takes applications or is done, grey once closed. */
+export function jobStatusTone(job: MatchingJobItem): 'good' | 'info' | null {
+  if (job.source === 'hr' && job.open !== null) return job.open ? 'good' : null;
+  return job.status === 'Completed' ? 'good' : 'info';
+}
 
-export function jobStatusClass(job: MatchingJobItem): string {
-  if (job.source === 'hr' && job.open !== null) return job.open ? OPEN_CLASS : CLOSED_CLASS;
-  return job.status === 'Completed' ? OPEN_CLASS : IN_PROGRESS_CLASS;
+/** How the people of a job or an advert split by step, for its bar (the colours are ui.css's data-c). */
+export interface StagePart {
+  key: 'toScreen' | 'toReview' | 'sentBack' | 'decided' | 'other';
+  count: number;
+  c: string;
+}
+
+export function stageParts(of: { toScreen: number; toReview: number; sentBack: number; reviewed: number }, total: number): StagePart[] {
+  const known = of.toScreen + of.toReview + of.sentBack + of.reviewed;
+  const parts: StagePart[] = [
+    { key: 'toScreen', count: of.toScreen, c: '1' },
+    { key: 'toReview', count: of.toReview, c: '2' },
+    { key: 'sentBack', count: of.sentBack, c: '4' },
+    { key: 'decided', count: of.reviewed, c: 'soft' },
+    // Your own verdicts another person reviews, and people added in the app: no step waits for you there.
+    { key: 'other', count: Math.max(0, total - known), c: 'none' },
+  ];
+  return parts.filter((part) => part.count > 0);
+}
+
+/** What the button beside a job does next: the step with people waiting for you, or only to look. */
+export function nextStep(job: MatchingJobItem, mayEdit: boolean): { key: 'screen' | 'review' | 'again' | 'view'; count: number; stage: StageTab | null } {
+  if (mayEdit && job.toScreen) return { key: 'screen', count: job.toScreen, stage: 'screening' };
+  if (mayEdit && job.toReview) return { key: 'review', count: job.toReview, stage: 'review' };
+  if (mayEdit && job.sentBack) return { key: 'again', count: job.sentBack, stage: 'sentBack' };
+  return { key: 'view', count: 0, stage: null };
+}
+
+/** Days until a closing day (0 on the day itself), and the share of its period still ahead. */
+export function timeLeft(opensOn: string | null | undefined, closesOn: string | null | undefined, today: string): { days: number; share: number } | null {
+  const end = Date.parse(closesOn || '');
+  const now = Date.parse(today);
+  if (Number.isNaN(end) || end < now) return null;
+  const days = Math.round((end - now) / 86_400_000);
+  const start = Date.parse(opensOn || '');
+  const span = Number.isNaN(start) ? 0 : Math.round((end - start) / 86_400_000);
+  return { days, share: span > 0 ? Math.min(1, days / span) : 1 };
 }
 
 /** One advert: its jobs and their counts summed. */
@@ -84,6 +124,7 @@ export interface AdvertGroup {
   toScreen: number;
   toReview: number;
   sentBack: number;
+  reviewed: number;
   /** Oracle vacancies whose application period is known: how many of them are open. */
   jobsKnown: number;
   jobsOpen: number;
@@ -118,6 +159,7 @@ export function groupAdverts(jobs: readonly LocalHiringJobRecord[]): AdvertGroup
         toScreen: 0,
         toReview: 0,
         sentBack: 0,
+        reviewed: 0,
         jobsKnown: 0,
         jobsOpen: 0,
         jobsInProgress: 0,
@@ -134,6 +176,7 @@ export function groupAdverts(jobs: readonly LocalHiringJobRecord[]): AdvertGroup
     group.toScreen += job.applicantStats?.toScreen ?? 0;
     group.toReview += job.applicantStats?.toReview ?? 0;
     group.sentBack += job.applicantStats?.sentBack ?? 0;
+    group.reviewed += job.applicantStats?.reviewed ?? 0;
     group.withDocuments += job.applicantStats?.withDocuments ?? 0;
     group.complete += job.applicantStats?.complete ?? 0;
     if ((job.source || 'local') === 'hr') {
@@ -209,9 +252,15 @@ export function advertStatusKey(advert: AdvertGroup): string | null {
   return advert.jobsOpen ? 'localHiring.status.open' : 'localHiring.status.closed';
 }
 
-export function advertStatusClass(advert: AdvertGroup): string {
-  if (advert.kind === 'local') return advert.jobsInProgress ? IN_PROGRESS_CLASS : OPEN_CLASS;
-  return advert.jobsOpen ? OPEN_CLASS : CLOSED_CLASS;
+/** The advert's ring: the days it stays open, or a word for its state. */
+export function advertDial(advert: AdvertGroup, today: string): { state: 'days' | 'today' | 'open' | 'closed' | 'active' | 'done' | 'unknown'; days: number; share: number; c: string } {
+  const plain = { days: 0, share: 1, c: '1' };
+  if (advert.kind === 'local') return advert.jobsInProgress ? { ...plain, state: 'active' } : { ...plain, state: 'done' };
+  if (!advert.jobsKnown) return { ...plain, state: 'unknown', share: 0 };
+  if (!advert.jobsOpen) return { ...plain, state: 'closed', c: 'ink' };
+  const left = timeLeft(advert.opensOn, advert.closesOn, today);
+  if (!left) return { ...plain, state: 'open' };
+  return { state: left.days ? 'days' : 'today', days: left.days, share: left.days ? left.share : 1, c: left.days <= 10 ? 'brand' : '1' };
 }
 
 /** The words a search looks for: lower case, split on spaces. */

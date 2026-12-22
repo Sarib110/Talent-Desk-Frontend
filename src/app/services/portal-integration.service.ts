@@ -37,6 +37,9 @@ export class PortalIntegrationService {
   /** True when loaded dynamically inside Nibras (no iframe). */
   private isEmbedded = typeof window !== 'undefined' && !!(window as any).__NIBRAS_CONTEXT__;
 
+  /** Loaded inside the company portal (in its page or in a frame), which supplies the user's token. */
+  public readonly inPortal = this.isEmbedded || (typeof window !== 'undefined' && window.parent !== window);
+
   public currentAuthToken = signal<string | null>(null);
   private tokenExpiration: number | null = null;
 
@@ -137,6 +140,7 @@ export class PortalIntegrationService {
   // ─── Iframe / Standalone mode ────────────────
 
   private initIframeOrStandaloneMode() {
+    if (!this.inPortal) this.forgetTokens();
     const existingToken = localStorage.getItem('portalAuthToken');
     if (existingToken && !this.isTokenExpired()) {
       this.currentAuthToken.set(existingToken);
@@ -155,6 +159,11 @@ export class PortalIntegrationService {
     }
 
     this.initHeightTracking();
+  }
+
+  /** Opened on its own, the app has a session of its own: a token kept from the portal, or from an old version, is void. */
+  private forgetTokens() {
+    for (const key of ['portalAuthToken', 'portalAuthTokenExpiration', 'auth_token', 'userData']) localStorage.removeItem(key);
   }
 
   private setupMessageListener() {
@@ -204,7 +213,7 @@ export class PortalIntegrationService {
       }
     }
 
-    if (payload.authToken && payload.authToken.token) {
+    if (this.inPortal && payload.authToken?.token) {
       this.currentAuthToken.set(payload.authToken.token);
       this.tokenExpiration = payload.authToken.expiration
         ? new Date(payload.authToken.expiration).getTime()
@@ -369,22 +378,6 @@ export class PortalIntegrationService {
       return false;
     }
     return Date.now() >= expiration;
-  }
-
-  public setToken(token: string | null, expiration?: number | null) {
-    this.currentAuthToken.set(token);
-    this.tokenExpiration = expiration ?? null;
-    if (isPlatformBrowser(this.platformId)) {
-      if (token) {
-        localStorage.setItem('portalAuthToken', token);
-        if (expiration) {
-          localStorage.setItem('portalAuthTokenExpiration', String(expiration));
-        }
-      } else {
-        localStorage.removeItem('portalAuthToken');
-        localStorage.removeItem('portalAuthTokenExpiration');
-      }
-    }
   }
 
   public getToken(): string | null {

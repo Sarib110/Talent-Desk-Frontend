@@ -1,357 +1,217 @@
 <div class="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip min-w-0">
-  <div class="app-content flex-1 px-4 sm:px-6 md:px-10 py-6 pb-24 max-w-full">
+  <app-top-band [overlap]="true">
+    <!-- On the band: who starts, the new hires before and after, the conversations and Ask Gemini about all of it. -->
+    <app-person-head class="talk-keep" [name]="name()" [subtitle]="subtitle()" [crumbs]="crumbs()">
+      @if (found() && !mayEdit()) { <app-view-only-tag /> }
+      @if (place(); as at) {
+        <span class="inline-flex gap-2" data-pager>
+          <button type="button" class="td-btn td-btn--glass td-btn--icon" (click)="goTo(at.prev)" [disabled]="!at.prev" [attr.aria-label]="'onboardingDetail.prev' | translate" [title]="'onboardingDetail.prev' | translate"><app-icon name="back" /></button>
+          <button type="button" class="td-btn td-btn--glass td-btn--icon" (click)="goTo(at.next)" [disabled]="!at.next" [attr.aria-label]="'onboardingDetail.next' | translate" [title]="'onboardingDetail.next' | translate"><app-icon name="next" /></button>
+        </span>
+      }
+      <app-talk-actions />
+    </app-person-head>
+  </app-top-band>
+
+  <div class="app-content relative -mt-[76px] flex-1 px-4 sm:px-6 lg:px-8 pb-24 max-w-full">
   <div class="layout" [class.is-expanded]="talk.panelExpanded()">
     @if (showsPanel()) {
       <app-talk-panel class="panel" />
     }
 
-    <div class="main space-y-5" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
-    <!-- Top Back Link, with Conversations and Ask Gemini about the whole candidate -->
-    <div class="talk-keep flex flex-wrap items-center justify-between gap-3">
-      <button
-        type="button"
-        (click)="goBack()"
-        class="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors cursor-pointer">
-        <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-        </svg>
-        <span>{{ 'workspace.tabs.onboarding' | translate }}</span>
-      </button>
-      <div class="flex flex-wrap items-center gap-3">
-        <app-view-only-tag *ngIf="found() && !mayEdit()" />
-        <app-talk-actions />
-      </div>
-    </div>
-
-    <div *ngIf="!found()" class="surface-card rounded-xl p-5 text-sm text-[var(--text-secondary)]">
-      {{ translationService.language() === 'ar' ? 'تعذر العثور على هذا المرشح؛ ربما أُزيل من التهيئة.' : 'This candidate could not be found; they may have been removed from onboarding.' }}
-    </div>
-
-    <!-- Hero Summary Card -->
-    <section class="talk-keep hero-card rounded-xl p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-      <div class="space-y-2.5 min-w-0">
-        <h1 class="text-lg sm:text-xl font-semibold text-[var(--text-primary)] tracking-tight">
-          {{ translationService.language() === 'ar' ? profile().nameAr || profile().nameEn : profile().nameEn }}
-        </h1>
-
-        <div class="flex items-center gap-4 flex-wrap text-xs text-[var(--text-secondary)]">
-          <span class="inline-flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-            <span>{{ profile().position }}</span>
-          </span>
-
-          <span class="inline-flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 opacity-75" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-            </svg>
-            <span>{{ profile().department }}</span>
-          </span>
-        </div>
-
-        <div class="flex items-center gap-2.5 flex-wrap pt-0.5 text-[11px]">
-          <span class="px-2.5 py-1 rounded bg-white/5 border border-[var(--border-card)] text-[var(--text-secondary)] inline-flex items-center gap-1.5">
-            <span class="opacity-65">#</span>
-            <span>{{ 'onboardingDetail.oracleNo' | translate }}</span>
-            <strong class="text-[var(--text-primary)] font-medium">{{ profile().oracleId || '—' }}</strong>
-          </span>
-
-          <span class="px-2.5 py-1 rounded bg-white/5 border border-[var(--border-card)] text-[var(--text-secondary)] inline-flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <!-- What the approval rests on in Oracle (Suitable, Interview Passed, Accepted...) and since when -->
-            <span class="inline-flex items-center gap-1 text-emerald-400 font-medium">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              {{ approvedAs() || (translationService.language() === 'ar' ? 'مقبول' : 'Approved') }}{{ hiredAt() ? ' · ' + hiredAt() : '' }}
-            </span>
-          </span>
-
-          <!-- The start date, set here: past it with a document still open, the candidate is Overdue -->
-          <label class="px-2.5 py-1 rounded bg-white/5 border border-[var(--border-card)] text-[var(--text-secondary)] inline-flex items-center gap-1.5"
-            [title]="translationService.language() === 'ar' ? 'بعد هذا التاريخ ومع وجود مستند ناقص يصبح المرشح متأخرًا' : 'Past this day with a document still open, the candidate is Overdue'">
-            <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-            </svg>
-            <span>{{ 'onboardingDetail.startDate' | translate }}</span>
-            <input type="date" class="date-input"
-              [value]="startDateValue()"
-              [disabled]="isPushed() || savingStartDate() || !mayEdit()"
-              (change)="setStartDate($any($event.target).value)"
-              [attr.aria-label]="'onboardingDetail.startDate' | translate" />
-          </label>
-
-          <!-- Where onboarding stands -->
-          <span class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-medium border"
-            [ngClass]="{
-              'bg-rose-500/15 border-rose-500/25 text-rose-400': status() === 'Overdue',
-              'bg-sky-500/15 border-sky-500/25 text-sky-400': status() === 'In Progress',
-              'bg-emerald-500/15 border-emerald-500/25 text-emerald-400': status() === 'Completed'
-            }">
-            <ng-container *ngIf="status() === 'Overdue'">{{ 'onboarding.status.overdue' | translate }}</ng-container>
-            <ng-container *ngIf="status() === 'In Progress'">{{ 'onboarding.status.inProgress' | translate }}</ng-container>
-            <ng-container *ngIf="status() === 'Completed'">{{ 'onboarding.status.completed' | translate }}</ng-container>
-          </span>
-        </div>
-      </div>
-
-      <!-- Right Action Box -->
-      <div class="surface-card rounded-xl p-4 space-y-2.5 shrink-0 min-w-[235px]">
-        <div class="flex items-center justify-between gap-4">
-          <div class="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-            <svg class="w-3.5 h-3.5 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            <span>{{ 'onboardingDetail.documents' | translate }}</span>
-          </div>
-          <div class="text-base font-semibold tabular-nums text-[var(--text-primary)]">
-            {{ translationService.translateNumbers(uploadedCount()) }}<span class="text-xs font-normal text-[var(--text-muted)]"> / {{ translationService.translateNumbers(totalDocs()) }}</span>
-          </div>
-        </div>
-
-        <div
-          class="flex items-center gap-1.5 text-[11px]"
-          [ngClass]="discrepanciesCount() > 0 ? 'text-amber-400' : 'text-emerald-400'">
-          <svg *ngIf="discrepanciesCount() === 0" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <svg *ngIf="discrepanciesCount() > 0" class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <span>{{ translationService.translateNumbers(discrepanciesCount()) }} {{ 'onboardingDetail.discrepancies' | translate }}</span>
-        </div>
-
-        <!-- Where the profile stands: every document in and read, nothing left to settle. -->
-        <div class="rounded-lg border border-[var(--border-card)] bg-white/5 px-3 py-2 max-w-[235px] space-y-0.5">
-          <div class="text-[11px] font-medium" [ngClass]="profileReady() ? 'text-emerald-400' : 'text-[var(--text-primary)]'">
-            {{ readinessLine() }}
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- The Conversations tab in place of the candidate's data, under the same header. -->
+    <div class="main" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
+    @if (!found()) {
+      <div class="td-panel td-empty">{{ 'onboardingDetail.notFound' | translate }}</div>
+    }
     @if (talk.tab() === 'chats') {
-      <app-chats-tab />
+      <div class="td-panel td-pad"><app-chats-tab /></div>
     }
 
-    <!-- Main 2-Column Content: hidden rather than removed on the Conversations tab. -->
-    <div [hidden]="talk.tab() !== 'results'">
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-      <!-- Left: Data from Oracle -->
-      <section data-section="oracle" class="lg:col-span-5 surface-card rounded-xl p-5 space-y-2" [class.talk-focused]="focusesSection('oracle')">
-        <div class="flex items-center gap-2 pb-1">
-          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4" />
-          </svg>
-          <h2 class="text-sm font-semibold text-[var(--text-primary)]">
-            {{ 'onboardingDetail.dataFromOracle' | translate }}
-          </h2>
-          @if (!focusesSection('oracle')) {
-            <button reportAskButton type="button" class="ms-auto" [disabled]="talk.working()" (click)="askAbout(oracleContext())"></button>
-          }
-        </div>
-
-        <div class="text-xs">
-          <div *ngFor="let row of oracleFields()" class="kv-row py-2.5 flex items-center justify-between gap-4">
-            <span class="text-[var(--text-muted)]">{{ row.labelKey | translate }}</span>
-            <span class="font-medium text-[var(--text-primary)] text-end break-all">{{ row.value }}</span>
-          </div>
-        </div>
-      </section>
-
-      <!-- Right: Documents & extracted data -->
-      <section data-section="documents" class="lg:col-span-7 space-y-3" [class.talk-focused]="focusesSection('documents')">
-        <div class="flex items-center gap-2">
-          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          </svg>
-          <h2 class="text-sm font-semibold text-[var(--text-primary)]">
-            {{ 'onboardingDetail.docsAndExtracted' | translate }}
-          </h2>
-          @if (!focusesSection('documents')) {
-            <button reportAskButton type="button" class="ms-auto" [disabled]="talk.working()" (click)="askAbout(documentsContext())"></button>
-          }
-        </div>
-
-        <div class="space-y-3">
-          <div *ngFor="let doc of documents()"
-            class="surface-card rounded-xl px-4 py-3.5 transition-all"
-            [attr.data-row]="doc.id"
-            [class.talk-row-focused]="isFocusedRow('documents', doc.id)">
-            <!-- Document Header -->
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <!-- Completed icon -->
-                <svg *ngIf="doc.state === 'completed'" class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <!-- Extracting icon -->
-                <svg *ngIf="doc.state === 'extracting'" class="w-4 h-4 text-sky-400 shrink-0 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                <!-- Not received icon -->
-                <svg *ngIf="doc.state === 'missing'" class="w-4 h-4 text-[var(--text-muted)] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m2 9H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                </svg>
-
-                <span class="text-xs font-semibold truncate" [ngClass]="doc.state === 'missing' ? 'text-[var(--text-secondary)]' : 'text-[var(--text-primary)]'">
-                  {{ docTitle(doc) }}
-                </span>
-              </div>
-
-              <button reportAskIcon type="button" class="shrink-0 ms-auto"
-                [disabled]="talk.working()"
-                (click)="askAbout(documentContext(doc))"
-                [attr.aria-label]="'talk.askAbout' | translate: { name: docTitle(doc) }"
-                [title]="'talk.askAbout' | translate: { name: docTitle(doc) }"></button>
-
-              <!-- The file the applicant sent: view it; a failed AI reading can be run again -->
-              <div *ngIf="doc.state !== 'missing'" class="flex items-center gap-2.5 shrink-0">
-                <span class="text-[11px] text-[var(--text-muted)] truncate max-w-[160px]" [title]="doc.fileName">{{ doc.fileName }}</span>
-                <button
-                  *ngIf="doc.hasFile"
-                  type="button"
-                  (click)="viewDocument(doc.id)"
-                  class="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer"
-                  [attr.aria-label]="translationService.language() === 'ar' ? 'عرض الملف' : 'View the file'"
-                  [title]="translationService.language() === 'ar' ? 'عرض الملف' : 'View the file'">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                  </svg>
-                </button>
-                <button
-                  *ngIf="doc.aiCheckFailed && !isPushed() && mayEdit()"
-                  type="button"
-                  (click)="readAgain(doc.id)"
-                  class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-card)] bg-white/5 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer">
-                  {{ translationService.language() === 'ar' ? 'إعادة القراءة' : 'Read again' }}
-                </button>
-              </div>
-
-              <span *ngIf="doc.state === 'missing'" class="shrink-0 text-[11px] text-[var(--text-muted)]">
-                <!-- Oracle's data holds files for few applicants: say so, and that the file can be uploaded here -->
-                {{ fromHr()
-                  ? (canUpload()
-                    ? (translationService.language() === 'ar' ? 'لا يوجد ملف من Oracle · ارفعه هنا' : 'No file from Oracle · upload it here')
-                    : (translationService.language() === 'ar' ? 'لا يوجد ملف من Oracle' : 'No file from Oracle'))
-                  : (translationService.language() === 'ar' ? 'لم يُرفع مع الطلب' : 'Not uploaded with the application') }}
+    <!-- Hidden rather than removed behind the conversations, so the open document stays open. -->
+    <div class="detail-wrap" [hidden]="talk.tab() !== 'results' || !found()">
+    <div class="detail" [class.is-bare]="!documents().length">
+      <!-- The documents as small sheets, the open one, and what the AI read from it. -->
+      <section data-section="documents" class="td-panel docs" [class.talk-focused]="focusesSection('documents')">
+        <div class="td-thumbs">
+          @for (doc of documents(); track doc.id) {
+            @let mark = markOf(doc);
+            <button type="button" class="td-thumb" [class.is-on]="current()!.id === doc.id" [attr.data-row]="doc.id" [class.talk-row-focused]="isFocusedRow('documents', doc.id)"
+              [title]="docTitle(doc)" (click)="selectedId.set(doc.id)">
+              <span class="td-thumb-sheet">
+                <app-doc-thumb [kind]="kindOf(doc)" />
+                <span class="td-mark" [attr.data-tone]="mark.tone"><app-icon [name]="mark.icon" [size]="13" /></span>
               </span>
+              <span class="td-thumb-label">{{ docTitle(doc) }}</span>
+            </button>
+          } @empty {
+            <p class="td-note p-2">{{ readinessLine() }}</p>
+          }
+        </div>
 
-              <!-- Upload a missing file, or replace a wrong one: it goes onto the application's document -->
-              <label *ngIf="canUpload()"
-                class="shrink-0 px-2.5 py-1 rounded-md text-[11px] font-medium border transition-colors inline-flex items-center gap-1.5"
-                [ngClass]="uploadingDocId() === doc.id
-                  ? 'border-[var(--border-card)] text-[var(--text-muted)] cursor-wait'
-                  : (doc.state === 'missing'
-                    ? 'border-[#0d7ecc]/40 bg-[#0d7ecc]/10 text-sky-400 hover:bg-[#0d7ecc]/20 cursor-pointer'
-                    : 'border-[var(--border-card)] bg-white/5 text-[var(--text-primary)] hover:bg-[var(--bg-hover)] cursor-pointer')">
-                <svg class="w-3.5 h-3.5" [class.animate-spin]="uploadingDocId() === doc.id" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
-                </svg>
-                <span>{{ uploadingDocId() === doc.id
-                  ? (translationService.language() === 'ar' ? 'جارٍ الرفع…' : 'Uploading…')
-                  : doc.state === 'missing'
-                    ? (translationService.language() === 'ar' ? 'رفع' : 'Upload')
-                    : (translationService.language() === 'ar' ? 'استبدال' : 'Replace') }}</span>
-                <input type="file" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.jfif,.gif,.bmp,.tif,.tiff,.webp,.heic,.heif,.avif,.doc,.docx,.odt,.rtf,.txt,.xlsx,.xls,.ods,.csv"
-                  [disabled]="uploadingDocId() !== null"
-                  (change)="uploadDocument(doc, $event)" />
-              </label>
+        @if (current(); as doc) {
+          <div class="td-tray talk-keep" data-doc-pane>
+            <div class="doc-bar">
+              <span class="doc-name" [title]="doc.fileName || docTitle(doc)">{{ doc.fileName || docTitle(doc) }}</span>
+              <div class="flex flex-wrap items-center justify-end gap-2">
+                @if (doc.aiCheckFailed && !isPushed() && mayEdit()) {
+                  <button type="button" class="td-btn td-btn--sm" (click)="readAgain(doc.id)"><app-icon name="sync" />{{ 'onboardingDetail.readAgain' | translate }}</button>
+                }
+                @if (doc.hasFile) {
+                  <button type="button" class="td-btn td-btn--sm" (click)="viewDocument(doc.id)" data-view-document><app-icon name="search" />{{ 'onboardingDetail.openLarge' | translate }}</button>
+                  <ng-container *ngTemplateOutlet="upload; context: { $implicit: doc }" />
+                }
+                <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askAbout(documentContext(doc))"
+                  [attr.aria-label]="'talk.askAbout' | translate: { name: docTitle(doc) }" [title]="'talk.askAbout' | translate: { name: docTitle(doc) }"></button>
+              </div>
             </div>
-
-            <!-- What the AI said of the file -->
-            <div *ngIf="doc.state === 'completed' && doc.aiNote"
-              class="mt-2 text-[11px]"
-              [ngClass]="doc.needsLook ? 'text-amber-400' : 'text-[var(--text-muted)]'">
-              {{ doc.aiNote }}
-            </div>
-
-            <!-- Extracting State Banner -->
-            <div
-              *ngIf="doc.state === 'extracting'"
-              class="extracting-banner mt-3 rounded-lg px-3.5 py-2.5 flex items-center gap-2 text-xs text-sky-300 animate-fadeIn">
-              <img [src]="aiIcon" [alt]="aiName" class="w-4 h-4 object-contain shrink-0 animate-pulse" />
-              <span class="animate-pulse">{{ 'onboardingDetail.aiExtracting' | translate }}</span>
-            </div>
-
-            <!-- Sequential Step-by-Step Extracted Fields when completed -->
-            <div *ngIf="doc.state === 'completed' && doc.extractedFields.length > 0" class="mt-3 pt-2 border-t border-[var(--border-divider)] text-xs space-y-1">
-              <ng-container *ngFor="let f of doc.extractedFields">
-                <!-- Normal / Resolved Row -->
-                <div
-                  *ngIf="!f.discrepancy || f.discrepancy.resolved"
-                  class="kv-row py-2 flex items-center justify-between gap-4 animate-fadeIn">
-                  <div class="flex items-center gap-2 text-[var(--text-muted)]">
-                    <svg class="w-3.5 h-3.5 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>{{ f.labelKey | translate }}</span>
-                  </div>
-                  <span class="font-medium text-[var(--text-primary)] text-end break-all">{{ f.value || '—' }}</span>
+            <div class="doc-body">
+              @if (!doc.hasFile) {
+                <div class="doc-state">
+                  <app-doc-thumb kind="none" />
+                  <!-- Oracle's data holds files for few applicants: say so, and that the file can be uploaded here -->
+                  <span>{{ (fromHr() ? 'onboardingDetail.noFileOracle' : 'onboardingDetail.noFileApplication') | translate }}</span>
+                  <ng-container *ngTemplateOutlet="upload; context: { $implicit: doc }" />
                 </div>
-
-                <!-- Discrepancy Row -->
-                <div
-                  *ngIf="f.discrepancy && !f.discrepancy.resolved"
-                  class="discrepancy-row rounded-lg px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 animate-fadeIn">
-                  <div class="flex items-center gap-2 text-amber-300">
-                    <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                    </svg>
-                    <span class="font-medium">{{ f.labelKey | translate }}</span>
-                  </div>
-
-                  <div class="flex items-center gap-2.5 flex-wrap justify-end text-[11px]">
-                    <span class="font-semibold text-[var(--text-primary)]">{{ f.discrepancy.documentValue }}</span>
-                    <span class="text-[var(--text-muted)]">
-                      {{ 'onboardingDetail.inOracle' | translate }} {{ f.discrepancy.oracleValue }}
-                    </span>
-                    <button
-                      *ngIf="mayEdit()"
-                      type="button"
-                      (click)="resolveDiscrepancy(doc.id, f.labelKey, 'oracle')"
-                      class="text-sky-400 hover:underline font-medium cursor-pointer">
-                      {{ 'onboardingDetail.useOracleValue' | translate }}
-                    </button>
-                    <button
-                      *ngIf="mayEdit()"
-                      type="button"
-                      (click)="resolveDiscrepancy(doc.id, f.labelKey, 'document')"
-                      class="text-sky-400 hover:underline font-medium cursor-pointer">
-                      {{ 'onboardingDetail.useDocValue' | translate }}
-                    </button>
-                  </div>
-                </div>
-              </ng-container>
-
+              } @else if (previewLoading()) {
+                <div class="doc-state"><span class="spinner"></span>{{ 'applicantPage.viewer.loading' | translate }}</div>
+              } @else if (preview(); as pdf) {
+                <app-pdf-highlight-viewer class="w-full min-w-0" [src]="pdf" [zoom]="zoom()" (zoomRequest)="zoom.set($event)" />
+              } @else {
+                <div class="doc-state">{{ 'applicantPage.viewer.plain' | translate }}</div>
+              }
             </div>
           </div>
-        </div>
+
+          <div class="td-pad talk-keep">
+            <div class="td-head">
+              <h2 class="td-title">{{ 'onboardingDetail.readFrom' | translate: { name: docTitle(doc) } }}</h2>
+              @if (!focusesSection('documents')) {
+                <button reportAskButton type="button" [disabled]="talk.working()" (click)="askAbout(documentsContext())"></button>
+              }
+            </div>
+            @if (doc.state === 'extracting') {
+              <p class="td-note mt-2 inline-flex items-center gap-2"><img [src]="aiIcon" [alt]="aiName" class="w-4 h-4 animate-pulse" />{{ 'onboardingDetail.aiExtracting' | translate }}</p>
+            }
+            @if (doc.state === 'completed' && doc.aiNote) {
+              <p class="td-note mt-1" dir="auto" [class.td-ink-wait]="doc.needsLook">{{ doc.aiNote }}</p>
+            }
+            @if (doc.state === 'completed' && doc.extractedFields.length) {
+              <dl class="td-facts fields">
+                @for (f of doc.extractedFields; track f.labelKey) {
+                  @let open = f.discrepancy && !f.discrepancy.resolved;
+                  <div>
+                    <dt>{{ f.labelKey | translate }}</dt>
+                    <dd dir="auto">{{ (open ? f.discrepancy!.documentValue : f.value) || '–' }}<app-icon [name]="open ? 'warn' : 'check'" [size]="16" [class]="open ? 'td-ink-wait' : 'td-ink-good'" /></dd>
+                  </div>
+                }
+              </dl>
+            } @else if (doc.state !== 'extracting' && !doc.aiNote) {
+              <p class="td-note mt-1">{{ (doc.hasFile ? 'onboardingDetail.nothingRead' : 'onboardingDetail.readOnceIn') | translate }}</p>
+            }
+          </div>
+        }
       </section>
+
+      <div class="td-stack">
+        <!-- A value the document and Oracle do not agree on: a person says which one is right. -->
+        @if (difference(); as diff) {
+          <section class="td-panel td-pad talk-keep" data-difference>
+            <div class="flex items-start justify-between gap-3">
+              <h2 class="td-title card-line"><app-icon name="warn" [size]="18" class="td-ink-wait" />{{ 'onboardingDetail.whichIsRight' | translate: { name: (diff.field.labelKey | translate) } }}</h2>
+              @if (discrepanciesCount() > 1) {
+                <span class="td-chip shrink-0" data-tone="wait">{{ 'onboardingDetail.toSettle' | translate: { n: num(discrepanciesCount()) } }}</span>
+              }
+            </div>
+            <div class="grid gap-2.5 mt-3" role="radiogroup" [attr.aria-label]="diff.field.labelKey | translate">
+              @for (option of diff.options; track option.choice) {
+                <button type="button" role="radio" class="option" [class.is-on]="mayEdit() && choice() === option.choice" [attr.aria-checked]="choice() === option.choice" [disabled]="!mayEdit()" (click)="choice.set(option.choice)">
+                  <span class="radio" aria-hidden="true"></span>
+                  <span class="min-w-0"><b dir="auto">{{ option.value || '–' }}</b><span>{{ option.from }}</span></span>
+                </button>
+              }
+            </div>
+            @if (mayEdit()) {
+              <button type="button" class="td-btn td-btn--brand td-btn--block mt-3" [disabled]="settling()" (click)="settle()" data-settle>
+                {{ (choice() === 'oracle' ? 'onboardingDetail.useOracleValue' : 'onboardingDetail.useDocValue') | translate }}
+              </button>
+            }
+          </section>
+        }
+
+        <!-- Where the profile stands: every document in and read, nothing left to settle. -->
+        <section class="td-panel td-pad talk-keep">
+          <div class="flex items-center gap-4">
+            <app-score-ring kind="parts" [tone]="status() === 'Overdue' ? 'bad' : 'good'" [value]="uploadedCount()" [total]="totalDocs()" [size]="60" />
+            <div class="min-w-0">
+              <h2 class="td-title">{{ 'onboardingDetail.docsIn' | translate: { n: num(uploadedCount()), total: num(totalDocs()) } }}</h2>
+              <p class="td-note" [class.td-ink-good]="profileReady()">{{ readinessLine() }}</p>
+            </div>
+          </div>
+          <dl class="td-facts mt-4">
+            <div>
+              <dt>{{ 'onboarding.table.status' | translate }}</dt>
+              <dd><span class="td-chip" [attr.data-tone]="status() === 'Overdue' ? 'bad' : status() === 'Completed' ? 'good' : null">{{ ('onboarding.status.' + (status() === 'Overdue' ? 'overdue' : status() === 'Completed' ? 'completed' : 'inProgress')) | translate }}</span></dd>
+            </div>
+            <!-- What the approval rests on in Oracle (Suitable, Interview Passed, Accepted...) and since when -->
+            <div><dt>{{ approvedAs() || ('onboardingDetail.approved' | translate) }}</dt><dd>{{ hiredAt() || '–' }}</dd></div>
+            <!-- The start date, set here: past it with a document still open, the new hire is Overdue -->
+            <div class="items-center!">
+              <dt><label for="start-date">{{ 'onboardingDetail.startDate' | translate }}</label></dt>
+              <dd><input type="date" id="start-date" class="td-field date" [title]="'onboardingDetail.startHint' | translate" [value]="startDateValue()"
+                [disabled]="isPushed() || savingStartDate() || !mayEdit()" (change)="setStartDate($any($event.target).value)" /></dd>
+            </div>
+          </dl>
+        </section>
+
+        <section data-section="oracle" class="td-panel td-pad" [class.talk-focused]="focusesSection('oracle')">
+          <div class="td-head">
+            <h2 class="td-title">{{ 'onboardingDetail.dataFromOracle' | translate }}</h2>
+            @if (!focusesSection('oracle')) {
+              <button reportAskButton type="button" [disabled]="talk.working()" (click)="askAbout(oracleContext())"></button>
+            }
+          </div>
+          <dl class="td-facts mt-2">
+            @for (row of oracleFields(); track row.labelKey) {
+              <div><dt>{{ row.labelKey | translate }}</dt><dd dir="auto">{{ row.value || '–' }}</dd></div>
+            }
+          </dl>
+        </section>
+      </div>
     </div>
     </div>
     </div>
   </div>
-
   <!-- "Ask me about this candidate", anchored to the bottom of the screen as the page scrolls. -->
   <app-ask-bar [hidden]="talk.tab() !== 'results'" />
   </div>
 
-  <app-file-viewer
-    *ngIf="viewing() as v"
-    class="talk-keep"
-    [title]="v.title"
-    [fileName]="v.fileName"
-    [mimeType]="v.mimeType"
-    [fileUrl]="v.file"
-    [downloadUrl]="v.download"
-    [pdfUrl]="v.pdf"
-    [htmlUrl]="v.html"
-    (closed)="viewing.set(null)" />
+  <!-- Upload a missing file, or replace a wrong one: it goes onto the application's document -->
+  <ng-template #upload let-doc>
+    @if (canUpload()) {
+      <label class="td-btn td-btn--sm" [class.is-busy]="uploadingDocId() === doc.id" data-upload>
+        @if (uploadingDocId() === doc.id) {
+          <app-icon name="sync" class="animate-spin" />{{ 'onboardingDetail.uploading' | translate }}
+        } @else {
+          <app-icon name="up" />{{ (doc.hasFile ? 'onboardingDetail.replace' : 'onboardingDetail.uploadDocument') | translate }}
+        }
+        <input type="file" class="sr-only" accept=".pdf,.png,.jpg,.jpeg,.jfif,.gif,.bmp,.tif,.tiff,.webp,.heic,.heif,.avif,.doc,.docx,.odt,.rtf,.txt,.xlsx,.xls,.ods,.csv"
+          [disabled]="uploadingDocId() !== null" (change)="uploadDocument(doc, $event)" />
+      </label>
+    }
+  </ng-template>
 
+  @if (viewing(); as v) {
+    <app-file-viewer
+      class="talk-keep"
+      [title]="v.title"
+      [fileName]="v.fileName"
+      [mimeType]="v.mimeType"
+      [fileUrl]="v.file"
+      [downloadUrl]="v.download"
+      [pdfUrl]="v.pdf"
+      [htmlUrl]="v.html"
+      (closed)="viewing.set(null)" />
+  }
   <app-talk-dialogs />
   <!-- Words selected on the page: Ask Gemini by them; only its click opens the chat. -->
   <app-selection-ask [selection]="selection" />

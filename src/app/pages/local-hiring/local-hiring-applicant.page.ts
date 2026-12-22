@@ -1,3 +1,4 @@
+import { TopBandComponent } from '../../layout/top-band/top-band.component';
 import {
   ChangeDetectorRef,
   Component,
@@ -13,8 +14,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { DocKind, IconName, UI, docKind } from '../../components/ui';
+import { Crumb } from '../../components/page-crumbs/page-crumbs.component';
+import { PersonHeadComponent } from '../../components/person-head/person-head.component';
+import { SelectionAskComponent } from '../../components/talk/selection-ask.component';
 import { actingRoles, applicantSeats } from '../../utils/team';
-import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '../../pipes/translate.pipe';
@@ -46,7 +51,6 @@ import {
 import { TalkPanelComponent } from '../../components/talk/talk-panel.component';
 import { ChatsTabComponent } from '../../components/talk/chats-tab.component';
 import { AskBarComponent } from '../../components/talk/ask-bar.component';
-import { TalkIconComponent } from '../../components/talk/talk-icon.component';
 import { AskIconComponent } from '../../components/talk/ask-icon.component';
 import { TalkAsk, TalkSelectionDirective } from '../../components/talk/talk-selection.directive';
 import { TalkDialogsComponent } from '../../components/talk/talk-dialogs.component';
@@ -180,8 +184,12 @@ const SEVERITY_COLOR: Record<IssueSeverity, string> = { critical: '#f43f5e', war
   selector: 'app-local-hiring-applicant-page',
   standalone: true,
   imports: [
-    ViewOnlyTagComponent, CommonModule,
-    RouterLink,
+    ...UI,
+    TopBandComponent,
+    PersonHeadComponent,
+    SelectionAskComponent,
+    ViewOnlyTagComponent,
+    CommonModule,
     TranslatePipe,
     ScrollToTopComponent,
     PdfHighlightViewerComponent,
@@ -190,7 +198,6 @@ const SEVERITY_COLOR: Record<IssueSeverity, string> = { critical: '#f43f5e', war
     TalkPanelComponent,
     ChatsTabComponent,
     AskBarComponent,
-    TalkIconComponent,
     AskIconComponent,
     TalkSelectionDirective,
     TalkDialogsComponent,
@@ -302,9 +309,6 @@ export class LocalHiringApplicantPage {
   });
 
   readonly pageTab = signal<'matching' | 'form'>('matching');
-  readonly collapsed = signal<Record<string, boolean>>({});
-  /** The reviewer comments under the finding: a slim bar until the user opens it. */
-  readonly commentsOpen = signal(false);
   readonly commentText = signal('');
   readonly posting = signal(false);
   readonly verifying = signal(false);
@@ -1012,10 +1016,6 @@ export class LocalHiringApplicantPage {
     return { intact: all.filter((f) => f.status === 'intact').length, total: all.length };
   }
 
-  toggleSection(section: string) {
-    this.collapsed.update((c) => ({ ...c, [section]: !c[section] }));
-  }
-
   /** A count of the header: only that status in the lists; again, all of them. */
   toggleFilter(status: FilterStatus) {
     this.filter.set(this.filter() === status ? null : status);
@@ -1090,18 +1090,6 @@ export class LocalHiringApplicantPage {
   }
 
   /** Post: the comment goes on the selected finding, under the logged-in user's name. */
-  /** Opens or closes the reviewer comments; opened, they scroll into view with the box ready to type in. */
-  toggleComments() {
-    const open = !this.commentsOpen();
-    this.commentsOpen.set(open);
-    if (!open) return;
-    setTimeout(() => {
-      const card = this.host.querySelector<HTMLElement>('[data-comments]');
-      card?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      card?.querySelector<HTMLTextAreaElement>('[data-comment-input]')?.focus({ preventScroll: true });
-    });
-  }
-
   async postComment() {
     const f = this.selected();
     const text = this.commentText().trim();
@@ -1174,14 +1162,101 @@ export class LocalHiringApplicantPage {
     return this.translate('applicantPage.ai.computed', { missing: this.num(c.missing), review: this.num(c.review) });
   }
 
-  /** The ring of the header: the AI match percent in the verdict's colour; a dash when there is no verdict. */
-  ring() {
-    const record = this.record();
+  /** The AI match, and how many of the requirements and the documents are in order: a ring each. */
+  readonly rings = computed(() => {
     const evaluated = this.evaluated();
-    const percent = evaluated ? Math.max(0, Math.min(100, Number(record?.aiMatchPercent) || 0)) : 0;
-    const tone = this.verdictTone();
-    const circumference = 2 * Math.PI * 34;
-    return { evaluated, percent, tone, dash: `${(circumference * percent) / 100} ${circumference}` };
+    const percent = evaluated ? Math.max(0, Math.min(100, Number(this.record()?.aiMatchPercent) || 0)) : 0;
+    const share = ({ intact, total }: { intact: number; total: number }) => (total ? intact / total : 0);
+    const requirements = this.sectionIntact('requirements');
+    const documents = this.sectionIntact('documents');
+    return {
+      text: evaluated ? `${this.num(percent)}%` : '–',
+      rings: [{ share: percent / 100, c: '1' }, { share: share(requirements), c: '2' }, { share: share(documents), c: '5' }],
+      parts: [
+        { c: '2', label: 'applicantPage.sections.requirements', ...requirements },
+        { c: '5', label: 'applicantPage.sections.documents', ...documents },
+      ],
+    };
+  });
+
+  // ── The page's title: where the applicant sits in the job, and who they are ──
+
+  readonly crumbs = computed<Crumb[]>(() => {
+    if (!this.job()) return [];
+    const pager = this.pager();
+    const place = pager ? [{ label: this.translate('applicantPage.pager.position', { n: this.num(pager.position), total: this.num(pager.total) }) }] : [];
+    return [
+      { label: this.referenceLine(), link: ['/local-hiring', 'advert', this.advertKey()] },
+      { label: this.jobTitle(), link: ['/local-hiring', this.jobId] },
+      ...place,
+    ];
+  });
+
+  subtitle(): string {
+    const { spec, inst, gpa } = this.facts();
+    return [spec, inst, gpa].filter(Boolean).join(this.translationService.isRtl() ? '، ' : ', ');
+  }
+
+  // ── The documents as small sheets ──
+
+  kindOfDocument(att: AttachmentCheckRow | null, title: string, received: boolean): DocKind {
+    return received ? docKind(att?.docType, title) : 'none';
+  }
+
+  /** A finding's status as the page's tones and icons. */
+  toneOf(status: FindingStatus): 'good' | 'wait' | 'bad' | 'plain' {
+    return ({ intact: 'good', review: 'wait', missing: 'bad', none: 'plain' } as const)[status];
+  }
+
+  iconOf(status: FindingStatus): IconName {
+    return ({ intact: 'check', review: 'warn', missing: 'close', none: 'minus' } as const)[status];
+  }
+
+  /** A finding or a file the person opened: the documents come back in place of the form. */
+  open(f: Finding) {
+    this.pageTab.set('matching');
+    this.select(f);
+    this.revealPanel();
+  }
+
+  openFile(tab: DocTab) {
+    this.pageTab.set('matching');
+    this.showFile(tab);
+  }
+
+  /** The document a finding is about, for its file name and its upload; null for a requirement. */
+  readonly selectedDocument = computed(() => {
+    const f = this.selected();
+    if (!f || this.isRequirementTile(f.tile)) return null;
+    const { att, attIndex } = f.tile;
+    return att ? { att, index: attIndex, uploadId: att.id || `doc-${attIndex + 1}` } : null;
+  });
+
+  askSelected(f: Finding) {
+    if (this.isRequirementTile(f.tile)) {
+      if (f.tile.row) this.askRequirement(f.tile.row, f.tile.rowIndex);
+    } else if (f.tile.att) {
+      this.askDocument(f.tile.att, f.tile.attIndex);
+    }
+  }
+
+  // ── The decision ──
+
+  /** The verdicts to choose from while the applicant waits for this person's screening; none otherwise. */
+  readonly verdictChoices = computed(() => {
+    const decision = this.decision();
+    if (!decision || !this.mayEdit() || decision.shownCard() !== 'screen') return [];
+    const ar = this.translationService.language() === 'ar';
+    const icon: Record<string, IconName> = { good: 'check', wait: 'clock', bad: 'close' };
+    return decision.verdicts.map((v) => ({
+      value: v.value, label: ar ? v.ar : v.en, hint: ar ? v.hintAr : v.hintEn, icon: icon[v.tone] || 'check', on: decision.choice() === v.value,
+    }));
+  });
+
+  /** A verdict chosen on the card: the panel opens with it, to write the comment and send it. */
+  chooseVerdict(value: string) {
+    this.decision()?.choose(value);
+    this.decisionOpen.set(true);
   }
 
   /** The AI verdict's colour in the page's colour language. */

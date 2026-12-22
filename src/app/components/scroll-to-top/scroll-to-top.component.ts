@@ -15,7 +15,6 @@ import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { Subscription } from 'rxjs';
 import { TranslatePipe } from '../../pipes/translate.pipe';
-import { environment } from '../../../environments/environment';
 
 @Component({
   selector: 'app-scroll-to-top',
@@ -37,24 +36,24 @@ import { environment } from '../../../environments/environment';
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
       }
       .scroll-top-btn:hover {
-        border-color: #0d7ecc;
-        color: #38bdf8;
-        box-shadow: 0 6px 20px rgba(13, 126, 204, 0.25);
+        border-color: var(--td-accent-ink);
+        color: var(--td-accent-ink);
+        box-shadow: 0 6px 20px color-mix(in srgb, var(--td-accent) 25%, transparent);
       }
       talentdesk-root.light .scroll-top-btn,
       :host-context(.light) .scroll-top-btn,
       .light .scroll-top-btn {
         background-color: #ffffff;
-        border: 1px solid var(--border-card, #cbd5e1);
-        color: #0f172a;
+        border: 1px solid var(--border-card, var(--td-line));
+        color: var(--td-ink);
         box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
       }
       talentdesk-root.light .scroll-top-btn:hover,
       :host-context(.light) .scroll-top-btn:hover,
       .light .scroll-top-btn:hover {
-        border-color: #0d7ecc;
-        color: #0d7ecc;
-        box-shadow: 0 6px 20px rgba(13, 126, 204, 0.2);
+        border-color: var(--td-accent-ink);
+        color: var(--td-accent-ink);
+        box-shadow: 0 6px 20px color-mix(in srgb, var(--td-accent) 20%, transparent);
       }
     `,
   ],
@@ -64,9 +63,9 @@ import { environment } from '../../../environments/environment';
       (click)="scrollToTop()"
       [attr.aria-label]="'common.scrollToTop' | translate"
       [title]="'common.scrollToTop' | translate"
-      class="scroll-top-btn absolute z-[9999] flex items-center justify-center w-10 h-10 rounded-full cursor-pointer transition-all duration-300 ease-out backdrop-blur-md group focus:outline-none focus:ring-2 focus:ring-[#0d7ecc]/40"
+      class="scroll-top-btn absolute z-[9999] flex items-center justify-center w-10 h-10 rounded-full cursor-pointer transition-all duration-300 ease-out backdrop-blur-md group focus:outline-none focus:ring-2 focus:ring-[var(--td-accent-ink)]/40"
       [ngClass]="[
-        hasAuthPanel ? 'bottom-20' : 'bottom-6 sm:bottom-8',
+        'bottom-6 sm:bottom-8',
         'right-6 rtl:right-auto rtl:left-6',
         isVisible()
           ? 'opacity-100 translate-y-0 pointer-events-auto scale-100'
@@ -93,7 +92,6 @@ export class ScrollToTopComponent implements OnInit, OnDestroy {
   private platformId = inject(PLATFORM_ID);
 
   isVisible = signal<boolean>(false);
-  hasAuthPanel = Boolean((environment as any).showTestAuthPanel === true);
 
   private readonly scrollThreshold = 220;
   private activeScrollElement: HTMLElement | null = null;

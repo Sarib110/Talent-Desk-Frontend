@@ -1,6 +1,5 @@
 import { Component, ElementRef, HostListener, inject, OnInit, OnDestroy, signal, computed, effect, untracked, ViewChild } from '@angular/core';
 import { HttpEventType } from '@angular/common/http';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -11,8 +10,7 @@ import { ToastService } from '../../services/toast.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
 import { ExtractionBatchesService } from '../../services/extraction-batches.service';
 import { BatchCvRecord, GeneralColumn, GeneralPosition, RecruitmentDataService } from '../../services/recruitment-data.service';
-import { GENERAL_HIRING_STYLES } from './general-hiring.styles';
-import { TalentDeskApiService } from '../../services/talentdesk-api.service';
+import { BatchShares, TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { saveBlob, saveCsv } from '../../services/file-save';
 import {
   GENERAL_HIRING_ACCEPT,
@@ -21,7 +19,7 @@ import {
   candidatesOf,
   cellValue,
   tableColumns,
-  verdictCounts,
+  outcomes,
   verdictKey,
 } from './general-hiring';
 import { CompareCandidatesModalComponent, CompareCandidateItem } from '../../components/compare-candidates-modal/compare-candidates-modal.component';
@@ -36,6 +34,9 @@ import {
   rowText,
 } from '../../components/talk/page-talk';
 import { cvStatusHint } from '../../utils/status-info';
+import { TONE_ICON, UI, cellsOf } from '../../components/ui';
+import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
+import { dayLabel } from '../../utils/day';
 import { AccessService } from '../../services/access.service';
 import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 import { BatchShareComponent } from '../../components/batch-share/batch-share.component';
@@ -50,154 +51,42 @@ const MEDIUM_CONFIDENCE = 85;
 @Component({
   selector: 'app-cv-extraction-batch-page',
   standalone: true,
-  imports: [ViewOnlyTagComponent, BatchShareComponent, CommonModule, FormsModule, RouterLink, TranslatePipe, PagerComponent, CompareCandidatesModalComponent, ...PAGE_TALK_IMPORTS],
+  imports: [ViewOnlyTagComponent, BatchShareComponent, BandActionsDirective, ...UI, FormsModule, RouterLink, TranslatePipe, PagerComponent, CompareCandidatesModalComponent, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './cv-extraction-batch.page.html',
-  styles: [PAGE_TALK_STYLES, GENERAL_HIRING_STYLES, `
-    /* One quiet card for what waits for a person: neutral, only each line's icon in its colour. */
-    /* The workbook's notes, quiet lines at the foot of the batch's card. */
-    .head-notes {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      margin: 0;
-      padding: 12px 0 0;
-      list-style: none;
-      border-top: 1px solid var(--border-divider);
+  styles: [PAGE_TALK_STYLES, `
+    .tops { display: grid; gap: 16px; }
+    @media (min-width: 1000px) {
+      .tops { grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); }
+      .tops--one { grid-template-columns: minmax(0, 1fr); }
     }
+    .big > span { height: 20px; }
+    .big--few > span { height: 40px; }
+    .share { display: flex; align-items: center; gap: 10px; min-height: 45px; }
+    .share + .share { border-top: 1px solid var(--td-hair); }
 
-    .head-notes li {
-      display: flex;
-      align-items: flex-start;
-      gap: 8px;
-      font-size: 11.5px;
-      line-height: 1.5;
-      color: var(--text-secondary);
+    .cvs { --cols: 16px minmax(0, 2.6fr) minmax(0, 1.5fr) minmax(0, 1.8fr) 126px 124px 176px; }
+    .positions { --cols: minmax(0, 2fr) minmax(0, 1.6fr) minmax(0, 1.2fr) minmax(0, 3fr) 16px; }
+    .positions .td-row { padding: 12px 20px; }
+    .positions .td-rows-head { padding-inline: 20px; }
+    .wraps { white-space: normal; }
+    .loose { grid-column: span 2; }
+    .exp { display: grid; grid-template-columns: minmax(40px, 110px) auto; align-items: center; justify-content: start; gap: 10px; }
+    .exp b { font-weight: 600; white-space: nowrap; }
+    .add-position { display: grid; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--td-line); }
+    @media (max-width: 1199.98px) {
+      .skills { display: none; }
+      .cvs { --cols: 16px minmax(0, 2.6fr) minmax(0, 1.4fr) 126px 124px 176px; }
     }
-
-    .head-notes svg {
-      width: 14px;
-      height: 14px;
-      flex-shrink: 0;
-      margin-top: 2px;
-      color: #38bdf8;
+    @media (min-width: 900px) {
+      .add-position { grid-template-columns: 2fr 1fr 1.5fr 1.5fr; }
+      .add-position > :last-child { grid-column: 1 / -1; }
     }
-
-    /* The positions' table: a row opens the position's candidates. */
-    .pcol-pos { width: 26%; }
-    .pcol-deg { width: 22%; }
-    .pcol-exp { width: 16%; }
-    .pcol-count { width: 9%; }
-    .pcol-res { width: 27%; }
-
-    .res-list {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .pcol-go { width: 44px; }
-
-    @container cand (max-width: 760px) {
-      .pcol-exp { display: none; }
-      .pcol-pos { width: 34%; }
-    }
-
-    .pos-row.is-loose > td:first-child .pos-icon {
-      background: rgba(148, 163, 184, 0.12);
-      color: var(--text-muted);
-    }
-
-    .clamp-2 {
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      line-height: 1.45;
-    }
-
-    .pos-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 36px;
-      height: 36px;
-      border-radius: 10px;
-      background: rgba(14, 165, 233, 0.12);
-      color: #38bdf8;
-    }
-
-    .pos-icon svg {
-      width: 18px;
-      height: 18px;
-    }
-
-    .pos-title {
-      min-width: 0;
-      line-height: 1.35;
-      transition: color 0.15s ease;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-    }
-
-    .pos-go {
-      width: 16px;
-      height: 16px;
-      color: var(--text-muted);
-      transition: color 0.15s ease;
-    }
-
-    .pos-row:hover .pos-go {
-      color: #38a3eb;
-    }
-
-    .confirm-chip {
-      padding: 1px 8px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      font-weight: 500;
-      color: #fbbf24;
-      background: rgba(245, 158, 11, 0.12);
-      white-space: nowrap;
-    }
-
-    :host-context(.light) .confirm-chip {
-      color: #b45309;
-    }
-
-    /* An older batch's CVs table. */
-    .cvs-thead {
-      background: var(--bg-table-header);
-      border-bottom: 1px solid var(--border-divider);
-    }
-
-    .cvs-row {
-      background: var(--bg-table-row);
-      border-bottom: 1px solid var(--border-divider);
-      transition: background-color 0.15s ease;
-    }
-
-    .cvs-row:last-child {
-      border-bottom: none;
-    }
-
-    .cvs-row:nth-child(even) {
-      background: var(--bg-table-row-alt);
-    }
-
-    .cvs-row:hover {
-      background: var(--table-row-hover);
-    }
-
-    .cvs-row--selected {
-      background: rgba(13, 126, 204, 0.14) !important;
-    }
-
-    :host-context(.light) .cvs-row--selected {
-      background: rgba(13, 126, 204, 0.07) !important;
+    @container rows (max-width: 819px) {
+      .cvs .pick { position: absolute; inset-inline-end: 16px; top: 16px; width: 18px; height: 18px; }
+      .cvs .td-who { padding-inline-end: 32px; }
+      .td-hide-card { display: none; }
+      .exp { grid-template-columns: 90px auto; }
     }
   `],
 })
@@ -271,9 +160,8 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
         position,
         title: position ? position.designation : this.t('generalHiring.positions.unplacedTitle'),
         code: position?.code || '',
-        counts: verdictCounts(list),
-        reading: list.filter((c) => c.status === 'Processing').length,
-        results: this.resultPills(list),
+        total: list.length,
+        parts: this.outcomeParts(list),
       };
     };
     const cards = positions.map((p) => card(p.id, p));
@@ -296,6 +184,25 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
   private readonly addFilesRequests = effect(() => {
     if (this.headerService.addFilesRequest() === 0) return;
     untracked(() => this.filePicker?.nativeElement.click());
+  });
+
+  /** The band over the page: the batch's name, how many CVs, who made it and when. */
+  private readonly header = effect(() => {
+    const lang = this.translationService.language();
+    const batch = this.batchRecord();
+    const found = this.found();
+    const day = dayLabel(batch?.createdAt.split(' at ')[0], lang);
+    const cvs = this.plural(this.isGeneral() ? 'generalHiring.head.candidates' : 'batchDetail.cvs', this.allCvs().length);
+    untracked(() =>
+      this.headerService.setOverride({
+        title: batch?.batchName || this.batchTitle || '…',
+        subtitle: batch
+          ? this.translationService.translate(batch.createdBy ? 'batchDetail.subtitle' : 'batchDetail.subtitleNoName', { cvs, date: day, name: batch.createdBy })
+          : found ? '' : this.t('batchDetail.notFound'),
+        mode: 'batch-detail',
+        crumbs: [{ label: this.t('workspace.tabs.cvExtraction'), link: ['/cv-extraction'] }],
+      }),
+    );
   });
 
   readonly allCvs = computed<BatchCvItem[]>(() => {
@@ -322,63 +229,81 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
     ];
   });
 
-  /** An older batch's tile is on while its CVs are filtered by it ("all" while they are not). */
-  tileOn(key: string): boolean {
-    return this.selectedStatus() === key;
-  }
-
-  /** An older batch's tile filters its CVs; clicking it again (or the first tile) shows them all. */
-  pickTile(key: string) {
-    this.selectedStatus.set(key === 'all' || this.selectedStatus() === key ? 'all' : key);
-    this.onFilterChange();
-  }
-
-  /** The pill beside the batch's name: a General batch shows one only while its CVs are being read (the tiles below
-   *  already say what waits for a person). */
-  readonly headState = computed<{ tone: 'ok' | 'warn' | 'wait'; label: string } | null>(() => {
-    this.translationService.language();
-    if (this.isGeneral()) {
-      if (this.processingCount() > 0) {
-        return {
-          tone: 'wait',
-          label: this.translationService.translate('generalHiring.head.reading', {
-            read: this.translationService.translateNumbers(this.readCount()),
-            total: this.translationService.translateNumbers(this.withCvCount()),
-          }),
-        };
-      }
-      return null;
-    }
-    if (this.needsReviewCount() > 0) return { tone: 'warn', label: this.t('batchDetail.status.needsReview') };
-    return { tone: 'ok', label: this.t('batchDetail.status.completed') };
-  });
-
-  /** "3 positions · 6 candidates". */
-  readonly headCounts = computed(() => {
-    this.translationService.language();
-    return `${this.plural('generalHiring.head.positions', this.positionsCount())} · ${this.plural('generalHiring.head.candidates', this.allCvs().length)}`;
-  });
-
-  /** An older batch's line under its name: department, details and code. */
+  /** An older batch's line under its squares: department, details and code. */
   oldSubline(): string {
-    return [this.batchDepartment, this.batchDetailsLine, this.batchCode ? `${this.t('batchDetail.meta.batchPrefix')} ${this.batchCode}` : '']
-      .filter(Boolean)
-      .join(' · ');
+    return [this.batchDepartment, this.batchDetailsLine, this.batchCode].filter(Boolean).join(', ');
   }
 
-  /** A position's results in words, one badge each and only those that have candidates: "2 meet", "1 without a CV". */
-  private resultPills(list: BatchCvItem[]): { key: string; tone: string; label: string }[] {
-    const counts = verdictCounts(list);
+  protected readonly icons = TONE_ICON;
+
+  protected num(value: number): string {
+    return this.translationService.translateNumbers(value);
+  }
+
+  /** The batch's CVs in groups for its squares: how General Hiring candidates did, or where an older batch's CVs stand. */
+  readonly parts = computed(() => {
+    this.translationService.language();
+    const list = this.allCvs();
+    if (this.isGeneral()) return this.outcomeParts(list);
+    const of = (status: string) => list.filter((cv) => cv.status === status).length;
     return [
-      { key: 'met', tone: 'ok', n: counts.met },
-      { key: 'check', tone: 'warn', n: counts.check },
-      { key: 'notMet', tone: 'bad', n: counts.notMet },
-      { key: 'reading', tone: 'wait', n: list.filter((c) => c.status === 'Processing').length },
-      { key: 'failed', tone: 'bad', n: list.filter((c) => c.status === 'Failed').length },
-      { key: 'noCv', tone: 'muted', n: list.filter((c) => c.status === 'No CV').length },
+      { key: 'confirmed', count: of('Completed'), c: '1' },
+      { key: 'toCheck', count: of('Needs Review'), c: '2' },
+      { key: 'reading', count: of('Processing'), c: 'soft' },
+      { key: 'failed', count: of('Failed'), c: '4' },
     ]
-      .filter((pill) => pill.n > 0)
-      .map((pill) => ({ key: pill.key, tone: pill.tone, label: this.plural(`generalHiring.positions.res${pill.key[0].toUpperCase()}${pill.key.slice(1)}`, pill.n) }));
+      .filter((part) => part.count > 0)
+      .map((part) => ({ ...part, label: this.translationService.translate(`cvExtraction.summary.${part.key}`, { n: this.num(part.count) }) }));
+  });
+  readonly cells = computed(() => cellsOf(this.parts(), 84));
+  readonly partsLine = computed(() => this.parts().map((part) => part.label).join(', '));
+
+  private outcomeParts(list: BatchCvItem[]) {
+    return outcomes(list).map((part) => ({
+      ...part,
+      label: this.translationService.translate(`generalHiring.outcome.${part.key}`, { n: this.num(part.count) }),
+    }));
+  }
+
+  readonly statusTabs = computed(() => {
+    this.translationService.language();
+    const count = (key: string) => this.allCvs().filter((cv) => cv.status === key).length;
+    return [
+      { key: 'all', label: this.t('cvExtraction.filters.all'), count: this.allCvs().length },
+      { key: 'Needs Review', label: this.t('batchDetail.status.needsReview'), count: count('Needs Review') },
+      { key: 'Completed', label: this.t('batchDetail.status.completed'), count: count('Completed') },
+      { key: 'Failed', label: this.t('batchDetail.status.failed'), count: count('Failed') },
+    ];
+  });
+
+  /** The longest experience in the batch: the other bars are drawn against it. */
+  readonly maxYears = computed(() => Math.max(1, ...this.allCvs().map((cv) => cv.experienceYears || 0)));
+
+  protected toneOf(cv: BatchCvItem): string {
+    return cv.status === 'Needs Review' ? 'wait' : cv.status === 'Failed' ? 'bad' : cv.status === 'Processing' ? 'plain' : 'good';
+  }
+
+  /** The CV's fields as ticks: the ones read, then the ones that were not found. */
+  protected segsOf(cv: BatchCvItem): string[] {
+    return cellsOf([{ count: cv.extractedFields, c: '1' }, { count: Math.max(0, cv.totalFields - cv.extractedFields), c: '2' }], 18);
+  }
+
+  protected firstToCheck(): string | undefined {
+    return this.allCvs().find((cv) => cv.status === 'Needs Review')?.id;
+  }
+
+  /** Who the batch is shared with, for its owner and the admins. */
+  protected readonly shares = signal<BatchShares['shares']>([]);
+  private readonly sharesOf = effect(() => {
+    if (this.access.ownsBatch(this.batchRecord())) untracked(() => void this.loadShares());
+  });
+
+  protected async loadShares() {
+    try {
+      this.shares.set((await firstValueFrom(this.api.getBatchShares(this.batchIdSignal()))).shares);
+    } catch {
+      /* the card then says only the owner and the admins open it */
+    }
   }
 
   /** A position's row opens its candidates ('none' = the candidates under no position). */
@@ -387,7 +312,7 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
   }
 
   /** "1 candidate" / "6 candidates": the key's One and Many forms ({n} in the latter). */
-  private plural(base: string, n: number): string {
+  protected plural(base: string, n: number): string {
     return n === 1 ? this.t(`${base}One`) : this.translationService.translate(`${base}Many`, { n: this.translationService.translateNumbers(n) });
   }
 
@@ -477,7 +402,7 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
       this.batchTitle = batch.batchName;
       this.batchPosition = batch.position;
       this.batchDepartment = batch.department;
-      this.batchDetailsLine = `Position · ${batch.specialization} · ${batch.employmentType} · ${batch.location}`;
+      this.batchDetailsLine = [batch.specialization, batch.employmentType, batch.location].filter(Boolean).join(', ');
       this.batchCode = batch.batchCode;
       this.batchCreatedLine = `Created ${batch.createdAt} · ${batch.createdBy}`;
       this.batchStatus = batch.status;
@@ -486,14 +411,6 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
     }
 
     this.startPolling();
-    this.headerService.setOverride({
-      title: this.batchTitle,
-      subtitle: batch
-        ? [this.isGeneral() ? this.t('generalHiring.batch.subtitle') : `Batch details · ${this.batchPosition}`, `Created ${batch.createdAt.split(' at ')[0]}${batch.createdBy ? ' by ' + batch.createdBy : ''}`].join(' · ')
-        : 'This batch could not be found; it may have been deleted.',
-      mode: 'batch-detail',
-      backRoute: '/cv-extraction',
-    });
   }
 
   ngOnDestroy() {
@@ -528,7 +445,6 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
     try {
       const batch = this.dataService.storeBatchDetail(await firstValueFrom(this.api.renameBatch(this.batchId, name)));
       this.batchTitle = batch.batchName;
-      this.headerService.setOverride({ ...(this.headerService.override() || {}), title: batch.batchName });
       this.renaming.set(false);
     } catch (err: any) {
       this.toastService.show(err?.error?.detail || this.t('generalHiring.errors.save'), 'error');
@@ -664,6 +580,10 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
       else next.add(id);
       return next;
     });
+  }
+
+  clearSelection() {
+    this.selectedIds.set(new Set());
   }
 
   onFilterChange() {

@@ -1,0 +1,51 @@
+<header class="td-band" [class.td-band--overlap]="overlap()">
+  <svg class="lines" aria-hidden="true" viewBox="0 0 1440 340" preserveAspectRatio="xMidYMid slice">
+    @for (line of lines; track line.d) {
+      <path [attr.d]="line.d" [attr.stroke-opacity]="line.opacity" />
+    }
+  </svg>
+
+  <div class="inner">
+    <div class="bar">
+      <a class="brand" routerLink="/home">
+        <svg aria-hidden="true" width="28" height="28" viewBox="0 0 30 30">
+          <path d="M3 5h24v7H18v15h-7V12H3z" fill="#fff" />
+          <circle cx="24" cy="23" r="4" fill="#ffab84" />
+        </svg>
+        <span>TalentDesk</span>
+      </a>
+
+      <nav class="no-scrollbar" [attr.aria-label]="'nav.label' | translate">
+        @for (item of items(); track item.id) {
+          <a [routerLink]="item.route" class="item" [class.is-active]="section() === item.id" [attr.aria-current]="section() === item.id ? 'page' : null" [attr.data-nav]="item.id">
+            {{ item.labelKey | translate }}
+            @if (item.count) {
+              <span class="count" [title]="'nav.waiting' | translate: { n: num(item.count) }">{{ num(item.count) }}</span>
+            }
+          </a>
+        }
+      </nav>
+
+      <div class="tools">
+        @if (!embedded) {
+          <button type="button" class="tool" (click)="translation.toggleLanguage()" [attr.lang]="translation.language() === 'en' ? 'ar' : 'en'" data-language>
+            {{ translation.language() === 'en' ? 'العربية' : 'English' }}
+          </button>
+          <button type="button" class="tool tool--icon" (click)="theme.toggleTheme()" [title]="themeLabel()" [attr.aria-label]="themeLabel()" data-theme-toggle>
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              @if (theme.theme() === 'dark') {
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2.5v2M12 19.500v2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M2.500 12h2M19.500 12h2M6.700 17.300l-1.400 1.400M18.700 5.300l-1.400 1.400" />
+              } @else {
+                <path d="M20.500 14.200A8.500 8.500 0 119.800 3.500a6.800 6.800 0 0010.700 10.700z" />
+              }
+            </svg>
+          </button>
+        }
+        <app-account-menu />
+      </div>
+    </div>
+
+    <ng-content />
+  </div>
+</header>

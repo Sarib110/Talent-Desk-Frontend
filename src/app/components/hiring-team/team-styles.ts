@@ -24,49 +24,28 @@ export const TEAM_STYLES = `
     font-size: 11px;
     border-width: 0;
   }
-  .tm-av[data-hue='0'] { background: rgba(13, 126, 204, 0.2); color: #38a3eb; }
-  .tm-av[data-hue='1'] { background: rgba(124, 110, 246, 0.2); color: #a89cf8; }
-  .tm-av[data-hue='2'] { background: rgba(16, 185, 129, 0.18); color: #34d399; }
-  .tm-av[data-hue='3'] { background: rgba(245, 158, 11, 0.18); color: #fbbf24; }
-  .tm-av[data-hue='4'] { background: rgba(244, 63, 94, 0.18); color: #fb7185; }
-  .tm-av[data-hue='5'] { background: rgba(6, 182, 212, 0.18); color: #22d3ee; }
-  :host-context(.light) .tm-av[data-hue='0'] { color: #0b6cb3; }
-  :host-context(.light) .tm-av[data-hue='1'] { color: #6d5ce6; }
-  :host-context(.light) .tm-av[data-hue='2'] { color: #047857; }
-  :host-context(.light) .tm-av[data-hue='3'] { color: #b45309; }
-  :host-context(.light) .tm-av[data-hue='4'] { color: #be123c; }
-  :host-context(.light) .tm-av[data-hue='5'] { color: #0e7490; }
+  .tm-av[data-hue='0'] { background: color-mix(in srgb, var(--td-accent) 20%, transparent); color: var(--td-accent-ink); }
+  .tm-av[data-hue='1'] { background: rgba(124, 110, 246, 0.2); color: var(--td-violet); }
+  .tm-av[data-hue='2'] { background: rgba(16, 185, 129, 0.18); color: var(--td-ok); }
+  .tm-av[data-hue='3'] { background: rgba(245, 158, 11, 0.18); color: var(--td-warn); }
+  .tm-av[data-hue='4'] { background: rgba(244, 63, 94, 0.18); color: var(--td-bad); }
+  .tm-av[data-hue='5'] { background: rgba(6, 182, 212, 0.18); color: var(--td-accent-ink); }
+  :host-context(.light) .tm-av[data-hue='0'] { color: var(--td-accent-ink); }
+  :host-context(.light) .tm-av[data-hue='1'] { color: var(--td-violet); }
+  :host-context(.light) .tm-av[data-hue='2'] { color: var(--td-ok); }
+  :host-context(.light) .tm-av[data-hue='3'] { color: var(--td-warn); }
+  :host-context(.light) .tm-av[data-hue='4'] { color: var(--td-bad); }
+  :host-context(.light) .tm-av[data-hue='5'] { color: var(--td-accent-ink); }
   .tm-av.is-me {
-    box-shadow: 0 0 0 1.5px #0d7ecc;
+    box-shadow: 0 0 0 1.5px var(--td-accent-ink);
   }
 
-  .tm-role {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 500;
-    line-height: 16px;
-    white-space: nowrap;
-    border: 1px solid transparent;
-  }
-  .tm-role::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 999px;
-    background: currentColor;
-  }
-  .tm-role[data-role='admin'] { background: rgba(124, 110, 246, 0.14); border-color: rgba(124, 110, 246, 0.28); color: #a89cf8; }
-  .tm-role[data-role='screener'] { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.26); color: #fbbf24; }
-  .tm-role[data-role='reviewer'] { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.26); color: #38bdf8; }
-  .tm-role[data-role='viewer'] { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.3); color: #cbd5e1; }
-  :host-context(.light) .tm-role[data-role='admin'] { color: #6d28d9; }
-  :host-context(.light) .tm-role[data-role='screener'] { color: #b45309; }
-  :host-context(.light) .tm-role[data-role='reviewer'] { color: #0369a1; }
-  :host-context(.light) .tm-role[data-role='viewer'] { color: #475569; }
+  .tm-role { display: inline-flex; align-items: center; flex: none; padding: 3px 9px; border-radius: 6px; font-size: 13px; font-weight: 600; line-height: 1.3; white-space: nowrap; }
+  .tm-role[data-role='admin'] { background: var(--td-inverse); color: var(--td-inverse-ink); }
+  .tm-role[data-role='screener'] { background: var(--td-ok-tint); color: var(--td-ok); }
+  .tm-role[data-role='reviewer'] { background: var(--td-warn-tint); color: var(--td-warn); }
+  .tm-role[data-role='viewer'] { box-shadow: inset 0 0 0 1px var(--td-line); color: var(--td-t2); }
+
 
   .tm-you {
     display: inline-flex;
@@ -76,10 +55,10 @@ export const TEAM_STYLES = `
     font-size: 10px;
     font-weight: 500;
     line-height: 16px;
-    background: rgba(13, 126, 204, 0.15);
-    color: #38a3eb;
+    background: color-mix(in srgb, var(--td-accent) 15%, transparent);
+    color: var(--td-accent-ink);
   }
-  :host-context(.light) .tm-you { color: #0b6cb3; }
+  :host-context(.light) .tm-you { color: var(--td-accent-ink); }
 
   /* The hover card: fixed to the screen, so the table's sideways scroll box never clips it. */
   .tm-card {

@@ -1,0 +1,56 @@
+<div class="frame">
+  <section class="form-side">
+    <div class="top">
+      <span class="brand">
+        <svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30">
+          <path d="M3 5h24v7H18v15h-7V12H3z" fill="currentColor" />
+          <circle cx="24" cy="23" r="4" fill="#e8663c" />
+        </svg>
+        TalentDesk
+      </span>
+      <span class="flex gap-2">
+        <button type="button" class="td-btn td-btn--sm" (click)="i18n.toggleLanguage()" [attr.lang]="i18n.language() === 'en' ? 'ar' : 'en'" data-language>{{ i18n.language() === 'en' ? 'العربية' : 'English' }}</button>
+        <button type="button" class="td-btn td-btn--sm td-btn--icon" (click)="theme.toggleTheme()" [title]="themeLabel()" [attr.aria-label]="themeLabel()"><app-icon [name]="theme.theme() === 'dark' ? 'sun' : 'moon'" /></button>
+      </span>
+    </div>
+    <main class="form"><ng-content /></main>
+    <p class="td-note">{{ 'auth.footer' | translate }}</p>
+  </section>
+
+  <section class="show" aria-hidden="true">
+    <svg class="lines" viewBox="0 0 960 1000" preserveAspectRatio="xMidYMid slice">
+      @for (line of lines; track line.d) { <path [attr.d]="line.d" [attr.stroke-opacity]="line.opacity" /> }
+    </svg>
+    <div class="show-in">
+      <p class="headline">{{ 'auth.show.title' | translate }}</p>
+      <p class="lead">{{ 'auth.show.text' | translate }}</p>
+
+      <div class="board">
+        <div class="td-panel board-main">
+          <div class="board-head"><b>{{ 'auth.show.board' | translate }}</b><span class="td-chip" data-tone="brand">{{ i18n.translateNumbers(12) }}</span></div>
+          @for (p of people(); track p.job) {
+            <div class="person">
+              <app-avatar [name]="p.name" [size]="40" />
+              <span class="min-w-0 flex-1"><b class="td-name">{{ p.name }}</b><span class="td-sub">{{ p.job }}</span></span>
+              <span class="td-chip note" [attr.data-tone]="p.tone">{{ p.note | translate }}</span>
+              <app-score-ring [value]="p.match" [tone]="p.tone" [size]="46" />
+            </div>
+          }
+        </div>
+        <div class="td-panel board-side">
+          <span class="td-note">{{ 'home.kpi.applicants' | translate }}</span>
+          <b class="td-figure">{{ i18n.translateNumbers(248) }}</b>
+          <span class="bars">@for (bar of bars; track $index) { <span [style.height.%]="bar"></span> }</span>
+        </div>
+        <div class="td-panel board-docs">
+          <span class="td-note">{{ 'auth.show.documents' | translate }}</span>
+          <span class="td-marks">
+            @for (state of ['completed', 'completed', 'completed', 'check', 'missing']; track $index) {
+              <span class="td-box" [attr.data-state]="state">@if (state === 'completed') { <app-icon name="check" /> } @else if (state === 'check') { <app-icon name="warn" /> }</span>
+            }
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

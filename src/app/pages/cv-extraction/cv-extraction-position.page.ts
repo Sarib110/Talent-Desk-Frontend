@@ -1,12 +1,11 @@
 import { Component, ElementRef, HostListener, OnDestroy, OnInit, ViewChild, computed, effect, inject, signal, untracked } from '@angular/core';
 import { HttpEventType } from '@angular/common/http';
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { PagerComponent } from '../../components/pager/pager.component';
-import { Crumb, PageCrumbsComponent } from '../../components/page-crumbs/page-crumbs.component';
 import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
@@ -24,19 +23,18 @@ import {
   candidatesOf,
   cellValue,
   columnsByRole,
-  initials,
   isNotStated,
   isStated,
-  markTone,
+  outcomes,
   personLine,
   placeLine,
   roleValue,
   tableColumns,
-  verdictCounts,
+  verdictChip,
   verdictKey,
-  verdictTone,
 } from './general-hiring';
-import { GENERAL_HIRING_STYLES } from './general-hiring.styles';
+import { TONE_ICON, UI, cellsOf } from '../../components/ui';
+import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
 import { AccessService } from '../../services/access.service';
 import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 
@@ -48,64 +46,29 @@ import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 @Component({
   selector: 'app-cv-extraction-position-page',
   standalone: true,
-  imports: [ViewOnlyTagComponent, CommonModule, FormsModule, TranslatePipe, PagerComponent, PageCrumbsComponent, ...PAGE_TALK_IMPORTS],
+  imports: [ViewOnlyTagComponent, BandActionsDirective, NgTemplateOutlet, FormsModule, TranslatePipe, PagerComponent, ...UI, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './cv-extraction-position.page.html',
-  styles: [PAGE_TALK_STYLES, GENERAL_HIRING_STYLES, `
-    .row-menu {
-      position: absolute;
-      inset-inline-end: 0;
-      top: calc(100% + 4px);
-      z-index: 30;
-      width: 240px;
-      padding: 4px;
-      border-radius: 10px;
-      border: 1px solid var(--border-card);
-      background: var(--bg-card);
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
-      text-align: start;
-    }
+  styles: [PAGE_TALK_STYLES, `
+    .tops { display: grid; gap: 16px; }
+    @media (min-width: 1000px) { .tops { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+    .squares > span { height: 20px; }
+    .minimums { margin: 4px 0 0; }
+    .minimums > div { display: flex; justify-content: space-between; gap: 24px; padding-block: 11px; }
+    .minimums > div + div { border-top: 1px solid var(--td-hair); }
+    dt { flex: none; color: var(--td-t2); }
+    dd { margin: 0; font-weight: 600; text-align: end; }
+    .edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; }
+    .whole { grid-column: 1 / -1; }
 
-    .row-menu--up {
-      top: auto;
-      bottom: calc(100% + 4px);
-    }
-
-    .row-item {
-      display: flex;
-      align-items: center;
-      width: 100%;
-      min-width: 0;
-      padding: 7px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      color: var(--text-primary);
-      text-align: start;
-      cursor: pointer;
-    }
-
-    .row-item:hover {
-      background: var(--table-row-hover);
-    }
-
-    .row-item--danger {
-      color: #fb7185;
-    }
-
-    .row-label {
-      padding: 8px 10px 4px;
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: var(--text-muted);
-    }
-
-    .row-sep {
-      height: 1px;
-      margin: 4px 6px;
-      background: var(--border-divider);
-    }
+    .people { --cols: minmax(0, 2.2fr) minmax(0, 2fr) minmax(0, 1.4fr) minmax(0, 1.6fr) 150px 36px; }
+    @media (max-width: 1199.98px) { .people { --cols: minmax(0, 2.2fr) minmax(0, 2fr) minmax(0, 1.4fr) 150px 36px; } }
+    .value { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .unsure { color: var(--td-warn); }
+    .menu-label { display: block; padding: 8px 10px 4px; font-size: 12px; font-weight: 600; color: var(--td-t3); }
+    .skeleton { display: inline-block; width: 64px; height: 10px; border-radius: 999px; background: var(--td-track); animation: read-pulse 1.2s ease-in-out infinite; }
+    @keyframes read-pulse { 50% { opacity: 0.4; } }
+    @container rows (max-width: 819px) { .people .td-actions { position: absolute; inset-inline-end: 10px; top: 14px; } .people .td-who { padding-inline-end: 36px; } }
   `],
 })
 export class CvExtractionPositionPage extends PageTalkHost implements OnInit, OnDestroy {
@@ -119,9 +82,8 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
 
   protected readonly accept = GENERAL_HIRING_ACCEPT;
   protected readonly verdictKey = verdictKey;
-  protected readonly verdictTone = verdictTone;
-  protected readonly initials = initials;
-  protected readonly markTone = markTone;
+  protected readonly chipOf = verdictChip;
+  protected readonly icons = TONE_ICON;
   protected readonly notStated = isNotStated;
   protected readonly stated = isStated;
   @ViewChild('filePicker') private filePicker?: ElementRef<HTMLInputElement>;
@@ -162,11 +124,6 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
     untracked(() => this.filePicker?.nativeElement.click());
   });
 
-  readonly crumbs = computed<Crumb[]>(() => [
-    { label: this.t('workspace.tabs.cvExtraction'), link: ['/cv-extraction'] },
-    { label: this.batchRecord()?.batchName || '…', link: ['/cv-extraction', this.batchIdSignal()] },
-    { label: this.title() },
-  ]);
 
   // ── The tiles and the table's filters ──
 
@@ -175,30 +132,39 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
   readonly currentPage = signal(1);
   readonly pageSize = 10;
 
-  readonly tiles = computed(() => {
-    const counts = verdictCounts(this.candidates());
+  /** The candidates in groups by how they did: the squares and their legend. */
+  readonly parts = computed(() => {
+    this.translationService.language();
+    return outcomes(this.candidates()).map((part) => ({
+      ...part,
+      label: this.translationService.translate(`generalHiring.outcome.${part.key}`, { n: this.translationService.translateNumbers(part.count) }),
+    }));
+  });
+  readonly cells = computed(() => cellsOf(this.parts(), 63));
+
+  /** The table's tabs: everyone, the verdicts, and the states that hold someone (or are filtered by). */
+  readonly tabs = computed(() => {
+    this.translationService.language();
+    const list = this.candidates();
+    const tab = (key: string, labelKey: string, always = false) => ({
+      key, always, label: this.t(labelKey), count: list.filter((cv) => candidateMatches(cv, '', key)).length,
+    });
     return [
-      { key: 'all', labelKey: 'generalHiring.overview.candidates', value: counts.total, tone: 'blue' },
-      { key: 'met', labelKey: 'generalHiring.overview.met', value: counts.met, tone: 'ok' },
-      { key: 'check', labelKey: 'generalHiring.overview.check', value: counts.check, tone: 'warn' },
-      { key: 'notMet', labelKey: 'generalHiring.overview.notMet', value: counts.notMet, tone: 'bad' },
-    ];
+      tab('all', 'cvExtraction.filters.all', true),
+      tab('met', 'generalHiring.verdict.met', true),
+      tab('check', 'generalHiring.verdict.check', true),
+      tab('notMet', 'generalHiring.verdict.notMet', true),
+      tab('notEvaluated', 'generalHiring.verdict.notEvaluated'),
+      tab('processing', 'generalHiring.row.reading'),
+      tab('noCv', 'generalHiring.status.noCv'),
+      tab('failed', 'generalHiring.row.failed'),
+    ].filter((t) => t.always || t.count > 0 || this.verdictFilter() === t.key);
   });
 
-  pickTile(key: string) {
-    this.verdictFilter.set(key === 'all' || this.verdictFilter() === key ? 'all' : key);
+  pickTab(key: string) {
+    this.verdictFilter.set(key);
     this.currentPage.set(1);
   }
-
-  readonly filterLabel = computed(() => {
-    this.translationService.language();
-    const keys: Record<string, string> = {
-      met: 'generalHiring.verdict.met', check: 'generalHiring.verdict.check', notMet: 'generalHiring.verdict.notMet',
-      notEvaluated: 'generalHiring.verdict.notEvaluated', processing: 'generalHiring.row.reading',
-      noCv: 'generalHiring.status.noCv', failed: 'generalHiring.row.failed',
-    };
-    return this.t(keys[this.verdictFilter()] || 'generalHiring.filter.all');
-  });
 
   readonly visibleCandidates = computed(() =>
     this.candidates().filter((cv) => candidateMatches(cv, this.searchQuery(), this.verdictFilter())),
@@ -339,7 +305,6 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
     try {
       this.dataService.storeBatchDetail(await firstValueFrom(this.api.updateBatchPosition(this.batchId, p.id, body)));
       this.editing.set(false);
-      this.setHeader();
       if (p.minDegree !== body.min_degree || p.minExperience !== body.min_experience) {
         this.toastService.show(this.t('generalHiring.positions.recheckStarted'), 'info');
         setTimeout(() => void this.dataService.loadBatchDetail(this.batchId, true), 5000);
@@ -370,11 +335,9 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
     if (show) this.verdictFilter.set(show);
     // Ask Gemini about this batch: the backend reads it and its candidates itself (page_talk.py).
     this.talk.openPage(batchScope(this.batchId), 'batch', pageWords('batch'));
-    this.setHeader();
     await this.dataService.loadBatchDetail(this.batchId, true);
     const record = this.batchRecord();
     this.found.set(!!record && (this.positionId() === 'none' || !!this.position()));
-    this.setHeader();
     this.poll = setInterval(() => {
       if (this.readingCount() > 0) void this.dataService.loadBatchDetail(this.batchId, true);
     }, 4000);
@@ -385,12 +348,20 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
     if (this.poll) clearInterval(this.poll);
   }
 
+  private readonly header = effect(() => {
+    this.translationService.language();
+    this.setHeader();
+  });
+
   private setHeader() {
     this.headerService.setOverride({
       title: this.title(),
-      subtitle: this.translationService.translate('generalHiring.position.headerSubtitle', { batch: this.batchRecord()?.batchName || '' }),
+      subtitle: [this.position()?.code, this.countLabel(this.candidates().length)].filter(Boolean).join(', '),
       mode: 'batch-detail',
-      backRoute: `/cv-extraction/${this.batchId}`,
+      crumbs: [
+        { label: this.t('workspace.tabs.cvExtraction'), link: ['/cv-extraction'] },
+        { label: this.batchRecord()?.batchName || '…', link: ['/cv-extraction', this.batchId] },
+      ],
     });
   }
 
@@ -407,7 +378,7 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
       [this.t('generalHiring.positions.code'), p?.code || '-'],
       [this.t('generalHiring.positions.minDegree'), p?.minDegree || '-'],
       [this.t('generalHiring.positions.minExperience'), p?.minExperience || '-'],
-      ...this.tiles().map((tile) => [this.t(tile.labelKey), tile.value] as const),
+      ...this.tabs().map((tab) => [tab.label, tab.count] as const),
       ['Batch', this.batchRecord()?.batchName || ''],
     ]);
     return pageContext('overview', this.title(), text, 'batch');

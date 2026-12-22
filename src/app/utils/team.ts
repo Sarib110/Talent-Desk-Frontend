@@ -21,6 +21,9 @@ export interface TeamMember {
   builtIn?: 'super' | 'settings' | null;
   /** False for an admin by setting nobody added on the page (listed, nothing stored to remove). */
   stored?: boolean;
+  /** For an admin: whether the person has a password here, was sent a link to choose one, or neither. */
+  signIn?: 'active' | 'invited' | 'none';
+  lastSignInAt?: string | null;
   addedBy?: string;
   addedAt?: string | null;
 }

@@ -15,13 +15,17 @@ import { LocalHiringApplicantPage } from './pages/local-hiring/local-hiring-appl
 import { OnboardingPage } from './pages/onboarding/onboarding.page';
 import { OnboardingCandidatePage } from './pages/onboarding/onboarding-candidate.page';
 import { LockdownScreenComponent } from './pages/lockdown/lockdown-page';
-import { authGuard } from './services/auth.guard';
+import { SetPasswordPage } from './pages/sign-in/set-password.page';
+import { SignInPage } from './pages/sign-in/sign-in.page';
+import { authGuard, guestGuard } from './services/auth.guard';
 
 export const routes: Routes = [
+  { path: 'login', component: SignInPage, canActivate: [guestGuard], title: 'Sign in · TalentDesk' },
+  { path: 'set-password', component: SetPasswordPage, title: 'Choose a password · TalentDesk' },
   {
     path: 'lockdown',
     component: LockdownScreenComponent,
-    title: 'ACCESS DENIED',
+    title: 'TalentDesk',
   },
   {
     path: '',

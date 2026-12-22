@@ -122,19 +122,19 @@ const ROLES: BatchShareRole[] = ['editor', 'viewer'];
       select, input { border-radius: 8px; border: 1px solid var(--border-card); background: var(--bg-card); color: var(--text-primary); font-size: 12px; }
       select { padding: 5px 8px; cursor: pointer; }
       input { width: 100%; margin-top: 8px; padding: 8px 12px; }
-      select:focus, input:focus { outline: none; border-color: #0d7ecc; }
+      select:focus, input:focus { outline: none; border-color: var(--td-accent-ink); }
       .x { flex-shrink: 0; padding: 6px; border-radius: 8px; color: var(--text-muted); cursor: pointer; }
       .x svg { width: 14px; height: 14px; }
       .x:hover { background: var(--bg-hover); color: var(--text-primary); }
-      .x.is-danger:hover { color: #f43f5e; }
+      .x.is-danger:hover { color: var(--td-c4); }
       .add-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
       .seg { display: inline-flex; padding: 2px; border-radius: 8px; border: 1px solid var(--border-card); }
       .seg button { padding: 3px 10px; border-radius: 6px; font-size: 11.5px; color: var(--text-secondary); cursor: pointer; }
-      .seg button.is-on { background: rgba(13, 126, 204, 0.18); color: var(--text-primary); }
+      .seg button.is-on { background: color-mix(in srgb, var(--td-accent) 18%, transparent); color: var(--text-primary); }
       .options { max-height: 220px; overflow-y: auto; }
       .option { cursor: pointer; }
       .option:hover, .option:focus-visible { background: var(--bg-hover); outline: none; }
-      .plus { padding-inline: 8px; color: #38a3eb; }
+      .plus { padding-inline: 8px; color: var(--td-accent-ink); }
       button:disabled, select:disabled { opacity: 0.55; cursor: default; }
     `,
   ],

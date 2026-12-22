@@ -1,290 +1,149 @@
-<div class="animate-fadeIn space-y-6">
-  <!-- Header -->
-  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-    <div>
-      <button
-        type="button"
-        (click)="cancel()"
-        class="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] mb-1.5 cursor-pointer">
-        <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-        </svg>
-        <span>{{ translationService.language() === 'ar' ? 'العودة إلى إعلانات الوظائف' : 'Back to Job Announcements' }}</span>
-      </button>
-      <h1 class="text-lg font-semibold text-[var(--text-primary)]">
-        {{ translationService.language() === 'ar' ? 'مراجعة وتعديل بيانات الإعلان الوظيفي' : 'Review & Edit Extracted Job Announcement' }}
-      </h1>
-      <p class="text-xs text-[var(--text-muted)] mt-0.5">
-        {{ translationService.language() === 'ar'
-          ? 'تحقق من المسمى الوظيفي والشروط والمستندات المطلوبة المستخرجة من الصورة، وعدّلها قبل الإنشاء.'
-          : 'Verify and edit the extracted job title, eligibility requirements, and required documents before publishing.' }}
-      </p>
-    </div>
+<div class="animate-fadeIn">
+  <ng-template appBandActions>
+    <button type="button" class="td-btn td-btn--glass" (click)="cancel()" [disabled]="isSaving()">{{ 'newJob.cancel' | translate }}</button>
+    <button type="button" class="td-btn td-btn--brand" (click)="submit()" [disabled]="isSaving()"><app-icon [name]="isSaving() ? 'sync' : 'check'" [class.animate-spin]="isSaving()" />{{ 'newJob.create' | translate }}</button>
+  </ng-template>
 
-    <div class="flex items-center gap-2.5 shrink-0">
-      <button
-        type="button"
-        (click)="cancel()"
-        [disabled]="isSaving()"
-        class="header-btn px-4 py-2 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40">
-        {{ translationService.language() === 'ar' ? 'إلغاء' : 'Cancel' }}
-      </button>
-      <button
-        type="button"
-        (click)="submit()"
-        [disabled]="isSaving()"
-        class="bg-[#0d7ecc] hover:bg-[#0b6cb3] disabled:opacity-50 text-white px-5 py-2 rounded-lg text-xs font-medium flex items-center gap-2 cursor-pointer shadow-sm">
-        <svg *ngIf="isSaving()" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-          <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-        </svg>
-        <span>{{ translationService.language() === 'ar' ? 'إنشاء الإعلان الوظيفي' : 'Create Job Announcement' }}</span>
-      </button>
-    </div>
-  </div>
+  @let summary = isAr ? draft.extractedSummaryAr || draft.extractedSummary : draft.extractedSummary;
+  @let document = isLoadingPreview() || previewObjectUrl();
+  <div class="page" [class.is-wide]="!document && !summary">
+    @if (document || summary) {
+      <!-- What was uploaded, beside what the AI read from it. -->
+      <div class="td-stack left">
+        @if (document) {
+          <section class="td-panel overflow-clip">
+            <h2 class="paper-head">{{ 'newJob.announcement' | translate }}</h2>
+            <div class="tray">
+              @if (previewObjectUrl()) {
+                <img [src]="previewObjectUrl()" [alt]="'newJob.announcement' | translate" />
+              } @else {
+                <app-icon name="sync" [size]="22" class="animate-spin" />
+              }
+            </div>
+          </section>
+        }
+        @if (summary) {
+          <section class="td-panel td-pad">
+            <h2 class="td-title">{{ 'newJob.summary' | translate }}</h2>
+            <p class="td-note mt-2 leading-relaxed" dir="auto">{{ summary }}</p>
+          </section>
+        }
+      </div>
+    }
 
-  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-    <!-- Left Column: Uploaded Image Preview + Summary -->
-    <div *ngIf="isLoadingPreview() || previewObjectUrl() || draft.extractedSummary" class="lg:col-span-4 space-y-4">
-      <section *ngIf="isLoadingPreview() || previewObjectUrl()" class="surface-card rounded-xl p-4 space-y-2.5">
-        <h2 class="text-xs font-semibold text-[var(--text-primary)]">
-          {{ translationService.language() === 'ar' ? 'صورة الإعلان المرفوعة' : 'Uploaded Announcement Image' }}
-        </h2>
-        <div *ngIf="isLoadingPreview()" class="py-12 flex items-center justify-center">
-          <svg class="w-5 h-5 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-          </svg>
-        </div>
-        <img *ngIf="previewObjectUrl()" [src]="previewObjectUrl()" alt="Job announcement" class="w-full rounded-lg border border-[var(--border-card)] object-contain max-h-[520px]" />
-      </section>
-
-      <section *ngIf="draft.extractedSummary || draft.extractedSummaryAr" class="surface-card rounded-xl p-4 space-y-1.5">
-        <div class="text-xs font-semibold text-sky-400">
-          {{ isAr ? 'ملخص الاستخراج' : 'AI Extraction Summary' }}
-        </div>
-        <p class="text-xs text-[var(--text-secondary)] leading-relaxed">{{ isAr ? (draft.extractedSummaryAr || draft.extractedSummary) : draft.extractedSummary }}</p>
-      </section>
-    </div>
-
-    <!-- Right Column: Editable Job Data -->
-    <div [ngClass]="(isLoadingPreview() || previewObjectUrl() || draft.extractedSummary || draft.extractedSummaryAr) ? 'lg:col-span-8' : 'lg:col-span-12'" class="space-y-5">
-      <!-- Core Details -->
-      <section class="surface-card rounded-xl p-5 space-y-4">
-        <h2 class="text-sm font-semibold text-[var(--text-primary)]">
-          {{ isAr ? 'البيانات الأساسية للوظيفة' : 'Job Announcement Details' }}
-        </h2>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-          <div class="space-y-1.5">
-            <label class="block text-[11px] text-[var(--text-muted)]">
-              {{ isAr ? 'اسم الوظيفة' : 'Job Title' }}
-            </label>
-            <input *ngIf="!isAr" [(ngModel)]="draft.titleEn" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
-            <input *ngIf="isAr" [(ngModel)]="draft.titleAr" type="text" dir="rtl" class="field-input w-full px-3 py-2 rounded-lg" />
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block text-[11px] text-[var(--text-muted)]">
-              {{ isAr ? 'عنوان الحملة / الإعلان' : 'Campaign Title' }}
-            </label>
-            <input *ngIf="!isAr" [(ngModel)]="draft.campaignTitle" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
-            <input *ngIf="isAr" [(ngModel)]="draft.campaignTitleAr" type="text" dir="rtl" class="field-input w-full px-3 py-2 rounded-lg" />
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block text-[11px] text-[var(--text-muted)]">
-              {{ isAr ? 'الجهة / الشركة' : 'Company / Organization' }}
-            </label>
-            <input *ngIf="!isAr" [(ngModel)]="draft.companyName" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
-            <input *ngIf="isAr" [(ngModel)]="draft.companyNameAr" type="text" dir="rtl" class="field-input w-full px-3 py-2 rounded-lg" />
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block text-[11px] text-[var(--text-muted)]">
-              {{ isAr ? 'الرمز المرجعي' : 'Reference Code' }}
-            </label>
-            <input [(ngModel)]="draft.referenceCode" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
-          </div>
-
-          <div class="space-y-1.5 sm:col-span-2">
-            <label class="block text-[11px] text-[var(--text-muted)]">
-              {{ isAr ? 'فترة التقديم' : 'Application Period' }}
-            </label>
-            <input *ngIf="!isAr" [(ngModel)]="draft.applicationPeriod" type="text" class="field-input w-full px-3 py-2 rounded-lg" />
-            <input *ngIf="isAr" [(ngModel)]="draft.applicationPeriodAr" type="text" dir="rtl" class="field-input w-full px-3 py-2 rounded-lg" />
-          </div>
-        </div>
-
-        <!-- Requirement Tags -->
-        <div class="space-y-2 pt-1">
-          <label class="block text-[11px] text-[var(--text-muted)]">
-            {{ isAr ? 'الوسوم المختصرة' : 'Requirement Tags' }}
+    <div class="td-stack">
+      <section class="td-panel td-pad">
+        <h2 class="td-title">{{ 'newJob.job' | translate }}</h2>
+        <!-- Each field is kept in both languages; the page edits the one it is shown in. -->
+        <div class="fields">
+          @if (isAr) {
+            <label><span class="td-label">{{ 'newJob.title' | translate }}</span><input class="td-field" name="titleAr" [(ngModel)]="draft.titleAr" /></label>
+            <label><span class="td-label">{{ 'newJob.advert' | translate }}</span><input class="td-field" name="campaignAr" [(ngModel)]="draft.campaignTitleAr" /></label>
+            <label><span class="td-label">{{ 'newJob.company' | translate }}</span><input class="td-field" name="companyAr" [(ngModel)]="draft.companyNameAr" /></label>
+          } @else {
+            <label><span class="td-label">{{ 'newJob.title' | translate }}</span><input class="td-field" name="titleEn" [(ngModel)]="draft.titleEn" /></label>
+            <label><span class="td-label">{{ 'newJob.advert' | translate }}</span><input class="td-field" name="campaign" [(ngModel)]="draft.campaignTitle" /></label>
+            <label><span class="td-label">{{ 'newJob.company' | translate }}</span><input class="td-field" name="company" [(ngModel)]="draft.companyName" /></label>
+          }
+          <label><span class="td-label">{{ 'newJob.reference' | translate }}</span><input class="td-field" name="reference" [(ngModel)]="draft.referenceCode" /></label>
+          <label class="whole"><span class="td-label">{{ 'newJob.period' | translate }}</span>
+            @if (isAr) { <input class="td-field" name="periodAr" [(ngModel)]="draft.applicationPeriodAr" /> } @else { <input class="td-field" name="period" [(ngModel)]="draft.applicationPeriod" /> }
           </label>
-          <div class="flex items-center flex-wrap gap-2">
-            <span
-              *ngFor="let tag of activeTags; let i = index"
-              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/5 border border-[var(--border-card)] text-[11px] text-[var(--text-secondary)]">
-              <span>{{ tag }}</span>
-              <button type="button" (click)="removeTag(i)" class="text-rose-400 hover:text-rose-300 cursor-pointer">&times;</button>
-            </span>
-            <div class="inline-flex items-center gap-1.5">
-              <input
-                [(ngModel)]="newTag"
-                (keyup.enter)="addTag()"
-                type="text"
-                [placeholder]="isAr ? 'إضافة وسم...' : 'Add tag...'"
-                class="field-input px-2.5 py-1 rounded text-[11px] w-36" />
-              <button type="button" (click)="addTag()" class="px-2.5 py-1 rounded bg-white/10 hover:bg-white/15 text-[11px] cursor-pointer">+</button>
+          <div class="whole">
+            <span class="td-label">{{ 'newJob.tags' | translate }}</span>
+            <div class="flex flex-wrap items-center gap-2">
+              @for (tag of activeTags; track $index) {
+                <span class="td-chip"><span class="truncate">{{ tag }}</span><button type="button" class="cursor-pointer" (click)="removeTag($index)" [attr.aria-label]="('newJob.remove' | translate) + ': ' + tag"><app-icon name="close" [size]="13" /></button></span>
+              }
+              <input class="td-field tag" name="tag" [(ngModel)]="newTag" (keyup.enter)="addTag()" [placeholder]="'newJob.addTag' | translate" [attr.aria-label]="'newJob.addTag' | translate" />
+              <button type="button" class="td-btn td-btn--icon" (click)="addTag()" [attr.aria-label]="'newJob.addTag' | translate"><app-icon name="add" /></button>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Eligibility Requirements -->
-      <section class="surface-card rounded-xl p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-semibold text-[var(--text-primary)]">
-              {{ translationService.language() === 'ar' ? 'شروط الأهلية والمتطلبات' : 'Job Eligibility Requirements' }}
-            </h2>
-            <p class="text-[11px] text-[var(--text-muted)]">
-              {{ translationService.language() === 'ar'
-                ? 'سيتم تقييم كل متقدم تلقائياً بناءً على هذه الشروط.'
-                : 'Every applicant will be dynamically evaluated against these rules.' }}
-            </p>
-          </div>
-          <button
-            type="button"
-            (click)="addRequirement()"
-            class="px-3 py-1.5 rounded-lg bg-[#0d7ecc]/15 border border-[#0d7ecc]/35 text-sky-400 hover:bg-[#0d7ecc]/25 text-xs font-medium cursor-pointer">
-            + {{ translationService.language() === 'ar' ? 'إضافة شرط' : 'Add Requirement' }}
-          </button>
+      <!-- Every applicant is checked against these. One opens to be changed. -->
+      <section class="td-panel td-pad" data-requirements>
+        <div class="td-head">
+          <h2 class="td-title">{{ 'newJob.requirements' | translate }}</h2>
+          <button type="button" class="td-link" (click)="addRequirement()">{{ 'newJob.addOne' | translate }}</button>
         </div>
-
-        <div class="space-y-2.5">
-          <div
-            *ngFor="let req of draft.requirements; let i = index"
-            class="p-3 rounded-lg bg-white/[0.02] border border-[var(--border-card)] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs">
-            <input
-              *ngIf="!isAr"
-              [(ngModel)]="req.label"
-              type="text"
-              placeholder="Requirement label (e.g. Age under 28 years)"
-              class="field-input sm:col-span-6 px-2.5 py-1.5 rounded" />
-            <input
-              *ngIf="isAr"
-              [(ngModel)]="req.labelAr"
-              type="text"
-              dir="rtl"
-              placeholder="وصف الشرط (مثلاً: العمر أقل من 28 سنة)"
-              class="field-input sm:col-span-6 px-2.5 py-1.5 rounded" />
-            <select [(ngModel)]="req.category" class="field-input sm:col-span-2 px-2 py-1.5 rounded">
-              <option value="age">Age</option>
-              <option value="nationality">Nationality</option>
-              <option value="education">Education</option>
-              <option value="gpa">GPA</option>
-              <option value="experience">Experience</option>
-              <option value="gender">Gender</option>
-              <option value="validity">Doc Validity</option>
-              <option value="other">Other</option>
-            </select>
-            <input
-              *ngIf="!isAr"
-              [(ngModel)]="req.rule"
-              type="text"
-              placeholder="Rule (e.g. max_age: 28)"
-              class="field-input sm:col-span-3 px-2.5 py-1.5 rounded" />
-            <input
-              *ngIf="isAr"
-              [(ngModel)]="req.ruleAr"
-              type="text"
-              dir="rtl"
-              placeholder="القاعدة (مثلاً: الحد الأقصى للعمر 28)"
-              class="field-input sm:col-span-3 px-2.5 py-1.5 rounded" />
-            <div class="sm:col-span-1 flex items-center justify-end gap-2">
-              <button type="button" (click)="removeRequirement(i)" class="text-rose-400 hover:text-rose-300 p-1 cursor-pointer" title="Remove">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
-          </div>
-          <div *ngIf="draft.requirements.length === 0" class="text-xs text-[var(--text-muted)] py-3 text-center">
-            {{ translationService.language() === 'ar' ? 'لا توجد شروط مضافة بعد.' : 'No requirements added yet.' }}
-          </div>
+        <p class="td-note">{{ 'newJob.requirementsHint' | translate }}</p>
+        <div class="lines">
+          @for (req of draft.requirements; track req.id) {
+            @let label = (isAr ? req.labelAr || req.label : req.label) || '';
+            @let rule = (isAr ? req.ruleAr || req.rule : req.rule) || '';
+            @if (openRow() === req.id) {
+              <div class="editor">
+                @if (isAr) {
+                  <label class="whole"><span class="td-label">{{ 'newJob.requirement' | translate }}</span><input class="td-field" [(ngModel)]="req.labelAr" [placeholder]="'newJob.requirementExample' | translate" /></label>
+                } @else {
+                  <label class="whole"><span class="td-label">{{ 'newJob.requirement' | translate }}</span><input class="td-field" [(ngModel)]="req.label" [placeholder]="'newJob.requirementExample' | translate" /></label>
+                }
+                <label><span class="td-label">{{ 'newJob.kind' | translate }}</span>
+                  <select class="td-field" [(ngModel)]="req.category">
+                    @for (kind of requirementKinds; track kind) { <option [value]="kind">{{ 'newJob.kinds.' + kind | translate }}</option> }
+                  </select>
+                </label>
+                <label><span class="td-label">{{ 'newJob.rule' | translate }}</span>
+                  @if (isAr) { <input class="td-field" [(ngModel)]="req.ruleAr" [placeholder]="'newJob.ruleExample' | translate" /> } @else { <input class="td-field" [(ngModel)]="req.rule" [placeholder]="'newJob.ruleExample' | translate" /> }
+                </label>
+                <div class="whole flex justify-between gap-2">
+                  <button type="button" class="td-btn td-btn--sm td-btn--danger" (click)="removeRequirement($index)">{{ 'newJob.remove' | translate }}</button>
+                  <button type="button" class="td-btn td-btn--sm" (click)="openRow.set(null)">{{ 'newJob.done' | translate }}</button>
+                </div>
+              </div>
+            } @else {
+              <div class="line" [class.is-unclear]="!label || !rule">
+                <span class="td-mark" [attr.data-tone]="label && rule ? 'good' : 'wait'"><app-icon [name]="label && rule ? 'check' : 'warn'" [size]="14" /></span>
+                <div class="td-who-text"><b class="title" dir="auto">{{ label || ('newJob.unnamed' | translate) }}</b><span class="td-note block" dir="auto">{{ rule || ('newJob.noRule' | translate) }}</span></div>
+                <button type="button" class="td-btn td-btn--sm" (click)="openRow.set(req.id)">{{ 'newJob.edit' | translate }}</button>
+              </div>
+            }
+          } @empty {
+            <p class="td-note py-4">{{ 'newJob.noRequirements' | translate }}</p>
+          }
         </div>
       </section>
 
-      <!-- Required Documents -->
-      <section class="surface-card rounded-xl p-5 space-y-3">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-semibold text-[var(--text-primary)]">
-              {{ translationService.language() === 'ar' ? 'المستندات المطلوبة' : 'Required Documents' }}
-            </h2>
-            <p class="text-[11px] text-[var(--text-muted)]">
-              {{ translationService.language() === 'ar'
-                ? 'سيقوم الذكاء الاصطناعي بفحص هذه المستندات عند رفعها من المتقدمين والتحقق من صلاحيتها.'
-                : 'Applicants will upload these documents and AI will scan expiry dates & extract fields.' }}
-            </p>
-          </div>
-          <button
-            type="button"
-            (click)="addDocument()"
-            class="px-3 py-1.5 rounded-lg bg-[#0d7ecc]/15 border border-[#0d7ecc]/35 text-sky-400 hover:bg-[#0d7ecc]/25 text-xs font-medium cursor-pointer">
-            + {{ translationService.language() === 'ar' ? 'إضافة مستند' : 'Add Document' }}
-          </button>
+      <section class="td-panel td-pad" data-documents>
+        <div class="td-head">
+          <h2 class="td-title">{{ 'newJob.documents' | translate }}</h2>
+          <button type="button" class="td-link" (click)="addDocument()">{{ 'newJob.addOne' | translate }}</button>
         </div>
-
-        <div class="space-y-2.5">
-          <div
-            *ngFor="let doc of draft.requiredDocuments; let i = index"
-            class="p-3 rounded-lg bg-white/[0.02] border border-[var(--border-card)] grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs">
-            <input
-              *ngIf="!isAr"
-              [(ngModel)]="doc.title"
-              type="text"
-              placeholder="Document title (e.g. Civil ID)"
-              class="field-input sm:col-span-4 px-2.5 py-1.5 rounded" />
-            <input
-              *ngIf="isAr"
-              [(ngModel)]="doc.titleAr"
-              type="text"
-              dir="rtl"
-              placeholder="اسم المستند (مثلاً: البطاقة المدنية)"
-              class="field-input sm:col-span-4 px-2.5 py-1.5 rounded" />
-            <select [(ngModel)]="doc.docType" class="field-input sm:col-span-3 px-2 py-1.5 rounded">
-              <option value="civil_id">Civil ID</option>
-              <option value="passport">Passport</option>
-              <option value="certificate">Certificate / Degree</option>
-              <option value="transcript">Transcript</option>
-              <option value="other">Other Document</option>
-            </select>
-            <input
-              *ngIf="!isAr"
-              [(ngModel)]="doc.description"
-              type="text"
-              placeholder="Verification note (e.g. Must not be expired)"
-              class="field-input sm:col-span-4 px-2.5 py-1.5 rounded" />
-            <input
-              *ngIf="isAr"
-              [(ngModel)]="doc.descriptionAr"
-              type="text"
-              dir="rtl"
-              placeholder="ما يجب التحقق منه"
-              class="field-input sm:col-span-4 px-2.5 py-1.5 rounded" />
-            <div class="sm:col-span-1 flex items-center justify-end gap-2">
-              <button type="button" (click)="removeDocument(i)" class="text-rose-400 hover:text-rose-300 p-1 cursor-pointer" title="Remove">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                </svg>
-              </button>
-            </div>
-          </div>
-          <div *ngIf="draft.requiredDocuments.length === 0" class="text-xs text-[var(--text-muted)] py-3 text-center">
-            {{ translationService.language() === 'ar' ? 'لا توجد مستندات مطلوبة مضافة بعد.' : 'No required documents added yet.' }}
-          </div>
+        <p class="td-note">{{ 'newJob.documentsHint' | translate }}</p>
+        <div class="lines">
+          @for (doc of draft.requiredDocuments; track doc.id) {
+            @let title = (isAr ? doc.titleAr || doc.title : doc.title) || '';
+            @let note = (isAr ? doc.descriptionAr || doc.description : doc.description) || '';
+            @if (openRow() === doc.id) {
+              <div class="editor">
+                <label><span class="td-label">{{ 'newJob.document' | translate }}</span>
+                  @if (isAr) { <input class="td-field" [(ngModel)]="doc.titleAr" [placeholder]="'newJob.documentExample' | translate" /> } @else { <input class="td-field" [(ngModel)]="doc.title" [placeholder]="'newJob.documentExample' | translate" /> }
+                </label>
+                <label><span class="td-label">{{ 'newJob.kind' | translate }}</span>
+                  <select class="td-field" [(ngModel)]="doc.docType">
+                    @for (kind of documentKinds; track kind) { <option [value]="kind">{{ 'newJob.docs.' + kind | translate }}</option> }
+                  </select>
+                </label>
+                <label class="whole"><span class="td-label">{{ 'newJob.check' | translate }}</span>
+                  @if (isAr) { <input class="td-field" [(ngModel)]="doc.descriptionAr" [placeholder]="'newJob.checkExample' | translate" /> } @else { <input class="td-field" [(ngModel)]="doc.description" [placeholder]="'newJob.checkExample' | translate" /> }
+                </label>
+                <div class="whole flex justify-between gap-2">
+                  <button type="button" class="td-btn td-btn--sm td-btn--danger" (click)="removeDocument($index)">{{ 'newJob.remove' | translate }}</button>
+                  <button type="button" class="td-btn td-btn--sm" (click)="openRow.set(null)">{{ 'newJob.done' | translate }}</button>
+                </div>
+              </div>
+            } @else {
+              <div class="line" [class.is-unclear]="!title">
+                <span class="td-mark" [attr.data-tone]="title ? 'good' : 'wait'"><app-icon [name]="title ? 'file' : 'warn'" [size]="14" /></span>
+                <div class="td-who-text"><b class="title" dir="auto">{{ title || ('newJob.unnamed' | translate) }}</b><span class="td-note block" dir="auto">{{ note || ('newJob.docs.' + (doc.docType || 'other') | translate) }}</span></div>
+                <button type="button" class="td-btn td-btn--sm" (click)="openRow.set(doc.id)">{{ 'newJob.edit' | translate }}</button>
+              </div>
+            }
+          } @empty {
+            <p class="td-note py-4">{{ 'newJob.noDocuments' | translate }}</p>
+          }
         </div>
       </section>
     </div>

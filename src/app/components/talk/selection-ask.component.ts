@@ -39,7 +39,7 @@ import { TalkSelectionDirective } from './talk-selection.directive';
         color: var(--selection-ask-text);
         font-size: 12px;
         font-weight: 600;
-        font-family: 'Cairo', sans-serif;
+        font-family: var(--font-arabic);
         box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
         cursor: pointer;
         animation: selection-ask-in 0.12s ease-out;
@@ -48,7 +48,7 @@ import { TalkSelectionDirective } from './talk-selection.directive';
         display: block;
         width: 14px;
         height: 14px;
-        color: #818cf8;
+        color: var(--td-violet);
       }
       .selection-ask:hover {
         border-color: rgba(129, 140, 248, 0.8);

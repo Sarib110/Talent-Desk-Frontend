@@ -4,271 +4,200 @@
     <app-talk-panel class="panel" />
   }
 
-  <div class="main space-y-6" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
+  <div class="main td-stack" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
   <input #filePicker type="file" class="sr-only" multiple [accept]="accept" (change)="onPickFiles($event)" />
-  <!-- General Hiring › the batch › the position -->
-  <app-page-crumbs class="talk-keep" [items]="crumbs()" data-crumbs />
+
+  <ng-template appBandActions>
+    @if (batchRecord() && !mayEdit()) {
+      <app-view-only-tag />
+    }
+    <app-talk-actions [context]="candidatesContext()" />
+  </ng-template>
 
   @if (!found()) {
-    <div class="surface-card rounded-xl p-5 text-sm text-[var(--text-secondary)]">{{ 'generalHiring.position.notFound' | translate }}</div>
+    <p class="td-panel td-empty">{{ 'generalHiring.position.notFound' | translate }}</p>
   } @else {
-  <!-- The position: its name and code (edited in place), its minimums, and how its candidates did as tiles that filter
-       the table below (a second click shows them all again). -->
-  <section data-section="overview" class="batch-head rounded-xl p-5 space-y-4" [class.talk-focused]="focusesSection('overview')">
-    @if (position() && editing()) {
-      <form class="grid grid-cols-1 md:grid-cols-5 gap-2" (submit)="savePosition($event)">
-        <input class="filter-control rounded-lg px-3 py-2 text-xs md:col-span-2" name="designation" [(ngModel)]="draft.designation" [placeholder]="'generalHiring.positions.designation' | translate" />
-        <input class="filter-control rounded-lg px-3 py-2 text-xs" name="code" [(ngModel)]="draft.code" [placeholder]="'generalHiring.positions.code' | translate" />
-        <input class="filter-control rounded-lg px-3 py-2 text-xs" name="minDegree" [(ngModel)]="draft.minDegree" [placeholder]="'generalHiring.positions.minDegree' | translate" />
-        <input class="filter-control rounded-lg px-3 py-2 text-xs" name="minExperience" [(ngModel)]="draft.minExperience" [placeholder]="'generalHiring.positions.minExperience' | translate" />
-        <div class="md:col-span-5 flex items-center justify-between gap-2 flex-wrap">
-          <span class="text-[11px] text-[var(--text-muted)]">{{ 'generalHiring.positions.recheckNote' | translate }}</span>
-          <div class="flex gap-2">
+  <!-- How its candidates did, and its minimums (edited in place). -->
+  <div class="tops">
+    <section data-section="overview" class="td-panel td-pad flex flex-col gap-3" [class.talk-focused]="focusesSection('overview')">
+      <div class="td-head">
+        <h2 class="td-title">{{ 'generalHiring.outcome.title' | translate }}</h2>
+        <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askAbout(overviewContext())" [title]="'talk.askGemini' | translate" [attr.aria-label]="'talk.askGemini' | translate"></button>
+      </div>
+      <div class="td-cells squares" aria-hidden="true">
+        @for (cell of cells(); track $index) { <span [attr.data-c]="cell"></span> } @empty { <span data-c="none"></span> }
+      </div>
+      <ul class="td-legend">
+        @for (part of parts(); track part.key) {
+          <li><span class="td-dot" [attr.data-c]="part.c"></span>{{ part.label }}</li>
+        } @empty {
+          <li>{{ 'generalHiring.positions.empty' | translate }}</li>
+        }
+      </ul>
+    </section>
+
+    <section class="td-panel td-pad">
+      <div class="td-head">
+        <h2 class="td-title">{{ 'generalHiring.positions.minimums' | translate }}</h2>
+        @if (position() && mayEdit() && !editing()) {
+          <button type="button" class="td-link" (click)="startEdit()">{{ 'generalHiring.positions.edit' | translate }}</button>
+        }
+      </div>
+      @if (position() && editing()) {
+        <form class="edit" (submit)="savePosition($event)">
+          <label><span class="td-label">{{ 'generalHiring.positions.designation' | translate }}</span><input class="td-field" name="designation" [(ngModel)]="draft.designation" /></label>
+          <label><span class="td-label">{{ 'generalHiring.positions.code' | translate }}</span><input class="td-field" name="code" [(ngModel)]="draft.code" /></label>
+          <label><span class="td-label">{{ 'generalHiring.positions.minDegree' | translate }}</span><input class="td-field" name="minDegree" [(ngModel)]="draft.minDegree" /></label>
+          <label><span class="td-label">{{ 'generalHiring.positions.minExperience' | translate }}</span><input class="td-field" name="minExperience" [(ngModel)]="draft.minExperience" /></label>
+          <p class="td-note whole">{{ 'generalHiring.positions.recheckNote' | translate }}</p>
+          <div class="whole flex flex-wrap justify-end gap-2">
             @if (!candidates().length) {
-              <button type="button" class="gh-btn gh-btn--danger" (click)="deletePosition()">{{ 'generalHiring.actions.delete' | translate }}</button>
+              <button type="button" class="td-btn td-btn--danger me-auto" (click)="deletePosition()">{{ 'generalHiring.actions.delete' | translate }}</button>
             }
-            <button type="button" class="gh-btn" (click)="editing.set(false)">{{ 'generalHiring.actions.cancel' | translate }}</button>
-            <button type="submit" class="gh-btn gh-btn--primary" [disabled]="!draft.designation.trim()">{{ 'generalHiring.actions.save' | translate }}</button>
+            <button type="button" class="td-btn" (click)="editing.set(false)">{{ 'generalHiring.actions.cancel' | translate }}</button>
+            <button type="submit" class="td-btn td-btn--brand" [disabled]="!draft.designation.trim()">{{ 'generalHiring.actions.save' | translate }}</button>
           </div>
-        </div>
-      </form>
-    } @else {
-      <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-        <div class="flex items-start gap-3.5 min-w-0">
-          <span class="head-icon" aria-hidden="true">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-          </span>
-          <div class="min-w-0 space-y-2">
-            <div>
-              <div class="flex items-center gap-2.5 flex-wrap">
-                <h2 class="text-lg font-semibold text-[var(--text-primary)] leading-tight" data-position-title>{{ title() }}</h2>
-                @if (position()?.code) {
-                  <span class="code-chip">{{ position()?.code }}</span>
-                }
-                @if (batchRecord() && !mayEdit()) {
-                  <app-view-only-tag />
-                }
-                @if (position() && mayEdit()) {
-                  <button type="button" class="icon-btn" (click)="startEdit()" [title]="'generalHiring.positions.edit' | translate" [attr.aria-label]="'generalHiring.positions.edit' | translate">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.232 5.232l3.536 3.536M4 20h4l10.5-10.5a2.5 2.5 0 00-3.536-3.536L4 16.5V20z" /></svg>
-                  </button>
-                }
-                @if (readingCount() > 0) {
-                  <span class="state-pill" data-tone="wait">
-                    <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>
-                    {{ 'generalHiring.positions.readingCount' | translate: { n: translationService.translateNumbers(readingCount()) } }}
-                  </span>
-                }
-              </div>
-              <p class="text-xs text-[var(--text-muted)] mt-1">{{ batchRecord()?.batchName }} · {{ countLabel(candidates().length) }}</p>
-            </div>
-            @if (position(); as p) {
-              <div class="flex flex-wrap gap-2">
-                <span class="req-tag">
-                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 14l9-5-9-5-9 5 9 5zm0 0l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" /></svg>
-                  <span class="text-[var(--text-muted)]">{{ 'generalHiring.positions.minDegree' | translate }}</span>
-                  <span>{{ p.minDegree || ('generalHiring.positions.notGiven' | translate) }}</span>
-                </span>
-                <span class="req-tag">
-                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                  <span class="text-[var(--text-muted)]">{{ 'generalHiring.positions.minExperience' | translate }}</span>
-                  <span>{{ p.minExperience || ('generalHiring.positions.notGiven' | translate) }}</span>
-                </span>
-              </div>
-            } @else {
-              <p class="text-[11px] text-[var(--text-muted)]">{{ 'generalHiring.position.unplacedHint' | translate }}</p>
-            }
-          </div>
-        </div>
-        @if (!focusesSection('overview')) {
-          <div class="shrink-0">
-            <button reportAskButton type="button" [disabled]="talk.working()" (click)="askAbout(overviewContext())"></button>
-          </div>
-        }
-      </div>
-    }
-
-    <div class="tiles" role="group" [attr.aria-label]="'generalHiring.head.filterBy' | translate">
-      @for (tile of tiles(); track tile.key) {
-        <button type="button" class="tile" [attr.data-tone]="tile.tone" [class.is-on]="verdictFilter() === tile.key" [attr.aria-pressed]="verdictFilter() === tile.key"
-          [attr.data-tile]="tile.key" (click)="pickTile(tile.key)">
-          <span class="tile-label"><span class="tile-dot"></span>{{ tile.labelKey | translate }}</span>
-          <span class="tile-value">
-            {{ translationService.translateNumbers(tile.value) }}
-            @if (tile.key !== 'all') {
-              <span class="tile-of">/ {{ translationService.translateNumbers(candidates().length) }}</span>
-            }
-          </span>
-          <span class="tile-track"><span class="tile-fill" [style.width.%]="candidates().length ? (100 * tile.value) / candidates().length : 0"></span></span>
-        </button>
+        </form>
+      } @else if (position()) {
+        @let p = position()!;
+        <dl class="minimums">
+          <div><dt>{{ 'generalHiring.table.degree' | translate }}</dt><dd>{{ p.minDegree || ('generalHiring.positions.notGiven' | translate) }}</dd></div>
+          <div><dt>{{ 'generalHiring.table.experience' | translate }}</dt><dd>{{ p.minExperience || ('generalHiring.positions.notGiven' | translate) }}</dd></div>
+        </dl>
+      } @else {
+        <p class="td-note mt-2">{{ 'generalHiring.position.unplacedHint' | translate }}</p>
       }
-    </div>
-  </section>
+    </section>
+  </div>
 
-  <!-- The candidates: five plain columns; a candidate opens their CV and the values read from it. -->
-  <section class="space-y-5 pt-6">
-    <div class="talk-keep flex flex-wrap items-end justify-between gap-3">
-      <div class="space-y-0.5">
-        <h2 class="text-base font-semibold text-[var(--text-primary)]">{{ 'generalHiring.position.candidatesTitle' | translate }}</h2>
-        <p class="text-xs text-[var(--text-muted)]">{{ 'generalHiring.position.candidatesHint' | translate }}</p>
-      </div>
-      <app-talk-actions [context]="candidatesContext()" />
-    </div>
+  @if (talk.tab() === 'chats') {
+    <app-chats-tab />
+  }
 
-    @if (talk.tab() === 'chats') {
-      <app-chats-tab />
-    }
-
-    <div data-section="cvs" class="space-y-4" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('cvs')">
-      <div class="flex flex-wrap items-center gap-2.5">
-        <div class="relative w-full max-w-full sm:w-[30rem]">
-          <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input type="search" class="filter-control w-full rounded-lg ps-9 pe-3 py-2 text-xs placeholder:text-[var(--text-muted)]"
-            [placeholder]="'generalHiring.positions.search' | translate" [attr.aria-label]="'generalHiring.positions.search' | translate"
-            [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event); currentPage.set(1)" />
-        </div>
-        @if (verdictFilter() !== 'all') {
-          <button type="button" class="filter-chip" (click)="pickTile('all')" data-filter-chip>
-            {{ 'generalHiring.filter.showing' | translate: { label: filterLabel() } }}
-            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-            <span class="sr-only">{{ 'generalHiring.filter.clear' | translate }}</span>
-          </button>
+  <!-- The candidates: one opens their CV and the values read from it. -->
+  <section data-section="cvs" class="td-panel" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('cvs')">
+    <div class="td-tools td-tools--in talk-keep">
+      <div class="td-tabs" role="tablist" [attr.aria-label]="'generalHiring.head.filterBy' | translate">
+        @for (tab of tabs(); track tab.key) {
+          <button type="button" role="tab" class="td-tab" [class.is-on]="verdictFilter() === tab.key" [attr.aria-selected]="verdictFilter() === tab.key" [attr.data-tile]="tab.key"
+            (click)="pickTab(tab.key)">{{ tab.label }} <b>{{ translationService.translateNumbers(tab.count) }}</b></button>
         }
       </div>
+      <label class="td-search">
+        <app-icon name="search" />
+        <input type="search" class="td-field" [placeholder]="'generalHiring.positions.search' | translate" [attr.aria-label]="'generalHiring.positions.search' | translate"
+          [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event); currentPage.set(1)" />
+      </label>
+    </div>
 
-      <div class="surface-card rounded-xl">
-        <div class="cand-wrap">
-          <table class="cand-table w-full text-xs">
-            <thead>
-              <tr>
-                <th class="col-person rounded-ss-xl">{{ 'generalHiring.table.candidate' | translate }}</th>
-                <th class="col-degree">{{ 'generalHiring.table.degree' | translate }}</th>
-                <th class="col-exp">{{ 'generalHiring.table.experience' | translate }}</th>
-                <th class="col-job">{{ 'generalHiring.table.currentJob' | translate }}</th>
-                <th class="col-result">{{ 'generalHiring.table.result' | translate }}</th>
-                <th class="col-actions rounded-se-xl"><span class="sr-only">{{ 'batchDetail.table.actions' | translate }}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (cv of pagedCandidates(); track cv.id; let i = $index) {
-                @let read = isRead(cv);
-                <tr class="cand-row" [class.is-link]="read" [attr.data-row]="cv.id" [class.talk-row-focused]="isFocusedRow('cvs', cv.id)"
-                    [attr.title]="read ? ('generalHiring.row.open' | translate) : null" (click)="read && openCandidate(cv)">
-                  <td class="col-person">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                      <span class="avatar" aria-hidden="true">{{ initials(cv.candidate || cv.cvName) }}</span>
-                      <div class="min-w-0">
-                        <div class="font-medium text-[var(--text-primary)] truncate" [title]="cv.candidate || cv.cvName">{{ cv.candidate || cv.cvName }}</div>
-                        <div class="sub">{{ personOf(cv) }}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td class="col-degree">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <ng-container *ngTemplateOutlet="value; context: { $implicit: cellOf(cv, 'degree'), cv: cv }" />
-                      <ng-container *ngTemplateOutlet="mark; context: { $implicit: read ? cv.degreeCheck : null, what: 'degree' }" />
-                    </div>
-                    @let year = cellOf(cv, 'awardedYear');
-                    @if (stated(year)) {
-                      <div class="sub">{{ 'generalHiring.row.awarded' | translate: { year: year!.text } }}</div>
-                    }
-                  </td>
-                  <td class="col-exp">
-                    <div class="flex items-center gap-1.5 min-w-0">
-                      <ng-container *ngTemplateOutlet="value; context: { $implicit: cellOf(cv, 'totalExperience'), cv: cv }" />
-                      <ng-container *ngTemplateOutlet="mark; context: { $implicit: read ? cv.experienceCheck : null, what: 'experience' }" />
-                    </div>
-                  </td>
-                  <td class="col-job">
-                    <ng-container *ngTemplateOutlet="value; context: { $implicit: cellOf(cv, 'currentEmployer'), cv: cv }" />
-                    <div class="sub">{{ placeOf(cv) }}</div>
-                  </td>
-                  <td class="col-result">
-                    @if (read) {
-                      <span class="verdict-badge" [ngClass]="verdictTone(cv.requirement)" [title]="cv.remarks || ''">{{ verdictKey(cv.requirement) | translate }}</span>
-                      @if (cv.status === 'Needs Review') {
-                        <div class="sub sub--warn">{{ 'generalHiring.row.valuesToConfirm' | translate }}</div>
-                      }
-                    } @else if (cv.status === 'Processing') {
-                      <span class="verdict-badge tone-wait">
-                        <svg class="w-3 h-3 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle><path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path></svg>
-                        {{ 'generalHiring.row.reading' | translate }}
-                      </span>
-                    } @else if (cv.status === 'No CV') {
-                      <span class="verdict-badge tone-warn" [title]="'generalHiring.status.noCvHint' | translate">{{ 'generalHiring.status.noCv' | translate }}</span>
-                    } @else {
-                      <span class="verdict-badge tone-bad" [title]="cv.error || ''">{{ 'generalHiring.row.failed' | translate }}</span>
-                    }
-                  </td>
-                  <td class="col-actions" (click)="$event.stopPropagation()">
-                    <div class="relative flex justify-end">
-                      <button type="button" class="icon-btn" [disabled]="!mayEdit() && !read" (click)="toggleMenu(cv.id)" [attr.aria-expanded]="menuFor() === cv.id"
-                        [attr.aria-label]="'generalHiring.row.menu' | translate" [title]="'generalHiring.row.menu' | translate" data-row-menu>
-                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
-                      </button>
-                      @if (menuFor() === cv.id) {
-                        <div class="row-menu" [class.row-menu--up]="i >= pagedCandidates().length - 2 && pagedCandidates().length > 3" role="menu">
-                          @if (read) {
-                            <button type="button" role="menuitem" class="row-item" (click)="openCandidate(cv)">{{ 'generalHiring.row.open' | translate }}</button>
-                          } @else if (cv.status === 'No CV' && mayEdit()) {
-                            <button type="button" role="menuitem" class="row-item" (click)="menuFor.set(null); filePicker.click()">{{ 'generalHiring.row.addCv' | translate }}</button>
-                          }
-                          @if (mayEdit() && moveTargets().length) {
-                            <div class="row-label">{{ 'generalHiring.row.moveTo' | translate }}</div>
-                            @for (p of moveTargets(); track p.id) {
-                              <button type="button" role="menuitem" class="row-item" [title]="p.designation" (click)="moveCandidate(cv, p.id)">
-                                <span class="truncate">{{ p.code ? p.code + ' · ' : '' }}{{ p.designation }}</span>
-                              </button>
-                            }
-                          }
-                          @if (mayEdit()) {
-                            <div class="row-sep"></div>
-                            <button type="button" role="menuitem" class="row-item row-item--danger" (click)="removeCandidate(cv)">{{ 'generalHiring.panel.remove' | translate }}</button>
-                          }
-                        </div>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              } @empty {
-                <tr>
-                  <td colspan="6" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">
-                    {{ (candidates().length ? 'generalHiring.positions.none' : 'generalHiring.positions.empty') | translate }}
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+    <div class="td-rows-box">
+      <div class="td-rows people">
+        <div class="td-rows-head">
+          <span>{{ 'generalHiring.table.candidate' | translate }}</span>
+          <span>{{ 'generalHiring.table.degree' | translate }}</span>
+          <span>{{ 'generalHiring.table.experience' | translate }}</span>
+          <span class="td-hide-md">{{ 'generalHiring.table.currentJob' | translate }}</span>
+          <span>{{ 'generalHiring.table.result' | translate }}</span>
+          <span></span>
         </div>
-        <app-pager *ngIf="visibleCandidates().length > pageSize" [page]="currentPage()" [pages]="totalPages()" (pageChange)="currentPage.set($event)" />
+        @for (cv of pagedCandidates(); track cv.id; let i = $index) {
+          @let read = isRead(cv);
+          @let name = cv.candidate || cv.cvName;
+          <div class="td-row" [class.is-link]="read" [attr.data-row]="cv.id" [class.talk-row-focused]="isFocusedRow('cvs', cv.id)" (click)="read && openCandidate(cv)">
+            <div class="td-who">
+              <app-avatar [name]="name" />
+              <div class="td-who-text">
+                <b class="td-name" dir="auto" [title]="name">{{ name }}</b>
+                <span class="td-sub">{{ personOf(cv) }}</span>
+              </div>
+            </div>
+            <div data-cell>
+              <span class="td-cell-label">{{ 'generalHiring.table.degree' | translate }}</span>
+              <div class="value">
+                <ng-container *ngTemplateOutlet="mark; context: { $implicit: read ? cv.degreeCheck : null, what: 'degree' }" />
+                <div class="td-who-text">
+                  <ng-container *ngTemplateOutlet="value; context: { $implicit: cellOf(cv, 'degree'), cv: cv }" />
+                  @let year = cellOf(cv, 'awardedYear');
+                  @if (stated(year)) { <span class="td-sub">{{ 'generalHiring.row.awarded' | translate: { year: year!.text } }}</span> }
+                </div>
+              </div>
+            </div>
+            <div data-cell>
+              <span class="td-cell-label">{{ 'generalHiring.table.experience' | translate }}</span>
+              <div class="value">
+                <ng-container *ngTemplateOutlet="mark; context: { $implicit: read ? cv.experienceCheck : null, what: 'experience' }" />
+                <ng-container *ngTemplateOutlet="value; context: { $implicit: cellOf(cv, 'totalExperience'), cv: cv }" />
+              </div>
+            </div>
+            <div class="td-who-text td-hide-md">
+              <ng-container *ngTemplateOutlet="value; context: { $implicit: cellOf(cv, 'currentEmployer'), cv: cv }" />
+              <span class="td-sub">{{ placeOf(cv) }}</span>
+            </div>
+            <div class="flex flex-col items-start gap-1">
+              @if (read) {
+                @let tone = chipOf(cv.requirement);
+                <span class="td-chip" [attr.data-tone]="tone" [title]="cv.remarks || ''"><app-icon [name]="icons[tone]" [size]="14" />{{ verdictKey(cv.requirement) | translate }}</span>
+                @if (cv.status === 'Needs Review') {
+                  <span class="text-[13px] text-[var(--td-warn)]">{{ 'generalHiring.row.valuesToConfirm' | translate }}</span>
+                }
+              } @else if (cv.status === 'Processing') {
+                <span class="td-chip"><app-icon name="sync" [size]="14" class="animate-spin" />{{ 'generalHiring.row.reading' | translate }}</span>
+              } @else if (cv.status === 'No CV') {
+                <span class="td-chip" data-tone="wait" [title]="'generalHiring.status.noCvHint' | translate"><app-icon name="warn" [size]="14" />{{ 'generalHiring.status.noCv' | translate }}</span>
+              } @else {
+                <span class="td-chip" data-tone="bad" [title]="cv.error || ''"><app-icon name="close" [size]="14" />{{ 'generalHiring.row.failed' | translate }}</span>
+              }
+            </div>
+            <div class="td-actions relative" (click)="$event.stopPropagation()">
+              <button type="button" class="td-btn td-btn--sm td-btn--icon td-btn--quiet" [disabled]="!mayEdit() && !read" (click)="toggleMenu(cv.id)" [attr.aria-expanded]="menuFor() === cv.id"
+                [attr.aria-label]="'generalHiring.row.menu' | translate" [title]="'generalHiring.row.menu' | translate" data-row-menu><app-icon name="dots" [size]="18" /></button>
+              @if (menuFor() === cv.id) {
+                <div class="td-menu" [class.td-menu--up]="i >= pagedCandidates().length - 2 && pagedCandidates().length > 3" role="menu">
+                  @if (read) {
+                    <button type="button" role="menuitem" (click)="openCandidate(cv)">{{ 'generalHiring.row.open' | translate }}</button>
+                  } @else if (cv.status === 'No CV' && mayEdit()) {
+                    <button type="button" role="menuitem" (click)="menuFor.set(null); filePicker.click()">{{ 'generalHiring.row.addCv' | translate }}</button>
+                  }
+                  @if (mayEdit() && moveTargets().length) {
+                    <span class="menu-label">{{ 'generalHiring.row.moveTo' | translate }}</span>
+                    @for (p of moveTargets(); track p.id) {
+                      <button type="button" role="menuitem" [title]="p.designation" (click)="moveCandidate(cv, p.id)"><span class="truncate">{{ p.code ? p.code + ', ' : '' }}{{ p.designation }}</span></button>
+                    }
+                  }
+                  @if (mayEdit()) {
+                    <button type="button" role="menuitem" class="is-danger" (click)="removeCandidate(cv)">{{ 'generalHiring.panel.remove' | translate }}</button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="td-empty">{{ (candidates().length ? 'generalHiring.positions.none' : 'generalHiring.positions.empty') | translate }}</p>
+        }
       </div>
     </div>
+    @if (visibleCandidates().length > pageSize) {
+      <app-pager [page]="currentPage()" [pages]="totalPages()" [total]="visibleCandidates().length" [size]="pageSize" (pageChange)="currentPage.set($event)" />
+    }
   </section>
   }
 
   <!-- A value in a row: as read (amber when the AI was unsure), "Not stated" quiet, a pulse while the CV is read. -->
   <ng-template #value let-v let-cv="cv">
     @if (!v || !v.text) {
-      @if (cv.status === 'Processing') { <span class="skeleton"></span> } @else { <span class="text-[var(--text-muted)]">—</span> }
+      @if (cv.status === 'Processing') { <span class="skeleton"></span> } @else { <span class="td-muted">–</span> }
     } @else if (notStated(v.text)) {
-      <span class="val val--missing">{{ 'generalHiring.row.notStated' | translate }}</span>
+      <span class="td-muted">{{ 'generalHiring.row.notStated' | translate }}</span>
     } @else {
-      <span class="val truncate" [attr.data-state]="v.state" [title]="v.text">{{ v.text }}</span>
+      <span class="block truncate" [class.unsure]="v.state === 'warning'" [title]="v.text">{{ v.text }}</span>
     }
   </ng-template>
 
-  <!-- A requirement mark: a tick (meets), a cross (does not), a question mark (to check); nothing before the check. -->
+  <!-- A requirement mark: a tick (meets), a cross (does not), a warning (to check); nothing before the check. -->
   <ng-template #mark let-verdict let-what="what">
     @if (verdict === 'met' || verdict === 'notMet' || verdict === 'check') {
-      <span class="mark" [attr.data-tone]="markTone(verdict)" [title]="markTitle(verdict, what)">
-        @switch (verdict) {
-          @case ('met') { <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M5 13l4 4L19 7" /></svg> }
-          @case ('notMet') { <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M6 18L18 6M6 6l12 12" /></svg> }
-          @default { <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M9 9a3 3 0 115.12 2.12c-.78.78-2.12 1.38-2.12 2.88m0 3h.01" /></svg> }
-        }
-      </span>
+      @let tone = chipOf(verdict);
+      <span class="td-mark" [attr.data-tone]="tone" [title]="markTitle(verdict, what)"><app-icon [name]="icons[tone]" [size]="13" /></span>
     }
   </ng-template>
   </div>

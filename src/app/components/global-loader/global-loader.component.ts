@@ -9,7 +9,7 @@ import { LoadingService } from '../../services/loading.service';
   template: `
     <!-- Non-blocking top progress bar while API requests are in flight -->
     <div *ngIf="loadingService.isLoading()" class="fixed top-0 inset-x-0 z-[100] h-[3px] bg-sky-500/20 overflow-hidden pointer-events-none">
-      <div class="loader-bar h-full bg-gradient-to-r from-[#0d7ecc] via-sky-400 to-[#0d7ecc]"></div>
+      <div class="loader-bar h-full bg-gradient-to-r from-[var(--td-accent)] via-sky-400 to-[var(--td-accent)]"></div>
     </div>
   `,
   styles: [`

@@ -8,7 +8,7 @@ export interface FocusRequestPayload {
 }
 
 const FOCUS_SECTION_SELECTOR = 'tr, .overview-card, .surface-card, .review-banner, .check-banner, section';
-const FOCUS_KEEP_SELECTOR = 'app-floating-assistant, app-toast, app-workspace-header, app-scroll-to-top, script, style';
+const FOCUS_KEEP_SELECTOR = 'app-floating-assistant, app-toast, app-workspace-header, app-top-band, app-scroll-to-top, script, style';
 
 @Injectable({ providedIn: 'root' })
 export class AssistantFocusService {

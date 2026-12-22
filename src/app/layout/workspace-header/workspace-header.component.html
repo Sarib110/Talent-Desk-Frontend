@@ -1,159 +1,45 @@
-<header class="w-full bg-transparent pt-6 pb-5 px-4 sm:px-6 md:px-10 max-w-full">
-  <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-    <!-- Left: Back Arrow + Title & Subtitle (no bottom border line) -->
-    <div class="flex items-start gap-3 min-w-0 flex-1">
-      <button
-        type="button"
-        (click)="goBack()"
-        [title]="'common.back' | translate"
-        [attr.aria-label]="'common.back' | translate"
-        class="header-btn mt-0.5 w-8 h-8 rounded-lg flex items-center justify-center shrink-0 cursor-pointer transition-all">
-        <svg class="w-4 h-4 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
-        </svg>
-      </button>
-
-      <div class="space-y-0.5 min-w-0">
-        <h1 class="text-xl md:text-2xl font-semibold text-[var(--text-primary)] tracking-tight break-words">
-          {{ headerService.override()?.title ?? (titleKey | translate) }}
-        </h1>
-        <p class="text-xs text-[var(--text-muted)]">
-          {{ headerService.override()?.subtitle ?? (subtitleKey | translate) }}
-        </p>
-      </div>
+<app-top-band [overlap]="true">
+  <div class="td-page-title">
+    <div class="min-w-0">
+      @if (headerService.override()?.crumbs; as crumbs) {
+        <app-page-crumbs class="mb-1" [items]="crumbs" data-crumbs />
+      }
+      <h1>{{ headerService.override()?.title ?? (titleKey | translate) }}</h1>
+      <p>{{ headerService.override()?.subtitle ?? (subtitleKey | translate) }}</p>
     </div>
 
-    <!-- Right: 3-Tab Pill Switcher & Action Buttons -->
-    <div class="flex items-center gap-2.5 flex-wrap lg:justify-end">
-      <!-- 3-Tab Switcher -->
-      <nav class="inline-flex items-center p-1 rounded-lg bg-[var(--bg-pill)] border border-[var(--border-pill)]">
-        <button
-          type="button"
-          [routerLink]="['/cv-extraction']"
-          class="px-3.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer whitespace-nowrap"
-          [ngClass]="activeTab === 'cv-extraction'
-            ? 'bg-[#0d7ecc] text-white shadow-sm'
-            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'">
-          {{ 'workspace.tabs.cvExtraction' | translate }}
-        </button>
-        <button
-          type="button"
-          [routerLink]="['/local-hiring']"
-          class="px-3.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer whitespace-nowrap"
-          [ngClass]="activeTab === 'local-hiring'
-            ? 'bg-[#0d7ecc] text-white shadow-sm'
-            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'">
-          {{ 'workspace.tabs.localHiring' | translate }}
-        </button>
-        <button
-          type="button"
-          [routerLink]="['/onboarding']"
-          class="px-3.5 py-1.5 rounded-md text-xs font-medium transition-all cursor-pointer whitespace-nowrap"
-          [ngClass]="activeTab === 'onboarding'
-            ? 'bg-[#0d7ecc] text-white shadow-sm'
-            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'">
-          {{ 'workspace.tabs.onboarding' | translate }}
-        </button>
-      </nav>
+    <!-- The page's own buttons, then the ones this header knows how to do. The orange one always comes last. -->
+    <div class="td-page-actions">
+      @if (headerService.actions(); as actions) {
+        <ng-container [ngTemplateOutlet]="actions" />
+      }
 
-      <!-- General Hiring's list page has no button here: files dropped on the page make a batch. -->
-
-      <!-- Action Buttons (CV Extraction Batch Detail) -->
-      <ng-container *ngIf="activeTab === 'cv-extraction' && actionMode === 'batch-detail' && mayEditBatch()">
-        <button
-          type="button"
-          (click)="headerService.requestAddFiles()"
-          class="bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white px-4 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-          <span class="text-sm leading-none">+</span>
-          <span>{{ 'batchDetail.actions.addCvs' | translate }}</span>
-        </button>
-
-        <button
-          *ngIf="failedInBatch() > 0"
-          type="button"
-          (click)="rerunFailed()"
-          [disabled]="rerunning()"
-          class="disabled:opacity-50 header-btn px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>{{ 'batchDetail.actions.rerunFailed' | translate }}</span>
-        </button>
-      </ng-container>
-
-      <!-- Action Buttons (Local Hiring) -->
-      <ng-container *ngIf="activeTab === 'local-hiring' && actionMode === 'default' && isListPage">
-        <button
-          *ngIf="access.isAdmin()"
-          type="button"
-          (click)="headerService.openCreateJobModal()"
-          class="bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white px-4 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 shadow-sm whitespace-nowrap">
-          <span class="text-sm leading-none">+</span>
-          <span>{{ 'localHiring.actions.createJob' | translate }}</span>
-        </button>
-
-        <button
-          type="button"
-          (click)="exportCurrent()"
-          [disabled]="exporting()"
-          class="disabled:opacity-50 header-btn px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 opacity-80" [class.animate-pulse]="exporting()" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          <span>{{ 'batchDetail.actions.export' | translate }}</span>
-        </button>
-      </ng-container>
-
-      <!-- Action Buttons (Onboarding) -->
-      <ng-container *ngIf="activeTab === 'onboarding' && actionMode === 'default' && isListPage">
-        <button
-          type="button"
-          (click)="exportCurrent()"
-          class="header-btn px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-          </svg>
-          <span>{{ 'batchDetail.actions.export' | translate }}</span>
-        </button>
-
-        <button
-          type="button"
-          (click)="refresh()"
-          [disabled]="refreshing()"
-          class="disabled:opacity-50 px-3.5 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 whitespace-nowrap bg-[#0d7ecc]/15 border border-[#0d7ecc]/35 text-sky-400 hover:bg-[#0d7ecc]/25">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          <span>{{ lastLoadedLabel() }}</span>
-        </button>
-      </ng-container>
-
-      <!-- Language & Theme Toggle Buttons (commented out)
-      <button
-        type="button"
-        (click)="toggleLanguage()"
-        class="header-btn px-3 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all whitespace-nowrap"
-        aria-label="Toggle Language">
-        {{ currentLang() === 'en' ? 'العربية' : 'English' }}
-      </button>
-
-      <button
-        type="button"
-        (click)="themeService.toggleTheme()"
-        class="header-btn p-2 rounded-lg cursor-pointer transition-all flex items-center justify-center"
-        [attr.aria-label]="themeService.theme() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'">
-        @if (themeService.theme() === 'dark') {
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="4"/>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
-          </svg>
-        } @else {
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
-          </svg>
+      @if (activeTab === 'cv-extraction' && actionMode === 'batch-detail' && mayEditBatch()) {
+        @if (failedInBatch() > 0) {
+          <button type="button" class="td-btn td-btn--glass" (click)="rerunFailed()" [disabled]="rerunning()">
+            <app-icon name="sync" />{{ 'batchDetail.actions.rerunFailed' | translate }}
+          </button>
         }
-      </button>
-      -->
+        <button type="button" class="td-btn td-btn--glass" (click)="headerService.requestAddFiles()">
+          <app-icon name="add" />{{ 'batchDetail.actions.addCvs' | translate }}
+        </button>
+      }
+
+      @if (activeTab !== 'cv-extraction' && actionMode === 'default' && isListPage) {
+        <button type="button" class="td-btn td-btn--glass" (click)="exportCurrent()" [disabled]="exporting()">
+          <app-icon name="download" />{{ 'batchDetail.actions.export' | translate }}
+        </button>
+      }
+      @if (activeTab === 'local-hiring' && actionMode === 'default' && isListPage && access.isAdmin()) {
+        <button type="button" class="td-btn td-btn--brand" (click)="headerService.openCreateJobModal()">
+          <app-icon name="add" />{{ 'localHiring.actions.createJob' | translate }}
+        </button>
+      }
+      @if (activeTab === 'onboarding' && actionMode === 'default' && isListPage) {
+        <button type="button" class="td-btn td-btn--glass" (click)="refresh()" [disabled]="refreshing()">
+          <app-icon name="sync" [class.animate-spin]="refreshing()" />{{ lastLoadedLabel() }}
+        </button>
+      }
     </div>
   </div>
-</header>
+</app-top-band>

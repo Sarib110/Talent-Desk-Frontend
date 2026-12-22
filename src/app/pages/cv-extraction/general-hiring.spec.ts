@@ -9,7 +9,7 @@ import {
   groupByPosition,
   tableColumns,
   verdictKey,
-  verdictTone,
+  verdictChip,
 } from './general-hiring';
 
 function cv(fields: Partial<BatchCvRecord>): BatchCvRecord {
@@ -77,8 +77,8 @@ describe('General Hiring helpers', () => {
   it('words and colours each verdict', () => {
     expect(verdictKey('met')).toBe('generalHiring.verdict.met');
     expect(verdictKey(undefined)).toBe('generalHiring.verdict.pending');
-    expect(verdictTone('notMet')).toBe('tone-bad');
-    expect(verdictTone('check')).toBe('tone-warn');
+    expect(verdictChip('notMet')).toBe('bad');
+    expect(verdictChip('check')).toBe('wait');
   });
 
   it("saves a download under the server's file name", () => {

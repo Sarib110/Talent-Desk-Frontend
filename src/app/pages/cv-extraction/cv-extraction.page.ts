@@ -1,14 +1,13 @@
 import { Component, ElementRef, HostListener, ViewChild, inject, computed, signal } from '@angular/core';
 import { HttpEventType } from '@angular/common/http';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { PagerComponent } from '../../components/pager/pager.component';
 import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
 import { ExtractionBatchesService, ExtractionBatch } from '../../services/extraction-batches.service';
-import { RecruitmentDataService } from '../../services/recruitment-data.service';
+import { BatchCvRecord, RecruitmentDataService } from '../../services/recruitment-data.service';
 import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { GENERAL_HIRING_ACCEPT, acceptedFiles, filesSummary } from './general-hiring';
 import { CV_EXTRACTION_SCOPE } from '../../services/talk.service';
@@ -22,58 +21,44 @@ import {
   rowText,
 } from '../../components/talk/page-talk';
 import { batchStatusHint } from '../../utils/status-info';
+import { shortDay } from '../../utils/day';
+import { TONE_ICON, UI, cellsOf } from '../../components/ui';
+import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
 import { AccessService } from '../../services/access.service';
 
 @Component({
   selector: 'app-cv-extraction-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, PagerComponent, ...PAGE_TALK_IMPORTS],
+  imports: [FormsModule, RouterLink, TranslatePipe, PagerComponent, BandActionsDirective, ...UI, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './cv-extraction.page.html',
   styles: [PAGE_TALK_STYLES, `
-    .overview-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
+    .top { display: grid; gap: 16px; }
+    @media (min-width: 900px) {
+      .top { grid-template-columns: minmax(0, 3fr) minmax(0, 4fr); }
+      .top--alone { grid-template-columns: minmax(0, 1fr); }
     }
+    .drop-card-top {
+      display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 120px; padding: 20px;
+      border: 2px dashed var(--td-accent-ink); cursor: pointer; transition: background-color 0.15s ease;
+    }
+    .drop-card-top:hover, .drop-card-top.is-over { background: var(--td-selected); }
+    .drop-card-top:focus-within { outline: 2px solid var(--td-focus); outline-offset: 2px; }
+    .drop-card-top.is-busy { cursor: progress; }
+    .drop-round { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; border-radius: 999px; background: var(--td-selected); color: var(--td-accent-ink); }
+    .summary-bar { height: 22px; }
 
-    .filter-control {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-card);
-      color: var(--text-primary);
-    }
-
-    .filter-control:focus {
-      outline: none;
-      border-color: #0d7ecc;
-    }
-
-    .batches-table-wrap {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-    }
-
-    .batches-thead {
-      background: var(--bg-table-header);
-      border-bottom: 1px solid var(--border-divider);
-    }
-
-    .batches-row {
-      background: var(--bg-table-row);
-      border-bottom: 1px solid var(--border-divider);
-      transition: background-color 0.15s ease;
-    }
-
-    .batches-row:last-child {
-      border-bottom: none;
-    }
-
-    .batches-row:nth-child(even) {
-      background: var(--bg-table-row-alt);
-    }
-
-    .batches-row:hover {
-      background: var(--table-row-hover);
-    }
+    .batches { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 16px; }
+    .whole { grid-column: 1 / -1; }
+    .batch { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 16px; transition: box-shadow 0.15s ease; }
+    .batch:hover { box-shadow: 0 0 0 2px var(--td-accent-ink), var(--td-shadow); }
+    .batch.needs-you { box-shadow: 0 0 0 2px var(--td-c2), var(--td-shadow); }
+    /* The whole card opens the batch; its own buttons sit above that. */
+    .open::after { content: ''; position: absolute; inset: 0; border-radius: 14px; }
+    .above { position: relative; z-index: 1; }
+    .squares { align-content: start; min-height: 36px; }
+    .batch-foot { display: flex; align-items: center; gap: 4px 6px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--td-hair); }
+    .more { width: 30px; min-height: 30px; padding: 0; }
 
     .drop-zone {
       display: flex;
@@ -93,8 +78,8 @@ import { AccessService } from '../../services/access.service';
 
     .drop-zone:hover,
     .drop-zone.is-over {
-      border-color: #0d7ecc;
-      background: rgba(13, 126, 204, 0.08);
+      border-color: var(--td-accent-ink);
+      background: color-mix(in srgb, var(--td-accent) 8%, transparent);
     }
 
     .drop-zone.is-busy {
@@ -109,8 +94,8 @@ import { AccessService } from '../../services/access.service';
       height: 44px;
       margin-bottom: 4px;
       border-radius: 999px;
-      background: rgba(13, 126, 204, 0.15);
-      color: #0d7ecc;
+      background: color-mix(in srgb, var(--td-accent) 15%, transparent);
+      color: var(--td-accent-ink);
     }
 
     .drop-icon svg {
@@ -121,14 +106,14 @@ import { AccessService } from '../../services/access.service';
     .pick-btn {
       padding: 0.45rem 1rem;
       border-radius: 0.5rem;
-      background: #0d7ecc;
+      background: var(--td-brand);
       color: #fff;
       font-size: 0.75rem;
       font-weight: 500;
     }
 
     .drop-zone:hover .pick-btn {
-      background: #0b6cb3;
+      background: var(--td-brand-hover);
     }
 
     .kind-card {
@@ -149,12 +134,12 @@ import { AccessService } from '../../services/access.service';
       height: 30px;
       border-radius: 8px;
       background: rgba(34, 197, 94, 0.12);
-      color: #34d399;
+      color: var(--td-ok);
     }
 
     .kind-icon[data-kind='cv'] {
-      background: rgba(14, 165, 233, 0.12);
-      color: #38bdf8;
+      background: color-mix(in srgb, var(--td-accent) 12%, transparent);
+      color: var(--td-accent-ink);
     }
 
     .kind-icon svg {
@@ -162,66 +147,29 @@ import { AccessService } from '../../services/access.service';
       height: 16px;
     }
 
-    .stage-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .stage-tab:hover {
-      color: var(--text-primary);
-    }
-
-    .stage-tab.is-on {
-      color: #fff;
-      background: #0d7ecc;
-      border-color: #0d7ecc;
-    }
-
-    .stage-tab-count {
-      min-width: 18px;
-      padding: 0 5px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      text-align: center;
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .stage-tab.is-on .stage-tab-count {
-      background: rgba(255, 255, 255, 0.22);
-    }
-
     .picker-btn {
       display: inline-flex;
       align-items: center;
       gap: 8px;
-      padding: 0.5rem 0.75rem;
-      border-radius: 0.5rem;
-      border: 1px solid var(--border-card);
-      background: var(--bg-card);
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--td-line);
+      background: var(--td-field);
       color: var(--text-primary);
-      font-size: 0.75rem;
+      font-size: 14px;
       cursor: pointer;
       transition: border-color 0.15s ease;
     }
 
     .picker-btn:hover,
     .picker-btn[aria-expanded='true'] {
-      border-color: #0d7ecc;
+      border-color: var(--td-accent-ink);
     }
 
     .picker-btn.is-set {
-      border-color: rgba(13, 126, 204, 0.6);
-      background: rgba(13, 126, 204, 0.1);
+      border-color: color-mix(in srgb, var(--td-accent) 60%, transparent);
+      background: color-mix(in srgb, var(--td-accent) 10%, transparent);
     }
 
     .picker-menu {
@@ -281,12 +229,12 @@ import { AccessService } from '../../services/access.service';
     }
 
     .picker-item.is-on {
-      background: rgba(13, 126, 204, 0.15);
-      color: #38a3eb;
+      background: color-mix(in srgb, var(--td-accent) 15%, transparent);
+      color: var(--td-accent-ink);
     }
 
     :host-context(.light) .picker-item.is-on {
-      color: #0d7ecc;
+      color: var(--td-accent-ink);
     }
 
     .picker-count {
@@ -300,25 +248,14 @@ import { AccessService } from '../../services/access.service';
       background: var(--border-divider);
     }
 
-    .clear-link {
-      padding: 4px 6px;
-      font-size: 12px;
-      color: #38a3eb;
-      cursor: pointer;
-    }
-
-    .clear-link:hover {
-      text-decoration: underline;
-    }
-
     .upload-strip {
       display: flex;
       align-items: center;
       gap: 12px;
       padding: 10px 14px;
       border-radius: 10px;
-      border: 1px solid rgba(13, 126, 204, 0.35);
-      background: rgba(13, 126, 204, 0.06);
+      border: 1px solid color-mix(in srgb, var(--td-accent) 35%, transparent);
+      background: color-mix(in srgb, var(--td-accent) 6%, transparent);
     }
 
     .drop-overlay {
@@ -346,7 +283,7 @@ import { AccessService } from '../../services/access.service';
       width: min(560px, 100%);
       padding: 36px 28px;
       border-radius: 16px;
-      border: 2px dashed #0d7ecc;
+      border: 2px dashed var(--td-accent-ink);
       background: var(--bg-card);
       box-shadow: 0 20px 48px rgba(0, 0, 0, 0.35);
     }
@@ -368,7 +305,7 @@ import { AccessService } from '../../services/access.service';
     .progress-bar {
       display: block;
       height: 100%;
-      background: #0d7ecc;
+      background: var(--td-accent);
       transition: width 0.2s ease;
     }
   `],
@@ -502,18 +439,83 @@ export class CvExtractionPage extends PageTalkHost {
     const records = this.dataService.cvBatches();
     const allCvs = records.flatMap((b) => b.cvsList);
     return [
-      { labelKey: 'cvExtraction.overview.totalBatches', value: records.length, barClass: 'bg-[#0ea5e9]' },
-      { labelKey: 'cvExtraction.overview.totalCvs', value: allCvs.length, barClass: 'bg-[#7c6ef6]' },
-      { labelKey: 'cvExtraction.overview.completed', value: allCvs.filter((c) => c.status === 'Completed').length, barClass: 'bg-[#22c55e]' },
-      { labelKey: 'cvExtraction.overview.needsReview', value: allCvs.filter((c) => c.status === 'Needs Review').length, barClass: 'bg-[#f5b041]' },
+      { labelKey: 'cvExtraction.overview.totalBatches', value: records.length },
+      { labelKey: 'cvExtraction.overview.totalCvs', value: allCvs.length },
+      { labelKey: 'cvExtraction.overview.completed', value: allCvs.filter((c) => c.status === 'Completed').length },
+      { labelKey: 'cvExtraction.overview.needsReview', value: allCvs.filter((c) => c.status === 'Needs Review').length },
     ];
   });
+
+  protected readonly icons = TONE_ICON;
+
+  protected num(value: number): string {
+    return this.translationService.translateNumbers(value);
+  }
+
+  /** CVs by where they stand, each with its chart colour and its words. */
+  private cvParts(cvs: BatchCvRecord[]) {
+    const of = (status: string) => cvs.filter((cv) => cv.status === status).length;
+    return [
+      { key: 'confirmed', count: of('Completed'), c: '1' },
+      { key: 'toCheck', count: of('Needs Review'), c: '2' },
+      { key: 'reading', count: of('Processing'), c: 'soft' },
+      { key: 'failed', count: of('Failed'), c: '4' },
+      { key: 'noCv', count: of('No CV'), c: 'none' },
+    ]
+      .filter((part) => part.count > 0)
+      .map((part) => ({ ...part, label: this.translationService.translate(`cvExtraction.summary.${part.key}`, { n: this.num(part.count) }) }));
+  }
+
+  /** Every CV of every batch, and the first one that waits for a person. */
+  protected readonly summary = computed(() => {
+    this.translationService.language();
+    const batches = this.dataService.cvBatches();
+    const cvs = batches.flatMap((b) => b.cvsList);
+    const parts = this.cvParts(cvs);
+    const batch = batches.find((b) => b.cvsList.some((cv) => cv.status === 'Needs Review'));
+    const cv = batch?.cvsList.find((c) => c.status === 'Needs Review');
+    return {
+      total: cvs.length,
+      parts,
+      toCheck: parts.find((p) => p.key === 'toCheck')?.count ?? 0,
+      first: batch && cv ? { route: ['/cv-extraction', batch.id, 'review'], queryParams: { cvId: cv.id } } : null,
+    };
+  });
+
+  private readonly cards = computed(() => {
+    const lang = this.translationService.language();
+    const t = (key: string, n?: number) => this.translationService.translate(key, n === undefined ? undefined : { n: this.num(n) });
+    return new Map(
+      this.dataService.cvBatches().map((batch) => {
+        const parts = this.cvParts(batch.cvsList);
+        const count = (key: string) => parts.find((p) => p.key === key)?.count ?? 0;
+        const toCheck = count('toCheck');
+        const reading = count('reading');
+        return [
+          batch.id,
+          {
+            toCheck,
+            cells: cellsOf(parts, 63),
+            summary: parts.map((p) => p.label).join(', '),
+            tone: toCheck ? 'wait' : reading ? 'plain' : 'good',
+            state: toCheck ? t('cvExtraction.card.toCheck', toCheck) : reading ? t('cvExtraction.card.reading', reading) : t('cvExtraction.card.finished'),
+            confidence: batch.avgConfidence === null ? t('cvExtraction.card.noConfidence') : t('cvExtraction.card.confidence', batch.avgConfidence),
+            day: shortDay(batch.createdAt.split(' at ')[0], lang),
+          },
+        ] as const;
+      }),
+    );
+  });
+
+  protected cardOf(batch: ExtractionBatch) {
+    return this.cards().get(batch.id)!;
+  }
 
   searchQuery = signal('');
   selectedStatus = signal('all');
   selectedPosition = signal('all');
   currentPage = signal(1);
-  readonly pageSize = 7;
+  readonly pageSize = 12;
 
   /** Search and position (the status tabs count under these). */
   private matchesSearchAndPosition(b: ExtractionBatch): boolean {
@@ -604,10 +606,6 @@ export class CvExtractionPage extends PageTalkHost {
   goToPage(page: number) {
     if (page < 1 || page > this.totalPages()) return;
     this.currentPage.set(page);
-  }
-
-  onViewBatch(batch: ExtractionBatch) {
-    this.router.navigate(['/cv-extraction', batch.id]);
   }
 
   openMenuBatchId = signal<string | null>(null);

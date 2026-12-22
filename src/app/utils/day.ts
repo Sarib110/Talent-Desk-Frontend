@@ -25,3 +25,30 @@ export function agoLabel(value: string | null | undefined, lang: string): string
   if (minutes < 60) return words.format(-minutes, 'minute');
   return words.format(-Math.round(minutes / 60), 'hour');
 }
+
+/** A day without its year ("3 Dec"), for the dates close to today. */
+export function shortDay(value: string | null | undefined, lang: string): string {
+  const text = (value || '').trim();
+  const bare = /^\d{4}-\d{2}-\d{2}$/.test(text);
+  const date = bare ? new Date(`${text}T00:00:00Z`) : new Date(text);
+  if (!text || isNaN(date.getTime())) return '';
+  return date.toLocaleDateString(lang === 'ar' ? 'ar-KW' : 'en-GB', {
+    day: 'numeric',
+    month: 'short',
+    ...(bare ? { timeZone: 'UTC' } : {}),
+  });
+}
+
+/** The calendar day (YYYY-MM-DD) a date field names, as an ISO day or as text ("Nov 23, 2026"); null when it names none. */
+export function isoDay(value: string | null | undefined): string | null {
+  const text = (value || '').trim();
+  if (/^\d{4}-\d{2}-\d{2}/.test(text)) return text.slice(0, 10);
+  const date = new Date(text);
+  if (!text || isNaN(date.getTime())) return null;
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+}
+
+/** The calendar day it is in Kuwait (YYYY-MM-DD). */
+export function kuwaitToday(now = new Date()): string {
+  return now.toLocaleDateString('en-CA', { timeZone: 'Asia/Kuwait' });
+}

@@ -98,7 +98,8 @@ src/
 │   │   ├── cv-extraction/   Batches, positions, review
 │   │   ├── local-hiring/    Jobs, adverts, applicants, team
 │   │   ├── onboarding/
-│   │   └── lockdown/        Access blocked screen
+│   │   ├── sign-in/         Sign in, and choosing a password from a one-time link
+│   │   └── lockdown/        Access blocked screen (portal only)
 │   ├── components/      File viewer, PDF highlights, talk, floating assistant,
 │   │                    Oracle decision, hiring team, Oracle sync, pager, toasts
 │   ├── services/        API client, session, auth guard, talk, translation,
@@ -127,7 +128,7 @@ Each build reads its settings from `src/environments/`:
 
 | File | Build | Used for |
 | --- | --- | --- |
-| `environment.ts` | development | Local work, with the test sign-in panel |
+| `environment.ts` | development | Local work |
 | `environment.prod.ts` | production | Standalone deployment |
 | `environment.embedded.ts` | embedded | Loaded inside the company portal, which supplies the user's token |
 
@@ -135,8 +136,12 @@ Each build reads its settings from `src/environments/`:
 | --- | --- |
 | `baseUrl` | Address of the TalentDesk API. Empty means the same origin as the web app (behind a reverse proxy). Set it to the deployed API URL for the embedded build. |
 | `apiPrefix` | API path prefix, `/api` |
-| `showTestAuthPanel` | Shows the local test sign-in panel (development only) |
-| `jwtSecret` | Signs local test tokens. Leave it empty in the repository and set it only on your machine. |
+
+### Signing in
+
+People sign in with their email and a password. An admin adds them on the Team page and sends them the one-time link it shows; with it they choose their password. The session is an HTTP-only cookie set by the API, so the page never holds a token. When the API is on another origin, that origin must share the site (for example `app.example.com` and `api.example.com`) and list the web app in `CORS_ORIGINS`.
+
+The first admin gets a link from the API's command line: see the [API README](https://github.com/Sarib110/Talent-Desk-Backend#signing-in).
 
 ### Portal embedding
 

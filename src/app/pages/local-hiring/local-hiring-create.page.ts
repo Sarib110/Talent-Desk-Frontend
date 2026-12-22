@@ -1,5 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal, effect } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit, inject, signal, effect, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { Router } from '@angular/router';
@@ -13,30 +12,39 @@ import {
 } from '../../services/recruitment-data.service';
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
-
 import { AccessService } from '../../services/access.service';
+import { WorkspaceHeaderService } from '../../services/workspace-header.service';
+import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
+import { TranslatePipe } from '../../pipes/translate.pipe';
+import { UI } from '../../components/ui';
+
+/** The job read from an uploaded announcement, corrected before it is created. */
 @Component({
   selector: 'app-local-hiring-create-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [FormsModule, TranslatePipe, BandActionsDirective, ...UI],
   templateUrl: './local-hiring-create.page.html',
   styles: [`
-    .surface-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
+    .page { display: grid; gap: 16px; align-items: start; }
+    @media (min-width: 1000px) {
+      .page { grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); }
+      .page.is-wide { grid-template-columns: minmax(0, 860px); }
+      .left { position: sticky; top: 16px; }
     }
-    .field-input {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid var(--border-card);
-      color: var(--text-primary);
-    }
-    :host-context(.light) .field-input {
-      background: #f8fafc;
-    }
-    .field-input:focus {
-      outline: none;
-      border-color: #0d7ecc;
-    }
+    .paper-head { padding: 16px 20px; font-size: 15px; font-weight: 600; color: var(--td-ink); }
+    .tray { display: flex; align-items: center; justify-content: center; min-height: 240px; padding: 24px; background: var(--td-tray); color: var(--td-t2); }
+    .tray img { max-width: 100%; max-height: 640px; object-fit: contain; background: #fff; box-shadow: var(--td-shadow-sm); }
+    .fields, .editor { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+    .fields { margin-top: 12px; }
+    .whole { grid-column: 1 / -1; }
+    .tag { width: 170px; }
+    .lines { margin-top: 8px; }
+    .line { display: flex; align-items: center; gap: 12px; padding-block: 11px; }
+    .line > div { flex: 1; }
+    .line + .line { border-top: 1px solid var(--td-hair); }
+    .line.is-unclear { margin-inline: -12px; padding-inline: 12px; border: 0; border-radius: 10px; background: var(--td-warn-tint); }
+    .title { font-size: 14px; font-weight: 600; color: var(--td-ink); overflow-wrap: anywhere; }
+    .editor { margin-block: 8px; padding: 16px; border-radius: 10px; background: var(--td-sub); box-shadow: inset 0 0 0 1px var(--td-line); }
   `],
 })
 export class LocalHiringCreatePage implements OnInit, OnDestroy {
@@ -50,6 +58,7 @@ export class LocalHiringCreatePage implements OnInit, OnDestroy {
     if (this.access.known() && !this.access.isAdmin()) void this.router.navigate(['/local-hiring']);
   });
   private toastService = inject(ToastService);
+  private readonly headerService = inject(WorkspaceHeaderService);
   private sanitizer = inject(DomSanitizer);
   translationService = inject(TranslationService);
 
@@ -68,6 +77,18 @@ export class LocalHiringCreatePage implements OnInit, OnDestroy {
     requirements: [],
     requiredDocuments: [],
   };
+
+  /** The requirement or document being changed. */
+  protected readonly openRow = signal<string | null>(null);
+  protected readonly requirementKinds: JobRequirementRule['category'][] = ['age', 'nationality', 'education', 'gpa', 'experience', 'gender', 'validity', 'other'];
+  protected readonly documentKinds = ['civil_id', 'passport', 'certificate', 'transcript', 'other'];
+
+  private readonly header = effect(() => {
+    this.translationService.language();
+    const t = (key: string) => this.translationService.translate(key);
+    const override = { crumbs: [{ label: t('workspace.tabs.localHiring'), link: ['/local-hiring'] }], title: t('newJob.heading'), subtitle: t('newJob.subtitle') };
+    untracked(() => this.headerService.setOverride(override));
+  });
 
   newTag = '';
   private rawPreviewObjectUrl: string | null = null;
@@ -107,6 +128,7 @@ export class LocalHiringCreatePage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy() {
+    this.headerService.clearOverride();
     if (this.rawPreviewObjectUrl) URL.revokeObjectURL(this.rawPreviewObjectUrl);
   }
 
@@ -148,6 +170,7 @@ export class LocalHiringCreatePage implements OnInit, OnDestroy {
       required: true,
     };
     this.draft.requirements = [...this.draft.requirements, next];
+    this.openRow.set(next.id);
   }
 
   removeRequirement(idx: number) {
@@ -165,6 +188,7 @@ export class LocalHiringCreatePage implements OnInit, OnDestroy {
       required: true,
     };
     this.draft.requiredDocuments = [...this.draft.requiredDocuments, next];
+    this.openRow.set(next.id);
   }
 
   removeDocument(idx: number) {

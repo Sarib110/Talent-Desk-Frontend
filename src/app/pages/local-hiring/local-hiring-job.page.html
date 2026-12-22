@@ -4,481 +4,208 @@
     <app-talk-panel class="panel" />
   }
 
-  <div class="main space-y-6" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
-  <!-- Local Hiring › the job's advert › the job -->
-  <app-page-crumbs class="talk-keep" [items]="crumbs()" data-crumbs />
-  <div *ngIf="!found()" class="surface-card rounded-xl p-5 text-sm text-[var(--text-secondary)]">
-    {{ translationService.language() === 'ar' ? 'تعذر العثور على هذه الوظيفة؛ ربما حُذفت.' : 'This job post could not be found; it may have been deleted.' }}
-  </div>
-  <!-- The job: its title and whether it is open, its details by name, and its document (View job opens the PDF
-       built for this vacancy; a job made in the app opens its uploaded announcement). -->
-  <section data-section="jobPost" [class.hidden]="!found()" class="job-head rounded-xl p-5 space-y-4 relative" [class.talk-focused]="focusesSection('jobPost')">
-    <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-4">
-      <div class="flex items-start gap-3.5 min-w-0">
-        <span class="job-icon" aria-hidden="true">
-          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 6V5a2 2 0 012-2h2a2 2 0 012 2v1m-9 0h12a2 2 0 012 2v9a2 2 0 01-2 2H6a2 2 0 01-2-2V8a2 2 0 012-2zm-2 6h16m-8-1v2" /></svg>
-        </span>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <h2 class="text-lg font-semibold leading-snug text-[var(--text-primary)]" data-job-title>{{ jobTitle() }}</h2>
-            @if (job()?.open === true) {
-              <span class="state-pill" data-state="open"><span class="state-dot"></span>{{ translationService.language() === 'ar' ? 'مفتوحة للتقديم' : 'Open' }}</span>
-            } @else if (job()?.open === false) {
-              <span class="state-pill" data-state="closed">{{ translationService.language() === 'ar' ? 'مغلقة' : 'Closed' }}</span>
-            }
-          </div>
-          @if (jobSubline()) {
-            <p class="text-xs text-[var(--text-muted)] mt-1">{{ jobSubline() }}</p>
-          }
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2.5 flex-wrap shrink-0">
-        <!-- The job's team: from its advert and on the job itself (an admin changes the job's own). -->
-        <span class="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] me-1" data-job-team>
-          {{ 'team.column' | translate }}
-          <app-team-cell [seats]="jobTeamSeats()" kind="job" [canManage]="isAdmin()" (manage)="openJobTeam($event)" />
-        </span>
-        @if (hasUploadedAnnouncement()) {
-          <button type="button" (click)="onDownloadAnnouncement()"
-            class="header-btn px-3.5 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer">
-            <svg class="w-3.5 h-3.5 opacity-80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-            </svg>
-            <span>{{ 'localHiringDetail.announcement.download' | translate }}</span>
-          </button>
-          <button type="button" (click)="openAnnouncementModal()" data-view-job
-            class="bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all shadow-sm">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-            </svg>
-            <span>{{ (announcementGenerated() ? 'localHiringDetail.announcement.viewJob' : 'localHiringDetail.announcement.view') | translate }}</span>
-          </button>
+  <div class="main td-stack" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
+  <ng-template appBandActions>
+    @if (job() && found()) {
+      @if (!mayEdit()) { <app-view-only-tag /> }
+      @if (jobFromHr() && job()?.hrVacancyId) {
+        <!-- This vacancy alone: its applicants, their status in Oracle and their files. -->
+        <app-hr-sync [advertId]="job()?.hrAdvertId" [vacancyId]="job()?.hrVacancyId"
+          [syncedAt]="job()?.hrSyncedAt || job()?.applicantStats?.lastReadAt" />
+      }
+      <app-talk-actions [context]="applicantsContext()" />
+      <button type="button" class="td-btn td-btn--glass" (click)="openAnnouncementModal()" data-view-job><app-icon name="file" />{{ 'localHiringDetail.announcement.open' | translate }}</button>
+      @if (mayEdit()) {
+        @if (next(); as step) {
+          <button type="button" class="td-btn td-btn--brand" [disabled]="starting()" (click)="startNext()" data-start-next>{{ step.label }}<app-icon name="next" /></button>
         }
-        @if (!focusesSection('jobPost')) {
-          <button reportAskButton type="button" [disabled]="talk.working()" (click)="askAbout(jobPostContext())"></button>
-        }
-      </div>
-    </div>
-
-    @if (jobFacts().length) {
-      <dl class="job-facts" data-job-facts>
-        @for (f of jobFacts(); track f.label) {
-          <div class="fact">
-            <dt>{{ f.label }}</dt>
-            <dd [attr.title]="f.value">{{ f.value }}</dd>
-          </div>
-        }
-      </dl>
-    }
-  </section>
-
-  <!-- Applicants Section -->
-  <section class="space-y-5 pt-6" [class.hidden]="!found()">
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div class="space-y-0.5">
-        <h2 class="text-base font-semibold text-[var(--text-primary)]">
-          {{ 'localHiringDetail.applicants.title' | translate }}
-        </h2>
-      </div>
-
-      <div class="talk-keep flex flex-wrap items-center gap-3 self-start sm:self-auto">
-        @if (jobFromHr() && job()?.hrVacancyId) {
-          <!-- Sync this vacancy from Oracle: its applicants, their status in Oracle and their files (with its advert,
-               or alone when its applications name none). Its preview on hover says when it last ran. -->
-          <app-hr-sync [advertId]="job()?.hrAdvertId" [vacancyId]="job()?.hrVacancyId"
-            [syncedAt]="job()?.hrSyncedAt || job()?.applicantStats?.lastReadAt" />
-        }
-        <app-talk-actions [context]="applicantsContext()" />
-        @if (!mayEdit()) {
-          @if (job()) {
-            <app-view-only-tag />
-          }
-        } @else if (jobFromHr()) {
+        @if (jobFromHr()) {
           <!-- A Oracle vacancy's applicants come from Oracle: adding one by hand is kept in a menu. -->
-          <div class="relative">
-            <button type="button" class="more-button" (click)="$event.stopPropagation(); moreOpen.set(!moreOpen())"
-              [attr.aria-expanded]="moreOpen()" [attr.aria-label]="translationService.language() === 'ar' ? 'المزيد' : 'More'"
-              [title]="translationService.language() === 'ar' ? 'المزيد' : 'More'" data-applicants-more>
-              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
-              </svg>
-            </button>
+          <span class="relative">
+            <button type="button" class="td-btn td-btn--glass td-btn--icon" (click)="$event.stopPropagation(); moreOpen.set(!moreOpen())" [attr.aria-expanded]="moreOpen()"
+              [attr.aria-label]="'localHiring.table.more' | translate" [title]="'localHiring.table.more' | translate" data-applicants-more><app-icon name="dots" [size]="18" /></button>
             @if (moreOpen()) {
-              <div class="more-menu absolute end-0 top-full mt-1.5 z-30 w-64 rounded-lg p-1" role="menu" (click)="$event.stopPropagation()">
-                <button type="button" role="menuitem" class="more-item" (click)="moreOpen.set(false); openAddApplicantModal()" data-add-applicant>
-                  <span class="text-xs font-medium text-[var(--text-primary)]">{{ translationService.language() === 'ar' ? 'إضافة متقدم يدويًا' : 'Add an applicant by hand' }}</span>
-                  <span class="text-[10.5px] text-[var(--text-muted)]">{{ translationService.language() === 'ar'
-                    ? 'يُضاف في هذا التطبيق فقط، وليس في Oracle.'
-                    : 'Kept in this app only, not in Oracle.' }}</span>
+              <span class="td-menu add-menu" role="menu" (click)="$event.stopPropagation()">
+                <button type="button" role="menuitem" (click)="moreOpen.set(false); openAddApplicantModal()" data-add-applicant>
+                  <span class="text-start"><b class="block font-semibold">{{ 'localHiringDetail.add.byHand' | translate }}</b><span class="td-note">{{ 'localHiringDetail.add.byHandHint' | translate }}</span></span>
                 </button>
-              </div>
+              </span>
             }
-          </div>
+          </span>
         } @else {
-          <button
-            type="button"
-            (click)="openAddApplicantModal()"
-            class="bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all shadow-sm">
-            <span class="text-sm leading-none">+</span>
-            <span>{{ translationService.language() === 'ar' ? 'إضافة متقدم' : 'Add Applicant' }}</span>
-          </button>
+          <button type="button" class="td-btn" [class.td-btn--brand]="!next()" [class.td-btn--glass]="next()" (click)="openAddApplicantModal()"><app-icon name="add" />{{ 'localHiringDetail.add.title' | translate }}</button>
+        }
+      }
+    }
+  </ng-template>
+
+  @if (!found()) {
+    <p class="td-panel td-empty">{{ 'localHiringDetail.notFound' | translate }}</p>
+  } @else {
+  <div class="tops">
+    <!-- Everyone's AI match; a verdict below it filters the list. -->
+    <section class="td-panel td-pad spread">
+      <div class="td-head">
+        <h2 class="td-title">{{ 'localHiringDetail.spread.title' | translate }}</h2>
+        @if (spread().length) {
+          <span class="td-note">{{ (perDot() === 1 ? 'localHiringDetail.spread.one' : 'localHiringDetail.spread.many') | translate: { n: num(perDot()) } }}</span>
         }
       </div>
-    </div>
-
-    <!-- The Conversations tab in place of the applicants, under the same heading. -->
-    @if (talk.tab() === 'chats') {
-      <app-chats-tab />
-    }
-
-    <!-- Hidden rather than removed on the Conversations tab, so the table keeps its filter and page. -->
-    <div data-section="applicants" class="space-y-4" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('applicants')">
-    <!-- Summary KPI Row -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 pb-4">
-      <!-- Total / Not evaluated / To screen / To review -->
-      <div class="lg:col-span-5 surface-card rounded-xl p-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div class="space-y-2">
-          <div class="text-[11px] text-[var(--text-muted)]">{{ 'localHiringDetail.kpi.totalApplicants' | translate }}</div>
-          <div class="text-xl font-semibold text-[var(--text-primary)] tabular-nums">{{ translationService.translateNumbers(totalCount()) }}</div>
-          <div class="h-1 w-full rounded-full overflow-hidden flex gap-0.5">
-            <div class="h-full bg-emerald-400" [style.width.%]="matchingPct()"></div>
-            <div class="h-full bg-amber-400" [style.width.%]="needsReviewPct()"></div>
-            <div class="h-full bg-rose-500" [style.width.%]="notMatchingPct()"></div>
-          </div>
-        </div>
-        <button type="button" class="space-y-2 text-start cursor-pointer self-start" (click)="toggleMatchFilter('Not evaluated')"
-          [attr.title]="verdict('Not evaluated').hint" [attr.aria-pressed]="activeMatchFilter() === 'Not evaluated'">
-          <div class="text-[11px] text-[var(--text-muted)]" [class.underline]="activeMatchFilter() === 'Not evaluated'">{{ verdict('Not evaluated').label }}</div>
-          <div class="text-xl font-semibold text-[var(--text-secondary)] tabular-nums">{{ translationService.translateNumbers(notEvaluatedCount()) }}</div>
-        </button>
-        <button type="button" class="space-y-2 text-start cursor-pointer self-start" (click)="setStage(activeStage() === 'screening' ? null : 'screening')"
-          [attr.title]="stageTabs()[1].hint" [attr.aria-pressed]="activeStage() === 'screening'" data-kpi="toScreen">
-          <div class="text-[11px] text-[var(--text-muted)]" [class.underline]="activeStage() === 'screening'">{{ 'localHiringDetail.kpi.toScreen' | translate }}</div>
-          <div class="text-xl font-semibold text-sky-400 tabular-nums">{{ translationService.translateNumbers(toScreenCount()) }}</div>
-        </button>
-        <button type="button" class="space-y-2 text-start cursor-pointer self-start" (click)="setStage(activeStage() === 'review' ? null : 'review')"
-          [attr.title]="stageTabs()[2].hint" [attr.aria-pressed]="activeStage() === 'review'" data-kpi="toReview">
-          <div class="text-[11px] text-[var(--text-muted)]" [class.underline]="activeStage() === 'review'">{{ 'localHiringDetail.kpi.toReview' | translate }}</div>
-          <div class="text-xl font-semibold text-amber-400 tabular-nums">{{ translationService.translateNumbers(toReviewCount()) }}</div>
-        </button>
-      </div>
-
       @if (noneEvaluated()) {
-        <!-- No requirements, so no AI match: said once, in its own colour, in place of the three AI match cards. -->
-        <div class="lg:col-span-7 kpi-card-info rounded-xl p-4 flex items-center gap-3.5" role="note" data-match-none>
-          <span class="kpi-info-icon shrink-0 w-9 h-9 rounded-full flex items-center justify-center">
-            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-          </span>
-          <div class="space-y-1 min-w-0">
-            <div class="text-sm font-semibold text-[var(--text-primary)]">
-              {{ translationService.language() === 'ar' ? 'لا مطابقة بالذكاء الاصطناعي لهذه الوظيفة' : 'No AI match for this job' }}
-            </div>
-            <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
-              {{ translationService.language() === 'ar'
-                ? 'لا تحدد هذه الوظيفة متطلبات، لذا لا يعطي الذكاء الاصطناعي نسبة مطابقة لمتقدميها. افرزهم من بيانات النموذج والملفات.'
-                : 'This job lists no requirements, so the AI gives its applicants no match percentage. Screen them by their form and files.' }}
-            </p>
-          </div>
+        <!-- No requirements, so no AI match. -->
+        <div class="none" role="note" data-match-none>
+          <b>{{ 'localHiringDetail.spread.noneTitle' | translate }}</b>
+          <p class="td-note">{{ 'localHiringDetail.spread.none' | translate }}</p>
         </div>
       } @else {
-      <!-- Matching -->
-      <button
-        type="button"
-        (click)="toggleMatchFilter('Matching')"
-        [attr.title]="verdict('Matching').hint"
-        class="lg:col-span-2 kpi-card-green rounded-xl p-4 flex flex-col justify-between gap-2 text-start cursor-pointer transition-all"
-        [class.kpi-card-active-green]="activeMatchFilter() === 'Matching'">
-        <div class="flex items-center justify-between w-full text-[11px] text-[var(--text-primary)]">
-          <span class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            {{ 'localHiringDetail.kpi.matching' | translate }}
-          </span>
-          <svg class="w-3.5 h-3.5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-        </div>
-        <div class="text-xl font-semibold text-emerald-400 tabular-nums">
-          {{ translationService.translateNumbers(matchingCount()) }} <span class="text-xs text-[var(--text-muted)] font-normal">/ {{ translationService.translateNumbers(totalCount()) }}</span>
-        </div>
-        <div class="h-1 w-full rounded-full bg-white/10 overflow-hidden">
-          <div class="h-full bg-emerald-400 rounded-full" [style.width.%]="matchingPct()"></div>
-        </div>
-        <div class="text-[10px] text-[var(--text-muted)]">{{ 'localHiringDetail.kpi.readyForApproval' | translate }}</div>
-      </button>
-
-      <!-- Needs review -->
-      <button
-        type="button"
-        (click)="toggleMatchFilter('Matching pending documents')"
-        [attr.title]="verdict('Matching pending documents').hint"
-        class="lg:col-span-2 kpi-card-amber rounded-xl p-4 flex flex-col justify-between gap-2 text-start cursor-pointer transition-all"
-        [class.kpi-card-active-amber]="activeMatchFilter() === 'Matching pending documents'">
-        <div class="flex items-center justify-between w-full text-[11px] text-[var(--text-primary)]">
-          <span class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
-            {{ 'localHiringDetail.kpi.needsReview' | translate }}
-          </span>
-          <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-        </div>
-        <div class="text-xl font-semibold text-amber-400 tabular-nums">
-          {{ translationService.translateNumbers(needsReviewCount()) }} <span class="text-xs text-[var(--text-muted)] font-normal">/ {{ translationService.translateNumbers(totalCount()) }}</span>
-        </div>
-        <div class="h-1 w-full rounded-full bg-white/10 overflow-hidden">
-          <div class="h-full bg-amber-400 rounded-full" [style.width.%]="needsReviewPct()"></div>
-        </div>
-        <div class="text-[10px] text-[var(--text-muted)]">{{ 'localHiringDetail.kpi.pendingDocs' | translate }}</div>
-      </button>
-
-      <!-- Not matching -->
-      <button
-        type="button"
-        (click)="toggleMatchFilter('Not matching')"
-        [attr.title]="verdict('Not matching').hint"
-        class="lg:col-span-3 kpi-card-red rounded-xl p-4 flex flex-col justify-between gap-2 text-start cursor-pointer transition-all"
-        [class.kpi-card-active-red]="activeMatchFilter() === 'Not matching'">
-        <div class="flex items-center justify-between w-full text-[11px] text-[var(--text-primary)]">
-          <span class="flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
-            {{ 'localHiringDetail.kpi.notMatching' | translate }}
-          </span>
-          <svg class="w-3.5 h-3.5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-        </div>
-        <div class="text-xl font-semibold text-rose-400 tabular-nums">
-          {{ translationService.translateNumbers(notMatchingCount()) }} <span class="text-xs text-[var(--text-muted)] font-normal">/ {{ translationService.translateNumbers(totalCount()) }}</span>
-        </div>
-        <div class="h-1 w-full rounded-full bg-white/10 overflow-hidden">
-          <div class="h-full bg-rose-500 rounded-full" [style.width.%]="notMatchingPct()"></div>
-        </div>
-        <div class="text-[10px] text-[var(--text-muted)]">{{ 'localHiringDetail.kpi.doesNotMeet' | translate }}</div>
-      </button>
+        <app-match-spread [points]="spread()" [label]="'localHiringDetail.spread.title' | translate" />
       }
-    </div>
-
-    <!-- Screening steps, each with its count over all the job's applicants ("To review" leaves out your own verdicts). -->
-    @if (jobFromHr()) {
-      <div class="stage-tabs flex flex-wrap gap-1.5" role="tablist" [attr.aria-label]="translationService.language() === 'ar' ? 'مراحل الفرز' : 'Screening steps'" data-stage-tabs>
-        @for (tab of stageTabs(); track tab.label) {
-          <button type="button" role="tab" class="stage-tab" [class.is-on]="activeStage() === tab.key"
-            [attr.aria-selected]="activeStage() === tab.key" [attr.title]="tab.hint" [attr.data-stage]="tab.key || 'all'"
-            (click)="setStage(tab.key)">
-            {{ tab.label }}
-            <span class="stage-tab-count">{{ translationService.translateNumbers(tab.count) }}</span>
+      <div class="verdicts">
+        @for (v of verdicts(); track v.status) {
+          <button type="button" [class.is-on]="activeMatchFilter() === v.status" [attr.aria-pressed]="activeMatchFilter() === v.status" [title]="v.hint" (click)="toggleMatchFilter(v.status)">
+            <span class="td-dot" [attr.data-c]="v.c"></span>{{ v.label }}
           </button>
         }
       </div>
-    }
+    </section>
 
-    <!-- Search: by name, applicant number, assignment or person ID, civil ID; the server searches every page. -->
-    <div class="relative w-full max-w-full sm:w-[30rem]">
-      <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-      </svg>
-      <input
-        type="search"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="onSearchChange($event)"
-        [placeholder]="'localHiring.search.applicants' | translate"
-        [attr.aria-label]="'localHiring.search.applicants' | translate"
-        class="filter-control w-full rounded-lg ps-9 pe-3 py-2 text-xs placeholder:text-[var(--text-muted)]" />
-    </div>
+    <section class="td-panel td-pad">
+      <h2 class="td-title">{{ 'localHiring.where.title' | translate }}</h2>
+      <app-stage-bars [of]="stages()" [total]="totalCount()" />
+    </section>
 
-    <!-- Applicants Table -->
-    <div class="surface-card rounded-xl">
-      <div class="table-responsive-wrapper overflow-visible">
-        <table class="w-full text-xs">
-          <thead class="applicants-thead">
-            <tr>
-              <th class="text-start px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'localHiringDetail.table.applicant' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'localHiringDetail.table.specialization' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'localHiringDetail.table.applied' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'localHiringDetail.table.oracleSync' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'localHiringDetail.table.attachments' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'localHiringDetail.table.aiMatch' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'team.column' | translate }}
-              </th>
-              <th class="text-end px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'localHiringDetail.table.actions' | translate }}
-              </th>
-            </tr>
-          </thead>
+    <section class="td-panel td-pad">
+      <h2 class="td-title">{{ 'localHiringDetail.missed.title' | translate }}</h2>
+      @if (missed().length) {
+        <div class="missed">
+          @for (row of missed(); track row.label) {
+            <div><span>{{ row.label }}</span><b>{{ num(row.people) }}</b><span class="td-bar"><span data-c="4" [style.width.%]="row.share"></span></span></div>
+          }
+        </div>
+      } @else {
+        <p class="td-note mt-2">{{ (noneEvaluated() || !totalCount() ? 'localHiringDetail.missed.nothingRead' : 'localHiringDetail.missed.none') | translate }}</p>
+      }
+    </section>
+  </div>
 
-          <tbody>
-            <tr *ngIf="pagedApplicants().length === 0">
-              <td colspan="8" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">
-                @if (searchQuery().trim() && totalCount() > 0) {
-                  {{ 'localHiring.search.noResults' | translate }}
-                } @else if (activeStage() && totalCount() > 0) {
-                  {{ translationService.language() === 'ar' ? 'لا يوجد متقدمون في هذه المرحلة.' : 'No applicants at this step.' }}
-                } @else if (activeMatchFilter() && totalCount() > 0) {
-                  {{ translationService.language() === 'ar' ? 'لا يوجد متقدمون بهذه النتيجة.' : 'No applicants with this AI match.' }}
-                } @else if (jobFromHr()) {
-                  {{ translationService.language() === 'ar'
-                    ? 'لا يوجد متقدمون من Oracle لهذه الوظيفة بعد. اضغط "مزامنة من Oracle" أعلاه لقراءة متقدميها وملفاتهم.'
-                    : 'No applicants from Oracle for this vacancy yet. Click "Sync from Oracle" above to read its applicants and their files.' }}
-                } @else {
-                  {{ translationService.language() === 'ar'
-                    ? 'لا يوجد متقدمون لهذه الوظيفة بعد. اضغط "إضافة متقدم" للتقديم ورفع المستندات.'
-                    : 'No applicants yet for this job announcement. Click "+ Add Applicant" to apply and upload documents.' }}
-                }
-              </td>
-            </tr>
-            <tr
-              *ngFor="let app of pagedApplicants(); let i = index"
-              (click)="openApplicant(app.id)"
-              [attr.data-row]="app.id"
-              [class.talk-row-focused]="isFocusedRow('applicants', app.id)"
-              class="applicants-row cursor-pointer">
-              <td class="px-5 py-3.5 min-w-[13rem]">
-                <div class="font-medium text-[var(--text-primary)]">{{ app.name }}</div>
-                <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
-                  @if (app.hrState?.applicantNumber) {
-                    <span [title]="'applicantDetail.form.applicantNumber' | translate">#{{ app.hrState?.applicantNumber }}</span> ·
-                  }
-                  {{ 'localHiringDetail.table.civilId' | translate }} {{ pick(app.civilId, app.civilIdAr) }}
-                </div>
-              </td>
-              <td class="px-4 py-3.5 text-[var(--text-secondary)] min-w-[7rem] max-w-[11rem] break-words leading-snug">
-                {{ pick(app.specialization, app.specializationAr) }}
-              </td>
-              <td class="px-4 py-3.5 text-[var(--text-secondary)] whitespace-nowrap">
-                {{ appliedLabel(app) }}
-              </td>
-              <td class="px-4 py-3.5 whitespace-nowrap">
-                @let d = status(app);
-                @let line = statusLine(app);
-                <!-- The badge alone; its card on hover or focus says what it means, who did the step and Oracle's reason. -->
-                <div class="inline-flex items-center gap-1.5 cursor-help" tabindex="0" aria-describedby="row-card"
-                  (mouseenter)="showStatusCard($event, app)" (mouseleave)="hideRowCard()"
-                  (focus)="showStatusCard($event, app)" (blur)="hideRowCard(0)" (click)="$event.stopPropagation()">
-                  <span
-                    class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-medium border"
-                    [ngClass]="toneBadgeClass(d.tone)"
-                    data-status>
-                    {{ d.label }}
-                  </span>
-                  @if (line?.bad) {
-                    <svg class="w-3.5 h-3.5 shrink-0 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                      [attr.aria-label]="line!.text" data-status-problem>
-                      <circle cx="12" cy="12" r="9" stroke-width="1.8" />
-                      <path stroke-linecap="round" stroke-width="2" d="M12 7.5v5m0 3.5h.01" />
-                    </svg>
-                  }
-                </div>
-              </td>
-              <td class="px-4 py-3.5 whitespace-nowrap">
-                <div class="flex items-center gap-2">
-                  <div class="flex items-center gap-0.5">
-                    <span
-                      *ngFor="let slot of app.attachmentSlots"
-                      class="w-1.5 h-3.5 rounded-sm inline-block"
-                      [ngClass]="{
-                        'bg-emerald-400': slot === 'ok',
-                        'bg-amber-400': slot === 'warn',
-                        'bg-rose-500': slot === 'missing'
-                      }">
-                    </span>
-                  </div>
-                  <span class="text-[11px] text-[var(--text-secondary)] tabular-nums">
-                    {{ translationService.translateNumbers(app.attachedCount) }}/{{ translationService.translateNumbers(app.totalAttachments) }}
-                  </span>
-                </div>
-              </td>
-              <td class="px-4 py-3.5 whitespace-nowrap">
-                @let v = verdict(app.aiMatchStatus);
-                <div class="ai-cell cursor-help" [attr.data-tone]="v.tone" tabindex="0" aria-describedby="row-card"
-                  (mouseenter)="showMatchCard($event, app)" (mouseleave)="hideRowCard()"
-                  (focus)="showMatchCard($event, app)" (blur)="hideRowCard(0)" (click)="$event.stopPropagation()" data-ai-match>
-                  <span class="ai-pct">
-                    @if (aiEvaluated(app.aiMatchStatus)) {
-                      {{ translationService.translateNumbers(app.aiMatchPercent) }}%
-                    } @else {
-                      –
-                    }
-                  </span>
-                  <span class="ai-word"><span class="ai-dot"></span>{{ verdictShort(app.aiMatchStatus) }}</span>
-                </div>
-              </td>
-              <td class="px-4 py-3.5 whitespace-nowrap">
-                <app-team-cell [seats]="seatsOfApplicant(app)" kind="applicant" [canManage]="isAdmin()" (manage)="openApplicantTeam(app, $event)" />
-              </td>
-              <td class="px-5 py-3.5 text-end whitespace-nowrap">
-                <div class="inline-flex items-center justify-end gap-2">
-                  <button reportAskIcon type="button"
-                    [disabled]="talk.working()"
-                    (click)="$event.stopPropagation(); askAbout(applicantContext(app))"
-                    [attr.aria-label]="'talk.askAbout' | translate: { name: app.name }"
-                    [title]="'talk.askAbout' | translate: { name: app.name }"></button>
-                  <button
-                    type="button"
-                    (click)="$event.stopPropagation(); openApplicant(app.id)"
-                    class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                  </button>
-
-                  <div class="relative inline-block">
-                    <button
-                      type="button"
-                      (click)="onApplicantMenu($event, app.id)"
-                      class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
-                      aria-label="More actions">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01" />
-                      </svg>
-                    </button>
-
-                    <div
-                      *ngIf="openMenuApplicantId() === app.id"
-                      (click)="$event.stopPropagation()"
-                      class="absolute end-0 mt-1 w-36 rounded-lg bg-[var(--bg-card)] border border-[var(--border-card)] shadow-xl py-1 z-30 text-start">
-                      <button
-                        type="button"
-                        (click)="openApplicant(app.id)"
-                        class="w-full px-3 py-1.5 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer">
-                        <span>{{ 'localHiring.table.view' | translate }}</span>
-                      </button>
-                      <button
-                        *ngIf="access.isAdmin()"
-                        type="button"
-                        (click)="onDeleteApplicant($event, app)"
-                        class="w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer">
-                        <span>{{ translationService.language() === 'ar' ? 'حذف' : 'Delete' }}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <app-pager *ngIf="filteredTotal()" [page]="currentPage()" [pages]="totalPages()" (pageChange)="goToPage($event)" />
-    </div>
-    </div>
+  <!-- The job's details by name, those it has only, and its team. -->
+  <section data-section="jobPost" class="td-panel facts" [class.talk-focused]="focusesSection('jobPost')">
+    <dl data-job-facts>
+      @for (f of jobFacts(); track f.label) {
+        <div><dt>{{ f.label }}</dt><dd dir="auto" [title]="f.value">{{ f.value }}</dd></div>
+      }
+      <div data-job-team><dt>{{ 'team.cell.cardJob' | translate }}</dt><dd><app-team-cell [seats]="jobTeamSeats()" kind="job" [canManage]="isAdmin()" (manage)="openJobTeam($event)" /></dd></div>
+    </dl>
+    <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askAbout(jobPostContext())" [title]="'talk.askGemini' | translate" [attr.aria-label]="'talk.askGemini' | translate"></button>
   </section>
+
+  @if (talk.tab() === 'chats') {
+    <app-chats-tab />
+  }
+
+  <!-- Hidden rather than removed on the Conversations tab, so the table keeps its filter and page. -->
+  <section data-section="applicants" class="td-panel" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('applicants')">
+    <div class="td-tools td-tools--in talk-keep">
+      @if (jobFromHr()) {
+        <!-- The screening steps, counted over all the job's applicants ("To review" leaves out your own verdicts). -->
+        <div class="td-tabs" role="tablist" [attr.aria-label]="'localHiring.where.title' | translate" data-stage-tabs>
+          @for (tab of stageTabs(); track tab.label) {
+            <button type="button" role="tab" class="td-tab" [class.is-on]="activeStage() === tab.key" [attr.aria-selected]="activeStage() === tab.key" [title]="tab.hint"
+              [attr.data-stage]="tab.key || 'all'" (click)="setStage(tab.key)">{{ tab.label }} <b>{{ num(tab.count) }}</b></button>
+          }
+        </div>
+      } @else {
+        <h2 class="td-title px-2">{{ 'localHiringDetail.applicants.title' | translate }}</h2>
+      }
+      <div class="td-tools-end">
+        @if (activeMatchFilter(); as filter) {
+          <button type="button" class="td-btn td-btn--sm is-on" (click)="toggleMatchFilter(filter)" data-match-filter>{{ verdict(filter).label }}<app-icon name="close" [size]="14" /></button>
+        }
+        <!-- By name, applicant number, assignment or person ID, civil ID; the server searches every page. -->
+        <label class="td-search">
+          <app-icon name="search" />
+          <input type="search" class="td-field" [ngModel]="searchQuery()" (ngModelChange)="onSearchChange($event)"
+            [placeholder]="'localHiringDetail.searchShort' | translate" [attr.aria-label]="'localHiring.search.applicants' | translate" />
+        </label>
+      </div>
+    </div>
+
+    <div class="td-rows-box">
+      <div class="td-rows people">
+        <div class="td-rows-head">
+          <span>{{ 'localHiringDetail.table.applicant' | translate }}</span>
+          <span>{{ 'localHiringDetail.table.requirements' | translate }}</span>
+          <span>{{ 'localHiringDetail.table.attachments' | translate }}</span>
+          <span>{{ 'localHiringDetail.table.gpa' | translate }}</span>
+          <span class="td-hide-md">{{ 'localHiringDetail.table.civilId' | translate }}</span>
+          <span>{{ 'team.column' | translate }}</span>
+          <span>{{ 'localHiringDetail.table.stage' | translate }}</span>
+          <span></span>
+        </div>
+        @for (app of pagedApplicants(); track app.id; let i = $index) {
+          @let v = verdict(app.aiMatchStatus);
+          @let chip = chipOf(app);
+          <div class="td-row is-link" (click)="openApplicant(app.id)" [attr.data-row]="app.id" [class.talk-row-focused]="isFocusedRow('applicants', app.id)">
+            <div class="td-who">
+              <app-score-ring class="cursor-help" [value]="aiEvaluated(app.aiMatchStatus) ? app.aiMatchPercent : null" [tone]="v.tone" [size]="44" [label]="v.label" tabindex="0" aria-describedby="row-card"
+                (mouseenter)="showMatchCard($event, app)" (mouseleave)="hideRowCard()" (focus)="showMatchCard($event, app)" (blur)="hideRowCard(0)" data-ai-match />
+              <div class="td-who-text">
+                <b class="td-name" dir="auto" [title]="app.name">{{ app.name }}</b>
+                <span class="td-sub" [title]="pick(app.specialization, app.specializationAr)">{{ pick(app.specialization, app.specializationAr) }}</span>
+              </div>
+            </div>
+            <div data-cell>
+              <span class="td-cell-label">{{ 'localHiringDetail.table.requirements' | translate }}</span>
+              <div class="td-marks">
+                @for (mark of marksOf(app); track $index) {
+                  <span class="td-mark" [attr.data-tone]="mark.tone" [title]="mark.title"><app-icon [name]="mark.icon" [size]="13" /></span>
+                } @empty { <span class="td-muted">–</span> }
+              </div>
+            </div>
+            <div data-cell>
+              <span class="td-cell-label">{{ 'localHiringDetail.table.attachments' | translate }}</span>
+              <div class="td-docs" role="img" [title]="docsLabel(app)" [attr.aria-label]="docsLabel(app)">
+                @for (slot of app.attachmentSlots; track $index) { <span [attr.data-c]="slot === 'ok' ? '1' : slot === 'warn' ? '2' : 'none'"></span> } @empty { <b class="td-muted">–</b> }
+              </div>
+            </div>
+            <div data-cell><span class="td-cell-label">{{ 'localHiringDetail.table.gpa' | translate }}</span><b class="font-semibold tabular-nums truncate" [title]="pick(app.gpa, app.gpaAr)">{{ pick(app.gpa, app.gpaAr) || '–' }}</b></div>
+            <div data-cell class="td-hide-md"><span class="td-cell-label">{{ 'localHiringDetail.table.civilId' | translate }}</span>
+              <div class="td-who-text"><span class="block truncate tabular-nums">{{ pick(app.civilId, app.civilIdAr) || '–' }}</span><span class="td-sub">{{ 'localHiringDetail.table.appliedOn' | translate: { day: appliedLabel(app) } }}</span></div>
+            </div>
+            <div data-cell><span class="td-cell-label">{{ 'team.column' | translate }}</span><app-team-cell [seats]="seatsOfApplicant(app)" kind="applicant" [canManage]="isAdmin()" (manage)="openApplicantTeam(app, $event)" /></div>
+            <!-- Its card on hover or focus says what it means, who did the step and Oracle's reason. -->
+            <div data-cell>
+              <span class="td-cell-label">{{ 'localHiringDetail.table.stage' | translate }}</span>
+              <span class="flex items-center gap-1.5 min-w-0 cursor-help" tabindex="0" aria-describedby="row-card" (mouseenter)="showStatusCard($event, app)" (mouseleave)="hideRowCard()"
+                (focus)="showStatusCard($event, app)" (blur)="hideRowCard(0)">
+                <span class="td-chip min-w-0" [attr.data-tone]="chip.tone" data-status><app-icon [name]="chip.icon" [size]="14" /><span class="truncate">{{ chip.label }}</span></span>
+                @if (statusLine(app)?.bad) { <app-icon name="warn" class="text-[var(--td-bad)]" data-status-problem /> }
+              </span>
+            </div>
+            <div class="td-actions relative" (click)="$event.stopPropagation()">
+              <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askAbout(applicantContext(app))"
+                [attr.aria-label]="'talk.askAbout' | translate: { name: app.name }" [title]="'talk.askAbout' | translate: { name: app.name }"></button>
+              <button type="button" class="td-btn td-btn--sm step" (click)="openApplicant(app.id)">{{ stepKey(app) | translate }}</button>
+              @if (access.isAdmin()) {
+                <button type="button" class="td-btn td-btn--sm td-btn--icon td-btn--quiet" (click)="onApplicantMenu($event, app.id)" [attr.aria-expanded]="openMenuApplicantId() === app.id" [attr.aria-label]="'localHiring.table.more' | translate"><app-icon name="dots" [size]="18" /></button>
+                @if (openMenuApplicantId() === app.id) {
+                  <div class="td-menu" [class.td-menu--up]="i >= pagedApplicants().length - 2 && pagedApplicants().length > 3" role="menu">
+                    <button type="button" role="menuitem" class="is-danger" (click)="onDeleteApplicant($event, app)"><app-icon name="trash" />{{ 'localHiringDetail.delete' | translate }}</button>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        } @empty {
+          <p class="td-empty">{{ emptyKey() | translate }}</p>
+        }
+      </div>
+    </div>
+    @if (filteredTotal() > pageSize) {
+      <app-pager [page]="currentPage()" [pages]="totalPages()" [total]="filteredTotal()" [size]="pageSize" (pageChange)="goToPage($event)" />
+    }
+  </section>
+  }
   </div>
 </div>
 
@@ -521,17 +248,12 @@
       (click)="$event.stopPropagation()"
       role="dialog"
       aria-modal="true"
-      class="w-full max-w-sm rounded-2xl bg-[var(--bg-card)] border border-[var(--border-card)] shadow-2xl p-6 text-center space-y-3">
-      <div class="mx-auto w-11 h-11 rounded-full bg-white/5 border border-[var(--border-card)] flex items-center justify-center">
-        <svg class="w-5 h-5 text-[var(--text-muted)]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 12h6m-6 4h4m4 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-          <path stroke-linecap="round" stroke-width="1.6" d="M4 4l16 16" />
-        </svg>
-      </div>
-      <h3 class="text-sm font-semibold text-[var(--text-primary)]">
+      class="td-panel td-pad w-full max-w-sm text-center space-y-3">
+      <app-icon name="file" [size]="28" class="td-muted" />
+      <h3 class="td-title">
         {{ translationService.language() === 'ar' ? 'لا يوجد مستند لتفاصيل الوظيفة' : 'No job details document' }}
       </h3>
-      <p class="text-xs text-[var(--text-secondary)] leading-relaxed">
+      <p class="td-note">
         {{ jobFromHr()
           ? (translationService.language() === 'ar'
             ? 'لا يحتفظ Oracle بمستند إعلان لهذه الوظيفة، فلا يوجد ما يُعرض أو يُنزّل.'
@@ -543,7 +265,7 @@
       <button
         type="button"
         (click)="closeNoAnnouncement()"
-        class="mt-1 bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white px-6 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all">
+        class="td-btn td-btn--brand td-btn--block">
         {{ translationService.language() === 'ar' ? 'حسناً' : 'OK' }}
       </button>
     </div>
@@ -556,75 +278,66 @@
     class="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 backdrop-blur-sm p-4 animate-fadeIn">
     <div
       (click)="$event.stopPropagation()"
-      class="w-full max-w-xl rounded-2xl bg-[var(--bg-card)] border border-[var(--border-card)] shadow-2xl overflow-hidden">
-      <div class="px-6 py-4 border-b border-[var(--border-divider)] flex items-center justify-between">
+      class="td-panel w-full max-w-xl max-h-[calc(100vh-32px)] overflow-y-auto">
+      <div class="td-pad flex items-start justify-between gap-4">
         <div>
-          <h3 class="text-base font-semibold text-[var(--text-primary)]">
+          <h3 class="td-title">
             {{ translationService.language() === 'ar' ? 'إضافة متقدم من المستندات' : 'Add Applicant via Documents' }}
           </h3>
-          <p class="text-xs text-[var(--text-muted)] mt-0.5">
+          <p class="td-note mt-1">
             {{ translationService.language() === 'ar'
               ? 'ارفع مستندات المتقدم (البطاقة المدنية، جواز السفر، الشهادات...) وسيتم استخراج جميع البيانات وفحص الشروط تلقائياً.'
               : 'Upload the applicant’s documents (Civil ID, Passport, Certificates, Transcript, etc.) to automatically extract all details and check requirements.' }}
           </p>
         </div>
-        <button type="button" (click)="closeAddApplicantModal()" [disabled]="isAddingApplicant()" class="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer disabled:opacity-40">&times;</button>
+        <button type="button" class="td-btn td-btn--icon td-btn--sm" (click)="closeAddApplicantModal()" [disabled]="isAddingApplicant()" [attr.aria-label]="'team.drawer.close' | translate"><app-icon name="close" /></button>
       </div>
 
-      <div class="p-6 space-y-4">
+      <div class="px-5 space-y-4">
         <div
           (dragover)="onApplicantDragOver($event)"
           (dragleave)="onApplicantDragLeave($event)"
           (drop)="onApplicantDrop($event)"
           class="rounded-xl border-2 border-dashed p-6 text-center transition-colors"
-          [ngClass]="isApplicantDragging()
-            ? 'border-[#0d7ecc] bg-[#0d7ecc]/10'
-            : 'border-[var(--border-card)] bg-white/[0.02] hover:border-[#0d7ecc]/60'">
-          <div class="mx-auto w-10 h-10 rounded-full bg-[#0d7ecc]/15 text-[#0d7ecc] flex items-center justify-center mb-2.5">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-            </svg>
-          </div>
-          <p class="text-xs font-medium text-[var(--text-primary)]">
+          [ngClass]="isApplicantDragging() ? 'border-[var(--td-accent-ink)] bg-[var(--td-selected)]' : 'border-[var(--td-line)] bg-[var(--td-sub)]'">
+          <app-icon name="up" [size]="26" class="text-[var(--td-accent-ink)]" />
+          <p class="text-[14px] font-semibold text-[var(--td-ink)] mt-1">
             {{ translationService.language() === 'ar' ? 'اسحب ملفات المتقدم وأفلتها هنا، أو تصفح' : 'Drag & drop applicant files here, or browse' }}
           </p>
-          <p class="text-[11px] text-[var(--text-muted)] mt-1">PNG, JPG, JPEG, WEBP, PDF, ZIP</p>
-          <label class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white text-xs font-medium cursor-pointer transition-colors">
+          <p class="td-note mt-1">PNG, JPG, JPEG, WEBP, PDF, ZIP</p>
+          <label class="td-btn mt-3">
             <span>{{ translationService.language() === 'ar' ? 'اختيار ملفات' : 'Choose Files' }}</span>
-            <input type="file" multiple class="hidden" accept=".pdf,.png,.jpg,.jpeg,.jfif,.gif,.bmp,.tif,.tiff,.webp,.heic,.heif,.avif,.doc,.docx,.odt,.rtf,.txt,.xlsx,.xls,.ods,.csv,.zip" [disabled]="isAddingApplicant()" (change)="onApplicantFilesSelected($event)" />
+            <input type="file" multiple class="sr-only" accept=".pdf,.png,.jpg,.jpeg,.jfif,.gif,.bmp,.tif,.tiff,.webp,.heic,.heif,.avif,.doc,.docx,.odt,.rtf,.txt,.xlsx,.xls,.ods,.csv,.zip" [disabled]="isAddingApplicant()" (change)="onApplicantFilesSelected($event)" />
           </label>
         </div>
 
         <div *ngIf="selectedApplicantFiles().length > 0" class="space-y-1.5 max-h-44 overflow-y-auto">
           <div
             *ngFor="let f of selectedApplicantFiles(); let i = index"
-            class="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-white/[0.03] border border-[var(--border-card)] text-xs">
-            <div class="truncate text-[var(--text-primary)]">
+            class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-[var(--td-sub)] text-[14px]">
+            <div class="truncate min-w-0 text-[var(--td-ink)]">
               {{ f.name }}
-              <span class="text-[10px] text-[var(--text-muted)] ms-1">({{ (f.size / 1024).toFixed(0) }} KB)</span>
+              <span class="td-note ms-1">({{ (f.size / 1024).toFixed(0) }} KB)</span>
             </div>
             <button
               type="button"
               (click)="removeApplicantFile(i)"
               [disabled]="isAddingApplicant()"
-              class="text-rose-400 hover:text-rose-300 text-xs px-1 cursor-pointer disabled:opacity-40">&times;</button>
+              class="td-btn td-btn--icon td-btn--sm td-btn--quiet" [attr.aria-label]="('team.editor.removeAct' | translate) + ': ' + f.name"><app-icon name="close" /></button>
           </div>
         </div>
       </div>
 
-      <div class="px-6 py-4 border-t border-[var(--border-divider)] flex items-center justify-end gap-2.5">
-        <button type="button" (click)="closeAddApplicantModal()" [disabled]="isAddingApplicant()" class="header-btn px-4 py-2 rounded-lg text-xs font-medium cursor-pointer disabled:opacity-40">
+      <div class="td-pad flex flex-wrap items-center justify-end gap-2">
+        <button type="button" (click)="closeAddApplicantModal()" [disabled]="isAddingApplicant()" class="td-btn">
           {{ translationService.language() === 'ar' ? 'إلغاء' : 'Cancel' }}
         </button>
         <button
           type="button"
           (click)="submitNewApplicant()"
           [disabled]="selectedApplicantFiles().length === 0 || isAddingApplicant()"
-          class="bg-[#0d7ecc] hover:bg-[#0b6cb3] disabled:opacity-50 text-white px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-2 cursor-pointer">
-          <svg *ngIf="isAddingApplicant()" class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-          </svg>
+          class="td-btn td-btn--brand">
+          <app-icon *ngIf="isAddingApplicant()" name="sync" class="animate-spin" />
           <span>
             {{ isAddingApplicant()
               ? (translationService.language() === 'ar' ? 'جارٍ الاستخراج والفحص...' : 'Extracting & Verifying...')

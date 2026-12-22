@@ -113,16 +113,6 @@ export function verdictKey(verdict: RequirementVerdict | 'none' | undefined): st
   }
 }
 
-/** The badge colours of a requirement verdict (the app's tone classes). */
-export function verdictTone(verdict: RequirementVerdict | 'none' | undefined): string {
-  switch (verdict) {
-    case 'met': return 'tone-ok';
-    case 'notMet': return 'tone-bad';
-    case 'check': return 'tone-warn';
-    default: return 'tone-muted';
-  }
-}
-
 /** A candidate's value in a column of the batch, with its state (the row's own, filled by the AI, unsure...). */
 export interface RoleValue {
   text: string;
@@ -163,25 +153,28 @@ export function placeLine(cv: BatchCvRecord, byRole: Map<string, GeneralColumn>)
   return ['currentCity', 'currentCountry'].map((role) => roleValue(cv, byRole, role)).filter(isStated).map((v) => v.text).join(', ');
 }
 
-/** "KI" for Kai Imaginary: the first and last words' first letters. */
-export function initials(name: string): string {
-  const words = (name || '').trim().split(/\s+/).filter(Boolean);
-  return ((words[0]?.[0] || '') + (words.length > 1 ? words[words.length - 1][0] : '')).toUpperCase() || '?';
+/** Every candidate once, by how they did or where they stand, each group with its chart colour (data-c in ui.css). */
+export function outcomes(cvs: BatchCvRecord[]): { key: string; count: number; c: string }[] {
+  const read = cvs.filter((c) => c.status === 'Completed' || c.status === 'Needs Review');
+  const of = (...verdicts: unknown[]) => read.filter((c) => verdicts.includes(c.requirement)).length;
+  const status = (name: BatchCvRecord['status']) => cvs.filter((c) => c.status === name).length;
+  const met = of('met');
+  const check = of('check');
+  const notMet = of('notMet');
+  return [
+    { key: 'met', count: met, c: '1' },
+    { key: 'check', count: check, c: '2' },
+    { key: 'notMet', count: notMet, c: '4' },
+    { key: 'other', count: read.length - met - check - notMet, c: 'none' },
+    { key: 'reading', count: status('Processing'), c: 'soft' },
+    { key: 'failed', count: status('Failed'), c: '3' },
+    { key: 'noCv', count: status('No CV'), c: 'none' },
+  ].filter((part) => part.count > 0);
 }
 
-/** The colour of a requirement mark: ok (meets), bad (does not), warn (to check), none (not checked). */
-export function markTone(verdict: RequirementVerdict | 'none' | null | undefined): 'ok' | 'bad' | 'warn' | 'none' {
-  return verdict === 'met' ? 'ok' : verdict === 'notMet' ? 'bad' : verdict === 'check' ? 'warn' : 'none';
-}
-
-/** How a set of candidates did against their minimums. */
-export function verdictCounts(cvs: BatchCvRecord[]): { total: number; met: number; check: number; notMet: number } {
-  return {
-    total: cvs.length,
-    met: cvs.filter((c) => c.requirement === 'met').length,
-    check: cvs.filter((c) => c.requirement === 'check').length,
-    notMet: cvs.filter((c) => c.requirement === 'notMet').length,
-  };
+/** The tone of a requirement verdict's chip and mark (ui.css). */
+export function verdictChip(verdict: RequirementVerdict | 'none' | null | undefined): 'good' | 'wait' | 'bad' | 'plain' {
+  return verdict === 'met' ? 'good' : verdict === 'check' ? 'wait' : verdict === 'notMet' ? 'bad' : 'plain';
 }
 
 /** The candidates of a position ("none": those under no position the batch has). */

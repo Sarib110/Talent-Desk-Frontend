@@ -75,15 +75,15 @@ import { Observable } from 'rxjs';
       box-sizing: border-box;
     }
 
-    .toast.error { color: #ff3f3f; }
-    .toast.warning { color: #ffc060; }
-    .toast.success { color: #60d0a0; }
-    .toast.info { color: #38bdf8; }
+    .toast.error { color: var(--td-bad); }
+    .toast.warning { color: var(--td-warn); }
+    .toast.success { color: var(--td-ok); }
+    .toast.info { color: var(--td-accent-ink); }
 
-    :host-context(.light) .toast.error { color: #dc2626; }
-    :host-context(.light) .toast.warning { color: #d97706; }
-    :host-context(.light) .toast.success { color: #059669; }
-    :host-context(.light) .toast.info { color: #0284c7; }
+    :host-context(.light) .toast.error { color: var(--td-bad); }
+    :host-context(.light) .toast.warning { color: var(--td-warn); }
+    :host-context(.light) .toast.success { color: var(--td-ok); }
+    :host-context(.light) .toast.info { color: var(--td-accent-ink); }
 
     .toast-icon {
       flex-shrink: 0;

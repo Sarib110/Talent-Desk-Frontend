@@ -1,420 +1,168 @@
-import { Component, inject, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
+import { TopBandComponent } from '../../layout/top-band/top-band.component';
 import { TranslatePipe } from '../../pipes/translate.pipe';
+import { IconName, TONE_ICON, UI, cellsOf } from '../../components/ui';
+import { AccessService } from '../../services/access.service';
 import { TranslationService } from '../../services/translation.service';
-import { RecruitmentDataService, docsReceivedOf, withDocumentsFirst } from '../../services/recruitment-data.service';
-import { ScreeningActionRow } from '../../services/recruitment-data.service';
+import { RecruitmentDataService, ScreeningActionRow, docsReceivedOf, withDocumentsFirst } from '../../services/recruitment-data.service';
+import { WorkCountsService } from '../../services/work-counts.service';
+import { WorkspaceHeaderService } from '../../services/workspace-header.service';
 import { StatusTone, problemInfo, verdictInfo } from '../../utils/status-info';
-import { dayLabel } from '../../utils/day';
+import { agoLabel, isoDay, shortDay } from '../../utils/day';
+import { advertName, groupAdverts } from '../local-hiring/adverts';
 
-/** The home page's task cards, by their `data-section`. */
-export type RequiredActionGroup = 'screen' | 'review' | 'cvs' | 'onboarding';
+/** The board's columns, by their `data-section`. */
+export type BoardColumnId = 'cvs' | 'screen' | 'review' | 'onboarding';
 
-export interface AgentProgressSegment {
-  percent: number;
-  colorClass: string;
+/** A person on the board: who, the ring beside them, one line on what stands out, and where the card opens. */
+export interface BoardCard {
+  id: string;
+  name: string;
+  detail: string;
+  ring?: { kind: 'percent' | 'parts'; value: number; total: number; tone: StatusTone; label: string };
+  note: { text: string; tone: StatusTone };
+  when: string;
+  /** One sentence shown on hover. */
+  hint?: string;
+  route: string[];
+  queryParams?: Record<string, string>;
 }
 
-export interface AgentLegendItem {
-  count: number;
-  total?: number;
-  labelKey: string;
-  dotColorClass: string;
-}
-
-export interface RecruitmentAgentCard {
-  id: 'cv-extraction' | 'local-hiring' | 'onboarding';
+export interface BoardColumn {
+  id: BoardColumnId;
   titleKey: string;
-  descriptionKey: string;
-  accent: 'blue' | 'green' | 'violet';
-  primaryMetric: { value: number; labelKey: string; colorClass: string };
-  secondaryMetric: { value: number; labelKey: string; colorClass: string };
-  segments: AgentProgressSegment[];
-  legends: AgentLegendItem[];
+  emptyKey: string;
+  /** The page that lists them all, and its filter (Local Hiring opens on the adverts with work). */
+  viewAll: string;
+  viewAllQuery?: Record<string, string>;
+  cards: BoardCard[];
+  total: number;
 }
+
+const COLUMNS: Record<BoardColumnId, Pick<BoardColumn, 'titleKey' | 'emptyKey' | 'viewAll' | 'viewAllQuery'>> = {
+  cvs: { titleKey: 'home.board.cvs', emptyKey: 'home.tasks.cvs.empty', viewAll: '/cv-extraction' },
+  screen: { titleKey: 'home.board.screen', emptyKey: 'home.tasks.screen.empty', viewAll: '/local-hiring', viewAllQuery: { work: '1' } },
+  review: { titleKey: 'home.board.review', emptyKey: 'home.tasks.review.empty', viewAll: '/local-hiring', viewAllQuery: { work: '1' } },
+  onboarding: { titleKey: 'home.board.onboarding', emptyKey: 'home.tasks.onboarding.empty', viewAll: '/onboarding' },
+};
+
+/** Squares of the CV chart: two rows of 29. */
+const CV_CELLS = 58;
+const DAYS_SHOWN = 14;
 
 @Component({
   selector: 'app-home-page',
   standalone: true,
-  imports: [CommonModule, TranslatePipe],
+  imports: [TranslatePipe, TopBandComponent, ...UI],
   templateUrl: './home.page.html',
-  styles: [`
-    .agent-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-      transition: border-color 0.2s ease, transform 0.2s ease, background-color 0.2s ease;
-    }
-
-    .agent-card--blue {
-      background: linear-gradient(135deg, rgba(13, 126, 204, 0.12) 0%, var(--bg-card) 55%);
-    }
-
-    .agent-card--green {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, var(--bg-card) 55%);
-    }
-
-    .agent-card--violet {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.12) 0%, var(--bg-card) 55%);
-    }
-
-    .agent-card:hover {
-      border-color: rgba(255, 255, 255, 0.18);
-    }
-
-    :host-context(.light) .agent-card--blue {
-      background: linear-gradient(135deg, rgba(13, 126, 204, 0.07) 0%, var(--bg-card) 60%);
-    }
-
-    :host-context(.light) .agent-card--green {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.07) 0%, var(--bg-card) 60%);
-    }
-
-    :host-context(.light) .agent-card--violet {
-      background: linear-gradient(135deg, rgba(139, 92, 246, 0.07) 0%, var(--bg-card) 60%);
-    }
-
-    :host-context(.light) .agent-card:hover {
-      border-color: #64748b;
-    }
-
-    .required-actions-shell {
-      background: radial-gradient(circle at 0% 0%, rgba(245, 158, 11, 0.08) 0%, rgba(255, 255, 255, 0.02) 45%, rgba(255, 255, 255, 0.015) 100%), var(--bg-card);
-      border: 1px solid var(--border-card);
-    }
-
-    :host-context(.light) .required-actions-shell {
-      background: linear-gradient(180deg, rgba(245, 158, 11, 0.05) 0%, #f8fafc 100%);
-    }
-
-    /* Pale amber on white is hard to read: the light theme's pill is a darker amber. */
-    :host-context(.light) .pending-pill {
-      background: #fef3c7;
-      border-color: #fcd34d;
-    }
-
-    :host-context(.light) .pending-pill span {
-      color: #b45309;
-    }
-
-    /* The task cards: each in its agent's colour (General Hiring blue, Local Hiring green, Onboarding violet, as the
-       agent cards above), the rest grey; tags carry the statuses' colours. */
-    .task-card {
-      --accent: #38a3eb;
-      --accent-rgb: 13, 126, 204;
-      background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.07) 0%, rgba(255, 255, 255, 0.015) 45%);
-      border: 1px solid var(--border-card);
-    }
-    .task-card[data-accent='green'] {
-      --accent: #34d399;
-      --accent-rgb: 16, 185, 129;
-    }
-    .task-card[data-accent='violet'] {
-      --accent: #a78bfa;
-      --accent-rgb: 139, 92, 246;
-    }
-    :host-context(.light) .task-card {
-      --accent: #0b6cb3;
-      background: linear-gradient(160deg, rgba(var(--accent-rgb), 0.06) 0%, #ffffff 45%);
-    }
-    :host-context(.light) .task-card[data-accent='green'] {
-      --accent: #047857;
-    }
-    :host-context(.light) .task-card[data-accent='violet'] {
-      --accent: #6d28d9;
-    }
-
-    .task-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: rgba(var(--accent-rgb), 0.14);
-      color: var(--accent);
-    }
-    .task-icon svg {
-      width: 18px;
-      height: 18px;
-    }
-    .task-agent {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--accent);
-    }
-    .task-count {
-      font-size: 22px;
-      font-weight: 600;
-      line-height: 1.1;
-      color: var(--text-primary);
-    }
-    .task-count-zero {
-      color: var(--text-muted);
-    }
-
-    .task-rows li + li {
-      border-top: 1px solid var(--border-divider);
-    }
-    .task-row {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: calc(100% + 16px);
-      margin-inline: -8px;
-      padding: 8px;
-      border-radius: 10px;
-      text-align: start;
-      cursor: pointer;
-      transition: background-color 0.15s ease;
-    }
-    .task-row:hover {
-      background: rgba(255, 255, 255, 0.045);
-    }
-    :host-context(.light) .task-row:hover {
-      background: #f1f5f9;
-    }
-    .task-row:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: -2px;
-    }
-    .task-avatar {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 28px;
-      height: 28px;
-      border-radius: 999px;
-      background: rgba(var(--accent-rgb), 0.12);
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--accent);
-    }
-    .task-chevron {
-      flex-shrink: 0;
-      width: 14px;
-      height: 14px;
-      color: var(--text-muted);
-    }
-
-    .task-tag {
-      flex-shrink: 0;
-      padding: 1px 8px;
-      border-radius: 999px;
-      border: 1px solid var(--border-card);
-      font-size: 10.5px;
-      font-weight: 500;
-      white-space: nowrap;
-      color: var(--text-muted);
-    }
-    .task-tag[data-tone='good'] {
-      border-color: rgba(16, 185, 129, 0.3);
-      background: rgba(16, 185, 129, 0.12);
-      color: #34d399;
-    }
-    .task-tag[data-tone='bad'] {
-      border-color: rgba(244, 63, 94, 0.3);
-      background: rgba(244, 63, 94, 0.12);
-      color: #fb7185;
-    }
-    .task-tag[data-tone='wait'] {
-      border-color: rgba(245, 158, 11, 0.3);
-      background: rgba(245, 158, 11, 0.12);
-      color: #fbbf24;
-    }
-    :host-context(.light) .task-tag[data-tone='good'] {
-      color: #047857;
-    }
-    :host-context(.light) .task-tag[data-tone='bad'] {
-      color: #be123c;
-    }
-    :host-context(.light) .task-tag[data-tone='wait'] {
-      color: #b45309;
-    }
-
-    .task-all {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      align-self: flex-start;
-      margin-top: auto;
-      padding-top: 8px;
-      font-size: 11.5px;
-      font-weight: 500;
-      color: var(--accent);
-      cursor: pointer;
-    }
-    .task-all:hover {
-      text-decoration: underline;
-    }
-    .task-empty {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 12px;
-      font-size: 12px;
-      color: var(--text-muted);
-    }
-    .task-empty svg {
-      flex-shrink: 0;
-      width: 16px;
-      height: 16px;
-      color: var(--accent);
-    }
-
-    /* Oracle's refusals: one quiet line in the cards' neutral style; only its small icon is red. */
-    .oracle-note {
-      background: rgba(255, 255, 255, 0.02);
-      border: 1px solid var(--border-card);
-    }
-    :host-context(.light) .oracle-note {
-      background: #ffffff;
-    }
-    .oracle-note-icon {
-      flex-shrink: 0;
-      width: 15px;
-      height: 15px;
-      color: #fb7185;
-    }
-    :host-context(.light) .oracle-note-icon {
-      color: #e11d48;
-    }
-    .oracle-name {
-      font-weight: 500;
-      color: var(--text-primary);
-      cursor: pointer;
-    }
-    .oracle-name:hover {
-      text-decoration: underline;
-    }
-
-    .arrow-circle-btn {
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--text-secondary);
-      transition: all 0.15s ease;
-    }
-
-    .arrow-circle-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: var(--text-primary);
-      border-color: rgba(255, 255, 255, 0.2);
-    }
-
-    :host-context(.light) .arrow-circle-btn {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-      color: #475569;
-    }
-
-    :host-context(.light) .arrow-circle-btn:hover {
-      background: #e2e8f0;
-      color: #0f172a;
-    }
-  `],
+  styleUrl: './home.page.css',
 })
 export class HomePage {
-  translationService = inject(TranslationService);
-  dataService = inject(RecruitmentDataService);
-  private router = inject(Router);
+  private readonly router = inject(Router);
+  private readonly header = inject(WorkspaceHeaderService);
+  private readonly work = inject(WorkCountsService);
+  readonly access = inject(AccessService);
+  protected readonly icons: Record<string, IconName> = { ...TONE_ICON, plain: 'minus' };
+  readonly translationService = inject(TranslationService);
+  readonly dataService = inject(RecruitmentDataService);
 
-  readonly agentCards = computed<RecruitmentAgentCard[]>(() => {
-    const share = (count: number, total: number) => (total ? (count / total) * 100 : 0);
+  /** Cards each column shows; its own page has them all. */
+  private readonly shownCards = 3;
 
-    const batches = this.dataService.cvBatches();
-    const batchesNeedReview = batches.filter((b) => b.status === 'Needs Review').length;
-    const batchesCompleted = batches.filter((b) => b.status === 'Completed').length;
-    const batchesProcessing = batches.filter((b) => b.status === 'Processing').length;
+  /** Nothing has been read yet: the numbers are not zero, they are unknown. */
+  readonly firstLoad = computed(() => !this.dataService.lastLoadedAt());
 
-    // The jobs come with their applicant counts, not their applicants (a Oracle vacancy can hold thousands).
-    const jobs = this.dataService.localHiringJobs();
-    const sum = (key: 'total' | 'matching' | 'review' | 'notMatching') =>
-      jobs.reduce((acc, j) => acc + (j.applicantStats?.[key] ?? 0), 0);
-    const totalApps = sum('total');
-    const approvedCount = sum('matching');
-    const reviewAppsCount = sum('review');
-    const notMatchingCount = sum('notMatching');
-
-    const onboardingList = this.dataService.onboardingCandidates();
-    const hiresCompleted = onboardingList.filter((c) => c.status === 'Completed').length;
-    const hiresInProgress = onboardingList.filter((c) => c.status === 'In Progress').length;
-    const hiresOverdue = onboardingList.filter((c) => c.status === 'Overdue').length;
-
-    // Each bar is its whole total split by status, and its legend names every colour in it (a status with none
-    // has no part of the bar and no legend item).
-    const shown = (items: AgentLegendItem[]) => items.filter((item) => item.count > 0);
-    return [
-      {
-        id: 'cv-extraction',
-        titleKey: 'home.agents.cvExtraction.title',
-        descriptionKey: 'home.agents.cvExtraction.description',
-        accent: 'blue',
-        primaryMetric: { value: batches.length, labelKey: 'home.agents.cvExtraction.metric1Label', colorClass: 'text-sky-400' },
-        secondaryMetric: { value: batchesNeedReview, labelKey: 'home.agents.cvExtraction.metric2Label', colorClass: 'text-amber-400' },
-        segments: [
-          { percent: share(batchesCompleted, batches.length), colorClass: 'bg-emerald-400' },
-          { percent: share(batchesNeedReview, batches.length), colorClass: 'bg-amber-400' },
-          { percent: share(batchesProcessing, batches.length), colorClass: 'bg-sky-400' },
-        ],
-        legends: shown([
-          { count: batchesCompleted, labelKey: 'home.agents.cvExtraction.completedWord', dotColorClass: 'bg-emerald-400' },
-          { count: batchesNeedReview, labelKey: 'home.agents.cvExtraction.needReviewWord', dotColorClass: 'bg-amber-400' },
-          { count: batchesProcessing, labelKey: 'home.agents.cvExtraction.processingWord', dotColorClass: 'bg-sky-400' },
-        ]),
-      },
-      {
-        id: 'local-hiring',
-        titleKey: 'home.agents.localHiring.title',
-        descriptionKey: 'home.agents.localHiring.description',
-        accent: 'green',
-        primaryMetric: { value: jobs.length, labelKey: 'home.agents.localHiring.metric1Label', colorClass: 'text-emerald-400' },
-        secondaryMetric: { value: totalApps, labelKey: 'home.agents.localHiring.metric2Label', colorClass: 'text-[var(--text-primary)]' },
-        segments: [
-          { percent: share(approvedCount, totalApps), colorClass: 'bg-emerald-400' },
-          { percent: share(reviewAppsCount, totalApps), colorClass: 'bg-amber-400' },
-          { percent: share(notMatchingCount, totalApps), colorClass: 'bg-rose-500' },
-        ],
-        legends: shown([
-          { count: approvedCount, labelKey: 'home.agents.localHiring.approvedWord', dotColorClass: 'bg-emerald-400' },
-          { count: reviewAppsCount, labelKey: 'home.agents.localHiring.needReviewWord', dotColorClass: 'bg-amber-400' },
-          { count: notMatchingCount, labelKey: 'home.agents.localHiring.notMatchingWord', dotColorClass: 'bg-rose-500' },
-        ]),
-      },
-      {
-        id: 'onboarding',
-        titleKey: 'home.agents.onboarding.title',
-        descriptionKey: 'home.agents.onboarding.description',
-        accent: 'violet',
-        primaryMetric: { value: onboardingList.length, labelKey: 'home.agents.onboarding.metric1Label', colorClass: 'text-violet-400' },
-        secondaryMetric: { value: hiresInProgress, labelKey: 'home.agents.onboarding.metric2Label', colorClass: 'text-amber-400' },
-        segments: [
-          { percent: share(hiresCompleted, onboardingList.length), colorClass: 'bg-emerald-400' },
-          { percent: share(hiresInProgress, onboardingList.length), colorClass: 'bg-amber-400' },
-          { percent: share(hiresOverdue, onboardingList.length), colorClass: 'bg-rose-500' },
-        ],
-        legends: shown([
-          { count: hiresCompleted, labelKey: 'home.agents.onboarding.completedWord', dotColorClass: 'bg-emerald-400' },
-          { count: hiresInProgress, labelKey: 'home.agents.onboarding.inProgressWord', dotColorClass: 'bg-amber-400' },
-          { count: hiresOverdue, labelKey: 'home.agents.onboarding.overdueWord', dotColorClass: 'bg-rose-500' },
-        ]),
-      },
-    ];
-  });
-
-  /** Rows each task card shows; its agent page has them all. */
-  readonly shownRows = 3;
-
-  /** A number in the page's language. */
   num(value: number): string {
     return this.translationService.translateNumbers(value);
   }
 
-  /** The first letters of a name's first two words, for its round badge. */
-  initials(name: string): string {
-    return (name || '').trim().split(/\s+/).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase();
+  private t(key: string, params?: Record<string, string>): string {
+    return this.translationService.translate(key, params);
   }
+
+  readonly greeting = computed(() => {
+    const hour = new Date().getHours();
+    const greeting = this.t(`home.greeting.${hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'}`);
+    // An address is not a name to greet someone by.
+    const name = (this.dataService.hiringTeam()?.me.name || '').trim();
+    const first = name.includes('@') ? '' : name.split(/\s+/)[0];
+    return first ? this.t('home.greeting.named', { greeting, name: first }) : greeting;
+  });
+
+  readonly waiting = computed(() => {
+    if (this.dataService.error()) return this.t('home.loadFailed');
+    if (this.firstLoad()) return this.t('common.loading');
+    const total = this.work.total();
+    if (!total) return this.t('home.waitingNone');
+    return total === 1 ? this.t('home.waitingOne') : this.t('home.waitingMany', { n: this.num(total) });
+  });
+
+  // ─── The four numbers on top ───────────────────────────────
+
+  /** Applicants, and how they spread over the jobs (the twelve jobs with the most). */
+  readonly applicants = computed(() => {
+    const ar = this.translationService.language() === 'ar';
+    const jobs = this.dataService.localHiringJobs().map((job) => ({
+      id: job.id,
+      name: (ar ? job.titleAr || job.subtitle : job.subtitle || job.titleAr) || job.referenceCode,
+      count: job.applicantStats?.total ?? 0,
+    }));
+    const bars = jobs.filter((j) => j.count > 0).sort((a, b) => b.count - a.count).slice(0, 12);
+    const top = bars[0]?.count || 1;
+    return {
+      total: jobs.reduce((sum, j) => sum + j.count, 0),
+      jobs: jobs.filter((j) => j.count > 0).length,
+      bars: bars.map((b) => ({ ...b, height: Math.max(8, (b.count / top) * 100) })),
+    };
+  });
+
+  /** What the AI found, over every applicant it has read. */
+  readonly verdicts = computed(() => {
+    const sum = (key: 'matching' | 'review' | 'notMatching' | 'notEvaluated') =>
+      this.dataService.localHiringJobs().reduce((acc, j) => acc + (j.applicantStats?.[key] ?? 0), 0);
+    const part = (key: string, count: number, c: string) => ({ count, c, label: this.t(`home.kpi.${key}`, { n: this.num(count) }) });
+    return {
+      notEvaluated: sum('notEvaluated'),
+      parts: [part('matching', sum('matching'), '1'), part('pending', sum('review'), '2'), part('notMatching', sum('notMatching'), '4')],
+    };
+  });
+
+  readonly hires = computed(() => {
+    const list = this.dataService.onboardingCandidates();
+    const count = (status: string) => list.filter((c) => c.status === status).length;
+    const parts = [
+      { key: 'done', count: count('Completed'), c: '1' },
+      { key: 'inProgress', count: count('In Progress'), c: '2' },
+      { key: 'overdue', count: count('Overdue'), c: '4' },
+    ].filter((p) => p.count > 0);
+    return { total: list.length, open: this.work.onboarding(), parts };
+  });
+
+  /** Every CV as squares: one square is one CV, or several when there are more than fit. */
+  readonly cvs = computed(() => {
+    const all = this.dataService.cvBatches().flatMap((b) => b.cvsList);
+    const of = (...statuses: string[]) => all.filter((cv) => statuses.includes(cv.status)).length;
+    const failed = of('Failed');
+    const toCheck = of('Needs Review');
+    const confirmed = of('Completed');
+    const parts = [
+      { key: 'cvConfirmed', count: confirmed, c: '1' },
+      { key: 'cvToCheck', count: toCheck, c: '2' },
+      { key: 'cvProcessing', count: all.length - confirmed - toCheck - failed, c: 'soft' },
+      { key: 'cvFailed', count: failed, c: '4' },
+    ].filter((p) => p.count > 0);
+    return {
+      total: all.length,
+      toCheck,
+      confirmed,
+      parts,
+      cells: cellsOf(parts, CV_CELLS),
+      label: parts.map((p) => `${this.num(p.count)} ${this.t('home.kpi.' + p.key)}`).join(', '),
+    };
+  });
+
+  // ─── People in progress ────────────────────────────────────
 
   /** The job an applicant applied for, in the page's language (its reference code when it has no title). */
   private jobOf(row: { referenceCode?: string; jobTitle?: string | null; jobTitleAr?: string | null }): string {
@@ -422,7 +170,24 @@ export class HomePage {
     return ((ar ? row.jobTitleAr || row.jobTitle : row.jobTitle) || row.referenceCode || '').trim();
   }
 
-  /** Applicants whose latest request Oracle did not take: shown once, above the tasks (the server keeps them out
+  /** The AI's match, as a ring and in words. An applicant it has not read has no ring. */
+  private matchOf(row: ScreeningActionRow): { tone: StatusTone; text: string; ring?: BoardCard['ring'] } {
+    const known: Record<string, { tone: StatusTone; key: string }> = {
+      Matching: { tone: 'good', key: 'home.card.matches' },
+      'Matching pending documents': { tone: 'wait', key: 'home.card.pending' },
+      'Not matching': { tone: 'bad', key: 'home.card.notMatching' },
+    };
+    const found = known[row.matchStatus || ''];
+    if (!found) return { tone: 'plain', text: this.t('home.card.notEvaluated') };
+    const value = row.matchPercent ?? 0;
+    return {
+      tone: found.tone,
+      text: this.t(found.key),
+      ring: { kind: 'percent', value, total: 100, tone: found.tone, label: this.t('home.card.matchOf', { n: this.num(value) }) },
+    };
+  }
+
+  /** Applicants whose latest request Oracle did not take: shown once, above the board (the server keeps them out
    *  of the screening and review lists). */
   readonly oracleProblems = computed(() => {
     const lang = this.translationService.language();
@@ -440,179 +205,178 @@ export class HomePage {
     return { rows, total: Math.max(list?.total ?? 0, rows.length) };
   });
 
-  /**
-   * The four tasks, each person in one of them only: Local Hiring's screening (sent-back verdicts first) and
-   * review, General Hiring's CVs to check and Onboarding's profiles to complete. Every row reads the same way: the
-   * name, then "job · date or progress", and a coloured tag only when something stands out.
-   */
-  readonly taskCards = computed<TaskCard[]>(() => {
+  /** The four columns, each person in one of them only: CVs to check, screening (sent-back verdicts first), review
+   *  and onboarding. */
+  readonly columns = computed<BoardColumn[]>(() => {
     const lang = this.translationService.language();
     const ar = lang === 'ar';
-    const t = (key: string, params?: Record<string, string>) => this.translationService.translate(key, params);
-    const n = (value: number) => this.num(value);
-    const day = (value: string | null | undefined) => dayLabel(value, lang);
-    const line = (...parts: string[]) => parts.filter(Boolean).join(' · ');
     const actions = this.dataService.localHiringActions();
-    const applicantRoute = (row: { jobId: string; id: string }) => ['/local-hiring', row.jobId, 'applicant', row.id];
+    const applicantRoute = (row: ScreeningActionRow) => ['/local-hiring', row.jobId, 'applicant', row.id];
 
-    const screenRow = (row: ScreeningActionRow, sentBack: boolean): ActionRow => ({
-      id: row.id,
-      name: row.name,
-      route: applicantRoute(row),
-      detail: line(this.jobOf(row), day(row.appliedOn) ? t('home.tasks.applied', { day: day(row.appliedOn) }) : ''),
-      tag: sentBack ? { label: t('home.tasks.sentBack'), tone: 'wait' } : undefined,
-      hint: sentBack && row.verdict ? t('home.tasks.wasVerdict', { verdict: verdictInfo(row.verdict, lang).label }) : undefined,
-    });
+    const screenCard = (row: ScreeningActionRow, sentBack: boolean): BoardCard => {
+      const match = this.matchOf(row);
+      return {
+        id: row.id,
+        name: row.name,
+        detail: this.jobOf(row),
+        ring: match.ring,
+        note: sentBack ? { text: this.t('home.tasks.sentBack'), tone: 'info' } : { text: match.text, tone: match.tone },
+        when: shortDay(row.appliedOn, lang),
+        hint: sentBack && row.verdict ? this.t('home.tasks.wasVerdict', { verdict: verdictInfo(row.verdict, lang).label }) : undefined,
+        route: applicantRoute(row),
+      };
+    };
     const screen = [
-      ...(actions.sentBack?.rows || []).map((row) => screenRow(row, true)),
-      ...(actions.toScreen?.rows || []).map((row) => screenRow(row, false)),
+      ...(actions.sentBack?.rows || []).map((row) => screenCard(row, true)),
+      ...(actions.toScreen?.rows || []).map((row) => screenCard(row, false)),
     ];
 
-    const review: ActionRow[] = (actions.toReview?.rows || []).map((row) => {
+    const review = (actions.toReview?.rows || []).map((row): BoardCard => {
       const verdict = verdictInfo(row.verdict, lang);
       const by = (row.screenedBy || '').trim().split('@')[0];
       return {
         id: row.id,
         name: row.name,
+        detail: this.jobOf(row),
+        ring: this.matchOf(row).ring,
+        note: row.verdict
+          ? { text: this.t('home.card.screenedAs', { verdict: verdict.label }), tone: verdict.tone }
+          : { text: this.matchOf(row).text, tone: this.matchOf(row).tone },
+        when: shortDay(row.screenedAt, lang),
+        hint: [by ? this.t('home.tasks.screenedBy', { name: by }) : '', agoLabel(row.screenedAt, lang)].filter(Boolean).join(' · ') || undefined,
         route: applicantRoute(row),
-        detail: line(this.jobOf(row), by ? t('home.tasks.screenedBy', { name: by }) : ''),
-        tag: row.verdict ? { label: verdict.label, tone: verdict.tone } : undefined,
-        hint: row.verdict ? verdict.hint : undefined,
       };
     });
 
-    const cvs: ActionRow[] = this.dataService.cvBatches().flatMap((batch) =>
+    const cvs = this.dataService.cvBatches().flatMap((batch) =>
       batch.cvsList
         .filter((cv) => cv.status === 'Needs Review')
-        .map((cv) => ({
-          id: `${batch.id}:${cv.id}`,
-          name: cv.candidate || cv.cvName,
-          route: ['/cv-extraction', batch.id, 'review'],
-          queryParams: { cvId: cv.id },
-          detail: line(
+        .map((cv): BoardCard => {
+          const missing = Math.max(0, (cv.totalFields || 0) - (cv.extractedFields || 0));
+          return {
+            id: `${batch.id}:${cv.id}`,
+            name: cv.candidate || cv.cvName,
             // Its position; a CV not placed yet in a batch of several positions, the batch's name.
-            batch.positions?.find((p) => p.id === cv.positionId)?.designation
-              || ((batch.positionNames?.length ?? 0) > 1 ? batch.batchName : batch.position || batch.batchName),
-            cv.totalFields ? t('home.tasks.fieldsFound', { n: n(cv.extractedFields), total: n(cv.totalFields) }) : '',
-          ),
-        })),
+            detail:
+              batch.positions?.find((p) => p.id === cv.positionId)?.designation ||
+              ((batch.positionNames?.length ?? 0) > 1 ? batch.batchName : batch.position || batch.batchName),
+            ring: cv.totalFields
+              ? {
+                  kind: 'percent',
+                  value: Math.round((cv.extractedFields / cv.totalFields) * 100),
+                  total: 100,
+                  tone: missing ? 'wait' : 'good',
+                  label: this.t('home.card.fieldsOf', { n: this.num(cv.extractedFields), total: this.num(cv.totalFields) }),
+                }
+              : undefined,
+            note: missing
+              ? { text: missing === 1 ? this.t('home.card.fieldMissingOne') : this.t('home.card.fieldsMissing', { n: this.num(missing) }), tone: 'wait' }
+              : { text: this.t('home.card.fieldsAll'), tone: 'good' },
+            when: batch.batchCode,
+            route: ['/cv-extraction', batch.id, 'review'],
+            queryParams: { cvId: cv.id },
+          };
+        }),
     );
 
-    // Candidates with received documents first, as on the onboarding page.
-    const onboarding: ActionRow[] = withDocumentsFirst(this.dataService.onboardingCandidates())
-      .filter((c) => c.status !== 'Completed' && !c.pushedAt)
-      .map((c) => {
-        const total = c.docsTotal ?? c.documents?.length ?? 0;
-        const starts = day(c.startDate);
-        return {
-          id: c.id,
-          name: (ar ? c.nameAr || c.nameEn : c.nameEn || c.nameAr) || '',
-          route: ['/onboarding', c.id],
-          detail: line(
-            c.position,
-            total
-              ? t('home.tasks.documents', { n: n(docsReceivedOf(c)), total: n(total) })
-              : starts ? t('home.tasks.starts', { day: starts }) : '',
-          ),
-          tag: c.status === 'Overdue' ? { label: t('home.tasks.overdue'), tone: 'bad' } : undefined,
-        };
-      });
+    // The late ones first, then those with documents received, as on the onboarding page.
+    const open = withDocumentsFirst(this.dataService.onboardingCandidates()).filter((c) => c.status !== 'Completed' && !c.pushedAt);
+    const onboarding = [...open.filter((c) => c.status === 'Overdue'), ...open.filter((c) => c.status !== 'Overdue')].map((c): BoardCard => {
+      const total = c.docsTotal ?? c.documents?.length ?? 0;
+      const received = docsReceivedOf(c);
+      const missing = total - received;
+      const late = c.status === 'Overdue';
+      return {
+        id: c.id,
+        name: (ar ? c.nameAr || c.nameEn : c.nameEn || c.nameAr) || '',
+        detail: c.position,
+        ring: total
+          ? {
+              kind: 'parts',
+              value: received,
+              total,
+              tone: 'good',
+              label: this.t('home.card.documentsOf', { n: this.num(received), total: this.num(total) }),
+            }
+          : undefined,
+        note: late
+          ? { text: this.t('home.tasks.overdue'), tone: 'bad' }
+          : missing
+            ? { text: missing === 1 ? this.t('home.card.documentMissingOne') : this.t('home.card.documentsMissing', { n: this.num(missing) }), tone: 'wait' }
+            : { text: this.t('home.card.documentsAll'), tone: 'good' },
+        when: shortDay(c.startDate, lang),
+        route: ['/onboarding', c.id],
+      };
+    });
 
-    const card = (id: RequiredActionGroup, rows: ActionRow[], total: number): TaskCard =>
-      ({ ...TASKS[id], id, rows, total: Math.max(total, rows.length) });
-    // The agents' order, as the agent cards above: General Hiring, Local Hiring, Onboarding.
+    const column = (id: BoardColumnId, cards: BoardCard[], total: number): BoardColumn => ({
+      ...COLUMNS[id],
+      id,
+      cards: cards.slice(0, this.shownCards),
+      total: Math.max(total, cards.length),
+    });
     return [
-      card('cvs', cvs, cvs.length),
-      card('screen', screen, (actions.toScreen?.total ?? 0) + (actions.sentBack?.total ?? 0)),
-      card('review', review, actions.toReview?.total ?? 0),
-      card('onboarding', onboarding, onboarding.length),
+      column('cvs', cvs, this.work.cvs()),
+      column('screen', screen, this.work.screen()),
+      column('review', review, this.work.review()),
+      column('onboarding', onboarding, onboarding.length),
     ];
   });
 
-  readonly totalPendingActions = computed(
-    () => this.taskCards().reduce((sum, card) => sum + card.total, 0) + this.oracleProblems().total,
-  );
+  // ─── The next two weeks ────────────────────────────────────
 
-  onAgentCardClick(cardId: RecruitmentAgentCard['id']) {
-    this.router.navigate([`/${cardId}`]);
+  /** Adverts that close and new hires who start, day by day from today. */
+  readonly weeks = computed(() => {
+    const lang = this.translationService.language();
+    const locale = lang === 'ar' ? 'ar-KW' : 'en-GB';
+    const events = new Map<string, { kind: 'closes' | 'starts'; text: string; route: string[] }[]>();
+    const add = (day: string | null, event: { kind: 'closes' | 'starts'; text: string; route: string[] }) => {
+      if (day) events.set(day, [...(events.get(day) || []), event]);
+    };
+    for (const advert of groupAdverts(this.dataService.localHiringJobs())) {
+      add(isoDay(advert.closesOn), {
+        kind: 'closes',
+        text: this.t('home.weeks.closes', { name: advertName(advert, lang) }),
+        route: ['/local-hiring', 'advert', advert.key],
+      });
+    }
+    for (const c of this.dataService.onboardingCandidates()) {
+      const name = ((lang === 'ar' ? c.nameAr || c.nameEn : c.nameEn || c.nameAr) || '').trim();
+      add(isoDay(c.startDate), {
+        kind: 'starts',
+        text: this.t('home.weeks.starts', { name: name.split(/\s+/)[0] }),
+        route: ['/onboarding', c.id],
+      });
+    }
+    const today = new Date();
+    const days = Array.from({ length: DAYS_SHOWN }, (_, i) => {
+      const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+      const iso = isoDay(date.toDateString())!;
+      return {
+        iso,
+        isToday: i === 0,
+        // Friday and Saturday are the weekend in Kuwait.
+        weekend: date.getDay() === 5 || date.getDay() === 6,
+        name: i === 0 ? this.t('home.weeks.today') : date.toLocaleDateString(locale, { weekday: 'short' }),
+        number: this.num(date.getDate()),
+        events: events.get(iso) || [],
+      };
+    });
+    return { days, any: days.some((d) => d.events.length > 0) };
+  });
+
+  // ─── Where things open ─────────────────────────────────────
+
+  /** The first applicant to screen, or null when none waits. */
+  readonly firstToScreen = computed(() => this.columns().find((c) => c.id === 'screen')?.cards[0] ?? null);
+
+  open(route: string[], queryParams?: Record<string, string>) {
+    void this.router.navigate(route, queryParams ? { queryParams } : undefined);
   }
 
-  openRoute(route: string[], queryParams?: Record<string, string>) {
-    this.router.navigate(route, queryParams ? { queryParams } : undefined);
+  /** The new-job window belongs to Local Hiring, so it opens over that page. */
+  async newJob() {
+    await this.router.navigate(['/local-hiring']);
+    this.header.openCreateJobModal();
   }
 }
-
-/** One row of a task card: who, the line under the name, an optional coloured tag, and where it opens. */
-export interface ActionRow {
-  id: string;
-  name: string;
-  detail: string;
-  tag?: { label: string; tone: StatusTone };
-  /** One sentence shown on hover. */
-  hint?: string;
-  route: string[];
-  queryParams?: Record<string, string>;
-}
-
-export interface TaskCard {
-  id: RequiredActionGroup;
-  /** What to do, verb first ("Screen applicants"). */
-  titleKey: string;
-  /** One sentence on what finishing a row means. */
-  hintKey: string;
-  /** Shown when nothing waits. */
-  emptyKey: string;
-  /** The agent the task belongs to, in its colour on the cards above. */
-  agentKey: string;
-  accent: RecruitmentAgentCard['accent'];
-  /** The icon's SVG path. */
-  icon: string;
-  /** The agent page that lists them all, and its filter (Local Hiring opens on the adverts with work). */
-  viewAll: string;
-  viewAllQuery?: Record<string, string>;
-  /** The first rows (all of them for the lists the page builds itself). */
-  rows: ActionRow[];
-  /** How many there are in all. */
-  total: number;
-}
-
-const TASKS: Record<RequiredActionGroup, Omit<TaskCard, 'id' | 'rows' | 'total'>> = {
-  screen: {
-    titleKey: 'home.tasks.screen.title',
-    hintKey: 'home.tasks.screen.hint',
-    emptyKey: 'home.tasks.screen.empty',
-    agentKey: 'home.agents.localHiring.title',
-    accent: 'green',
-    icon: 'M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z',
-    viewAll: '/local-hiring',
-    viewAllQuery: { work: '1' },
-  },
-  review: {
-    titleKey: 'home.tasks.review.title',
-    hintKey: 'home.tasks.review.hint',
-    emptyKey: 'home.tasks.review.empty',
-    agentKey: 'home.agents.localHiring.title',
-    accent: 'green',
-    icon: 'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z',
-    viewAll: '/local-hiring',
-    viewAllQuery: { work: '1' },
-  },
-  cvs: {
-    titleKey: 'home.tasks.cvs.title',
-    hintKey: 'home.tasks.cvs.hint',
-    emptyKey: 'home.tasks.cvs.empty',
-    agentKey: 'home.agents.cvExtraction.title',
-    accent: 'blue',
-    icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z',
-    viewAll: '/cv-extraction',
-  },
-  onboarding: {
-    titleKey: 'home.tasks.onboarding.title',
-    hintKey: 'home.tasks.onboarding.hint',
-    emptyKey: 'home.tasks.onboarding.empty',
-    agentKey: 'home.agents.onboarding.title',
-    accent: 'violet',
-    icon: 'M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2',
-    viewAll: '/onboarding',
-  },
-};

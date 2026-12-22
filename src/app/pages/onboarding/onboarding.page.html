@@ -4,233 +4,188 @@
     <app-talk-panel class="panel" />
   }
 
-  <div class="main space-y-6" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
-  <!-- Overview Card -->
-  <section data-section="overview" class="overview-card rounded-xl p-5 space-y-4" [class.talk-focused]="focusesSection('overview')">
-    <div class="flex items-center gap-2">
-      <h2 class="text-sm font-semibold text-[var(--text-primary)]">
-        {{ 'onboarding.overview.title' | translate }}
-      </h2>
-      <svg *ngIf="dataService.loading()" class="w-3.5 h-3.5 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-        <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-      </svg>
-      @if (!focusesSection('overview')) {
-        <button reportAskButton type="button" class="ms-auto" [disabled]="talk.working()" (click)="askAbout(overviewContext())"></button>
+  <div class="main td-stack" talkSelection #selection="talkSelection" (talkAsk)="askAt($event)">
+  <ng-template appBandActions>
+    <app-talk-actions [context]="candidatesContext()" />
+  </ng-template>
+
+  <!-- How many there are, who is late, who starts next, and how many of their documents are in. -->
+  @let sum = summary();
+  <section data-section="overview" class="td-kpis" [class.talk-focused]="focusesSection('overview')">
+    <div class="td-panel td-kpi">
+      <div class="flex items-start justify-between gap-2">
+        <h2>{{ 'onboarding.candidates.title' | translate }}</h2>
+        @if (!focusesSection('overview')) {
+          <button reportAskIcon type="button" class="-mt-1 -me-1" [disabled]="talk.working()" (click)="askAbout(overviewContext())"
+            [attr.aria-label]="'talk.askAbout' | translate: { name: ('onboarding.overview.title' | translate) }"
+            [title]="'talk.askAbout' | translate: { name: ('onboarding.overview.title' | translate) }"></button>
+        }
+      </div>
+      <div class="td-figure">{{ num(sum.total) }}</div>
+      <div class="td-split" aria-hidden="true">
+        @for (part of sum.parts; track part.key) {
+          @if (part.count) { <span [attr.data-c]="part.c" [style.flex-grow]="part.count"></span> }
+        }
+      </div>
+      <div class="td-legend">
+        @for (part of sum.parts; track part.key) {
+          <span><span class="td-dot" [attr.data-c]="part.c"></span>{{ num(part.count) }} {{ part.key | translate }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="td-panel td-kpi">
+      <h2>{{ 'onboarding.kpi.late' | translate }}</h2>
+      @if (sum.late[0]; as late) {
+        <button type="button" class="person" (click)="onViewCandidate(late)">
+          <app-score-ring kind="parts" tone="bad" [value]="late.docsUploaded" [total]="late.docsTotal" [size]="52" />
+          <span class="min-w-0">
+            <b>{{ candidateName(late) }}</b>
+            <span class="td-ink-bad">{{ startNote(late) }}{{ late.docsTotal > late.docsUploaded ? comma() + ('onboarding.kpi.missing' | translate: { n: num(late.docsTotal - late.docsUploaded) }) : '' }}</span>
+            @if (sum.late.length > 1) {
+              <span>{{ 'onboarding.kpi.moreLate' | translate: { n: num(sum.late.length - 1) } }}</span>
+            }
+          </span>
+        </button>
+      } @else {
+        <p>{{ 'onboarding.kpi.noneLate' | translate }}</p>
       }
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-      <div *ngFor="let metric of overviewMetrics()" class="space-y-2">
-        <div class="flex items-baseline justify-between gap-2">
-          <span class="text-xs text-[var(--text-muted)]">
-            {{ metric.labelKey | translate }}
+    <div class="td-panel td-kpi">
+      <h2>{{ 'onboarding.kpi.next' | translate }}</h2>
+      @if (sum.next.length) {
+        <div class="person">
+          <span class="faces">
+            @for (c of sum.next.slice(0, 3); track c.id) { <app-avatar [name]="candidateName(c)" [size]="40" /> }
           </span>
-          <span class="text-lg font-semibold text-[var(--text-primary)] tabular-nums">
-            {{ translationService.translateNumbers(metric.value) }}
+          <span class="min-w-0">
+            <b>{{ sum.next.length === 1 ? candidateName(sum.next[0]) : ('onboarding.kpi.people' | translate: { n: num(sum.next.length) }) }}</b>
+            <span>{{ startLabel(sum.next[0].startDate) }}{{ comma() }}{{ startNote(sum.next[0]) }}</span>
           </span>
         </div>
-        <div class="h-7 w-full rounded bg-[var(--bg-hover)] overflow-hidden">
-          <div class="h-full rounded" [ngClass]="metric.barClass" [style.width.%]="metric.share"></div>
-        </div>
+      } @else {
+        <p>{{ 'onboarding.kpi.noNext' | translate }}</p>
+      }
+    </div>
+
+    <div class="td-panel td-kpi">
+      <h2>{{ 'onboarding.kpi.documents' | translate }}</h2>
+      <div class="td-kpi-line"><span class="td-figure">{{ num(sum.received) }}</span>{{ 'onboarding.kpi.of' | translate: { n: num(sum.asked) } }}</div>
+      <div class="td-bar"><span data-c="1" [style.width.%]="sum.asked ? (sum.received / sum.asked) * 100 : 0"></span></div>
+      <div class="td-legend">
+        @if (sum.toCheck) {
+          <span class="td-ink-wait"><app-icon name="warn" [size]="14" />{{ 'onboarding.kpi.toCheck' | translate: { n: num(sum.toCheck) } }}</span>
+        }
+        <span><span class="td-dot"></span>{{ 'onboarding.kpi.open' | translate: { n: num(sum.asked - sum.received) } }}</span>
       </div>
     </div>
   </section>
 
-  <section class="space-y-4">
-    <div class="talk-keep flex flex-wrap items-end justify-between gap-3">
-      <div class="space-y-0.5">
-        <h2 class="text-base font-semibold text-[var(--text-primary)]">
-          {{ 'onboarding.candidates.title' | translate }}
-        </h2>
-        <p class="text-xs text-[var(--text-muted)]">
-          {{ 'onboarding.candidates.subtitle' | translate }}
-        </p>
+  @if (talk.tab() === 'chats') {
+    <div class="td-panel td-pad"><app-chats-tab /></div>
+  }
+
+  <!-- Hidden rather than removed behind the conversations, so the list keeps its page. -->
+  <section data-section="candidates" class="td-panel" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('candidates')">
+    <div class="td-tools td-tools--in talk-keep">
+      <div class="td-tabs" role="tablist">
+        @for (t of tabs(); track t.value) {
+          <button type="button" role="tab" class="td-tab" [class.is-on]="status() === t.value" [attr.aria-selected]="status() === t.value" (click)="setStatus(t.value)" [attr.data-status-tab]="t.value || 'all'">{{ t.label | translate }} <b>{{ num(t.count) }}</b></button>
+        }
       </div>
-      <app-talk-actions [context]="candidatesContext()" />
+      <!-- By name (English or Arabic), position, Oracle ID, approval or status. -->
+      <label class="td-search">
+        <app-icon name="search" />
+        <input type="search" class="td-field" [ngModel]="searchQuery()" (ngModelChange)="onSearchChange($event)"
+          [placeholder]="'onboarding.search.placeholder' | translate" [attr.aria-label]="'onboarding.search.placeholder' | translate" />
+      </label>
     </div>
 
-    <!-- The Conversations tab in place of the table, under the same heading. -->
-    @if (talk.tab() === 'chats') {
-      <app-chats-tab />
-    }
-
-    <!-- Hidden rather than removed on the Conversations tab, so the table keeps its page. -->
-    <div data-section="candidates" class="space-y-4" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('candidates')">
-    <!-- Search: by name (English or Arabic), position, Oracle ID, approval or status. -->
-    <div class="relative w-full max-w-full sm:w-[30rem]">
-      <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute start-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-      </svg>
-      <input
-        type="search"
-        [ngModel]="searchQuery()"
-        (ngModelChange)="onSearchChange($event)"
-        [placeholder]="'onboarding.search.placeholder' | translate"
-        [attr.aria-label]="'onboarding.search.placeholder' | translate"
-        class="filter-control w-full rounded-lg ps-9 pe-3 py-2 text-xs placeholder:text-[var(--text-muted)]" />
-    </div>
-    <div class="candidates-table-wrap rounded-xl overflow-hidden">
-      <div class="table-responsive-wrapper">
-        <table class="w-full text-xs">
-          <thead class="candidates-thead">
-            <tr>
-              <th class="text-start px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'onboarding.table.candidate' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'onboarding.table.position' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'onboarding.table.oracle' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'onboarding.table.documents' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'onboarding.table.startDate' | translate }}
-              </th>
-              <th class="text-start px-4 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'onboarding.table.status' | translate }}
-              </th>
-              <th class="text-end px-5 py-3.5 text-[11px] font-medium text-[var(--text-secondary)]">
-                {{ 'onboarding.table.actions' | translate }}
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr *ngIf="!dataService.loading() && searchQuery().trim() && filteredCandidates().length === 0">
-              <td colspan="7" class="px-5 py-10 text-center text-xs text-[var(--text-muted)]">
-                {{ 'onboarding.search.noResults' | translate }}
-              </td>
-            </tr>
-            <tr *ngIf="dataService.loading() && pagedCandidates().length === 0">
-              <td colspan="7" class="px-5 py-10 text-center">
-                <div class="inline-flex items-center gap-2.5 text-xs text-[var(--text-muted)]">
-                  <svg class="w-4 h-4 text-[#0d7ecc] animate-spin" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
-                    <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
-                  </svg>
-                  <span>{{ translationService.language() === 'ar' ? 'جارٍ تحميل المرشحين...' : 'Loading candidates...' }}</span>
-                </div>
-              </td>
-            </tr>
-            <tr *ngFor="let cand of pagedCandidates()"
-                (click)="onViewCandidate(cand)"
-                [attr.data-row]="cand.id"
-                [class.talk-row-focused]="isFocusedRow('candidates', cand.id)"
-                class="candidates-row cursor-pointer">
-              <td class="px-5 py-3.5">
-                <div class="font-medium text-[var(--text-primary)]">
-                  {{ translationService.language() === 'ar' ? cand.nameAr || cand.nameEn : cand.nameEn }}
-                </div>
-                <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
-                  {{ translationService.language() === 'ar' ? (cand.nameAr ? cand.nameEn : '') : cand.nameAr }}
-                </div>
-              </td>
-
-              <td class="px-4 py-3.5 text-[var(--text-primary)] whitespace-nowrap">
-                {{ cand.position }}
-              </td>
-
-              <td class="px-4 py-3.5 whitespace-nowrap">
-                <div class="font-medium text-[var(--text-primary)] tabular-nums">{{ cand.oracleId }}</div>
-                <!-- What the approval rests on (a Suitable verdict a reviewer approved, or Oracle's own status) and since when -->
-                <div class="text-[11px] text-[var(--text-muted)] mt-0.5">
-                  {{ cand.approvedAs || ('onboarding.table.hired' | translate) }} · {{ cand.hiredAt }}
-                </div>
-              </td>
-
-              <td class="px-4 py-3.5 whitespace-nowrap min-w-[110px]">
-                <div class="text-[11px] font-medium text-[var(--text-primary)] tabular-nums mb-1.5">
-                  {{ translationService.translateNumbers(cand.docsUploaded) }} / {{ translationService.translateNumbers(cand.docsTotal) }}
-                </div>
-                <div class="h-1 w-16 rounded-full bg-white/10 overflow-hidden">
-                  <div
-                    class="h-full rounded-full bg-[#0ea5e9] transition-all"
-                    [style.width.%]="cand.docsTotal ? (cand.docsUploaded / cand.docsTotal) * 100 : 0"></div>
-                </div>
-              </td>
-
-              <td class="px-4 py-3.5 whitespace-nowrap" [class]="cand.startDate ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)]'">
-                {{ cand.startDate ? startLabel(cand.startDate) : ('onboarding.table.notSet' | translate) }}
-              </td>
-
-              <td class="px-4 py-3.5 whitespace-nowrap">
-                <span
-                  class="inline-flex items-center px-2.5 py-1 rounded text-[11px] font-medium border cursor-help"
-                  [attr.title]="statusHint(cand.status)"
-                  [ngClass]="{
-                    'bg-rose-500/15 border-rose-500/25 text-rose-400': cand.status === 'Overdue',
-                    'bg-sky-500/15 border-sky-500/25 text-sky-400': cand.status === 'In Progress',
-                    'bg-emerald-500/15 border-emerald-500/25 text-emerald-400': cand.status === 'Completed'
-                  }">
-                  <ng-container *ngIf="cand.status === 'Overdue'">{{ 'onboarding.status.overdue' | translate }}</ng-container>
-                  <ng-container *ngIf="cand.status === 'In Progress'">{{ 'onboarding.status.inProgress' | translate }}</ng-container>
-                  <ng-container *ngIf="cand.status === 'Completed'">{{ 'onboarding.status.completed' | translate }}</ng-container>
+    <div class="td-rows-box">
+      <div class="td-rows">
+        <div class="td-rows-head">
+          <span>{{ 'onboarding.table.candidate' | translate }}</span>
+          <span>{{ 'onboarding.table.documents' | translate }}</span>
+          <span>{{ 'onboarding.table.oracle' | translate }}</span>
+          <span>{{ 'onboarding.table.startDate' | translate }}</span>
+          <span>{{ 'onboarding.table.status' | translate }}</span>
+          <span></span>
+        </div>
+        @for (cand of pagedCandidates(); track cand.id) {
+          <div class="td-row is-link" (click)="onViewCandidate(cand)" [attr.data-row]="cand.id" [class.talk-row-focused]="isFocusedRow('candidates', cand.id)">
+            <div class="td-who">
+              <app-score-ring kind="parts" [tone]="cand.status === 'Overdue' ? 'bad' : 'good'" [value]="cand.docsUploaded" [total]="cand.docsTotal"
+                [label]="('onboarding.table.documents' | translate) + ': ' + num(cand.docsUploaded) + ' / ' + num(cand.docsTotal)" />
+              <div class="td-who-text">
+                <a class="td-name" [routerLink]="['/onboarding', cand.id]" (click)="$event.stopPropagation()" dir="auto">{{ candidateName(cand) }}</a>
+                <span class="td-sub">{{ cand.position }}</span>
+              </div>
+            </div>
+            <div data-cell>
+              <span class="td-cell-label">{{ 'onboarding.table.documents' | translate }}</span>
+              <span class="boxes">
+                @for (doc of cand.docs; track doc.id) {
+                  <span class="td-box" [attr.data-state]="doc.state" role="img" [title]="docWords(doc)" [attr.aria-label]="docWords(doc)">
+                    @if (boxIcon(doc.state); as icon) { <app-icon [name]="icon" [size]="16" /> }
+                  </span>
+                }
+              </span>
+            </div>
+            <div data-cell>
+              <span class="td-cell-label">{{ 'onboarding.table.oracle' | translate }}</span>
+              <!-- What the approval rests on (a Suitable verdict a reviewer approved, or Oracle's own status) and since when -->
+              <span class="cell">@if (cand.oracleId) {<b>{{ cand.oracleId }}</b>}<span class="td-sub">{{ cand.approvedAs || ('onboarding.table.hired' | translate) }} {{ cand.hiredAt }}</span></span>
+            </div>
+            <div data-cell>
+              <span class="td-cell-label">{{ 'onboarding.table.startDate' | translate }}</span>
+              @if (cand.startDate) {
+                <span class="cell"><b>{{ startLabel(cand.startDate) }}</b><span class="td-sub" [class.td-ink-bad]="cand.status === 'Overdue'">{{ startNote(cand) }}</span></span>
+              } @else {
+                <span class="td-muted">{{ 'onboarding.table.notSet' | translate }}</span>
+              }
+            </div>
+            <div data-cell>
+              <span class="td-cell-label">{{ 'onboarding.table.status' | translate }}</span>
+              @let chip = statusChip(cand.status);
+              <span class="td-chip cursor-help" [attr.data-tone]="chip.tone" [attr.title]="statusHint(cand.status)"><app-icon [name]="chip.icon" [size]="14" />{{ chip.key | translate }}</span>
+            </div>
+            <div class="td-actions">
+              <button reportAskIcon type="button" [disabled]="talk.working()" (click)="$event.stopPropagation(); askAbout(candidateContext(cand))"
+                [attr.aria-label]="'talk.askAbout' | translate: { name: candidateName(cand) }" [title]="'talk.askAbout' | translate: { name: candidateName(cand) }"></button>
+              <button type="button" class="td-btn td-btn--sm" (click)="$event.stopPropagation(); onViewCandidate(cand)">{{ 'onboarding.table.open' | translate }}</button>
+              @if (access.isAdmin()) {
+                <span class="relative">
+                  <button type="button" class="td-btn td-btn--sm td-btn--icon td-btn--quiet" (click)="$event.stopPropagation(); onCandidateMenu(cand)" [attr.aria-expanded]="openMenuCandidateId() === cand.id"
+                    [attr.aria-label]="'onboarding.table.more' | translate" [title]="'onboarding.table.more' | translate"><app-icon name="dots" [size]="18" /></button>
+                  @if (openMenuCandidateId() === cand.id) {
+                    <span class="td-menu" [class.td-menu--up]="$last && $count > 2" role="menu" (click)="$event.stopPropagation()">
+                      <button type="button" role="menuitem" class="is-danger" (click)="onDeleteCandidate($event, cand)"><app-icon name="trash" />{{ 'onboarding.table.delete' | translate }}</button>
+                    </span>
+                  }
                 </span>
-              </td>
-
-              <td class="px-5 py-3.5 text-end whitespace-nowrap">
-                <div class="inline-flex items-center justify-end gap-1.5">
-                  <button reportAskIcon type="button"
-                    [disabled]="talk.working()"
-                    (click)="$event.stopPropagation(); askAbout(candidateContext(cand))"
-                    [attr.aria-label]="'talk.askAbout' | translate: { name: candidateName(cand) }"
-                    [title]="'talk.askAbout' | translate: { name: candidateName(cand) }"></button>
-                  <button
-                    type="button"
-                    (click)="$event.stopPropagation(); onViewCandidate(cand)"
-                    class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
-                    [attr.aria-label]="'onboarding.table.view' | translate">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                    </svg>
-                  </button>
-                  <div class="relative inline-block">
-                    <button
-                      type="button"
-                      (click)="$event.stopPropagation(); onCandidateMenu(cand)"
-                      class="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-hover)] transition-colors cursor-pointer"
-                      [attr.aria-label]="'onboarding.table.more' | translate">
-                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01" />
-                      </svg>
-                    </button>
-                    <div
-                      *ngIf="openMenuCandidateId() === cand.id"
-                      (click)="$event.stopPropagation()"
-                      class="absolute end-0 mt-1 w-36 rounded-lg bg-[var(--bg-card)] border border-[var(--border-card)] shadow-xl py-1 z-30 text-start">
-                      <button
-                        type="button"
-                        (click)="openMenuCandidateId.set(null); onViewCandidate(cand)"
-                        class="w-full px-3 py-1.5 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)] flex items-center gap-2 cursor-pointer">
-                        <span>{{ 'onboarding.table.view' | translate }}</span>
-                      </button>
-                      <button
-                        *ngIf="access.isAdmin()"
-                        type="button"
-                        (click)="onDeleteCandidate($event, cand)"
-                        class="w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer">
-                        <span>{{ translationService.language() === 'ar' ? 'حذف' : 'Delete' }}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="td-empty">
+            {{ (dataService.loading() ? 'onboarding.loading' : searchQuery().trim() || status() ? 'onboarding.search.noResults' : 'onboarding.empty') | translate }}
+          </div>
+        }
       </div>
-      <app-pager *ngIf="filteredCandidates().length" [page]="currentPage()" [pages]="totalPages()" (pageChange)="goToPage($event)" />
     </div>
-    </div>
+    @if (filteredCandidates().length) {
+      <div class="legend td-legend">
+        <span><span class="td-box td-box--sm" data-state="completed"></span>{{ 'onboarding.doc.completed' | translate }}</span>
+        <span><span class="td-box td-box--sm" data-state="check"></span>{{ 'onboarding.doc.check' | translate }}</span>
+        <span><span class="td-box td-box--sm" data-state="extracting"></span>{{ 'onboarding.doc.extracting' | translate }}</span>
+        <span><span class="td-box td-box--sm" data-state="missing"></span>{{ 'onboarding.doc.missing' | translate }}</span>
+      </div>
+      <app-pager [page]="currentPage()" [pages]="totalPages()" [total]="filteredCandidates().length" [size]="pageSize" (pageChange)="goToPage($event)" />
+    }
   </section>
   </div>
 </div>
-
 <!-- "Ask me about onboarding", anchored to the bottom of the screen as the page scrolls. -->
 <app-ask-bar [hidden]="talk.tab() !== 'results'" />
 </div>

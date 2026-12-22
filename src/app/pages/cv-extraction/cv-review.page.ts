@@ -1,5 +1,6 @@
-import { ChangeDetectorRef, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { TopBandComponent } from '../../layout/top-band/top-band.component';
+import { ChangeDetectorRef, Component, DestroyRef, computed, inject, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -7,7 +8,7 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
 import { TranslationService } from '../../services/translation.service';
 import { ToastService } from '../../services/toast.service';
 import { ScrollToTopComponent } from '../../components/scroll-to-top/scroll-to-top.component';
-import { RecruitmentDataService } from '../../services/recruitment-data.service';
+import { RecruitmentDataService, RequirementVerdict } from '../../services/recruitment-data.service';
 import { TalentDeskApiService, BoundingBoxDto } from '../../services/talentdesk-api.service';
 import { PdfHighlightViewerComponent, PDF_FIT_ZOOM } from '../../components/pdf-highlight-viewer/pdf-highlight-viewer.component';
 import { cvScope } from '../../services/talk.service';
@@ -20,6 +21,10 @@ import {
   pageContext,
   rowText,
 } from '../../components/talk/page-talk';
+import { TONE_ICON, UI } from '../../components/ui';
+import { PersonHeadComponent } from '../../components/person-head/person-head.component';
+import { Crumb } from '../../components/page-crumbs/page-crumbs.component';
+import { verdictChip } from './general-hiring';
 import { AccessService } from '../../services/access.service';
 import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 
@@ -68,14 +73,6 @@ export interface ReviewSection {
   fields: ReviewFieldItem[];
 }
 
-/** The badge colours of a requirement verdict on the review page. */
-export function reviewVerdictClass(verdict: string | undefined): string {
-  if (verdict === 'met') return 'bg-emerald-500/15 border-emerald-500/25 text-emerald-500';
-  if (verdict === 'notMet') return 'bg-rose-500/15 border-rose-500/25 text-rose-500';
-  if (verdict === 'check') return 'bg-amber-500/15 border-amber-500/25 text-amber-500';
-  return 'border-[var(--border-card)] text-[var(--text-muted)]';
-}
-
 export interface ActivityHistoryItem {
   id: string;
   text: string;
@@ -90,346 +87,58 @@ export interface ActivityHistoryItem {
 @Component({
   selector: 'app-cv-review-page',
   standalone: true,
-  imports: [ViewOnlyTagComponent, CommonModule, FormsModule, TranslatePipe, ScrollToTopComponent, PdfHighlightViewerComponent, ...PAGE_TALK_IMPORTS],
+  imports: [TopBandComponent, PersonHeadComponent, ViewOnlyTagComponent, ...UI, FormsModule, TranslatePipe, ScrollToTopComponent, PdfHighlightViewerComponent, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './cv-review.page.html',
   styles: [PAGE_TALK_STYLES, `
-    .surface-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
+    .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+    .two[hidden] { display: none; }
+    .doc { overflow: hidden; }
+    .doc-head { display: flex; align-items: center; gap: 4px; min-height: 52px; padding: 6px 12px 6px 20px; border-bottom: 1px solid var(--td-line); }
+    .doc-body { position: relative; height: 70vh; min-height: 420px; padding: 12px 8px; overflow: auto; background: var(--td-tray); }
+    @media (max-width: 1023px) { .doc { order: 2; } }
+    @media (min-width: 1024px) {
+      .two { grid-template-columns: minmax(0, 13fr) minmax(0, 10fr); gap: 20px; }
+      .doc { position: sticky; top: 16px; }
+      .doc-body { height: calc(100vh - 100px); }
     }
 
-    /* The three tiles: a tinted card each, its icon in the tile's colour. */
-    .kpi-row {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-    }
+    .needs { display: grid; gap: 12px; }
+    @media (min-width: 640px) { .needs--many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .need { display: block; padding: 12px; border-radius: 10px; background: var(--td-warn-tint); }
+    .need .td-field { border-color: var(--td-c2); }
+    .need-note { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; color: var(--td-t2); }
 
-    .kpi-tile {
-      --tone: 56, 189, 248;
-      --tone-text: #7dd3fc;
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 16px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid rgba(var(--tone), 0.28);
-      background: linear-gradient(135deg, rgba(var(--tone), 0.16), rgba(var(--tone), 0.03) 70%), var(--bg-card);
-    }
+    .min { display: flex; gap: 12px; padding-top: 12px; border-top: 1px solid var(--td-hair); font-size: 14px; }
+    .flag { padding: 9px 12px; border-radius: 8px; font-size: 13px; }
+    .flag[data-tone='bad'] { background: var(--td-bad-tint); color: var(--td-bad); }
+    .flag[data-tone='wait'] { background: var(--td-warn-tint); color: var(--td-warn); }
+    .xp { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--td-hair); font-size: 14px; }
+    .xp ol { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+    .xp li { position: relative; padding-inline-start: 22px; }
+    .xp li::before { content: ''; position: absolute; inset-inline-start: 0; top: 5px; width: 10px; height: 10px; border-radius: 999px; background: var(--td-c1); }
+    .xp li::after { content: ''; position: absolute; inset-inline-start: 4px; top: 19px; bottom: -14px; width: 2px; background: var(--td-track); }
+    .xp li:last-child::after { display: none; }
+    .xp li.is-out { opacity: 0.65; }
+    .xp li.is-out::before { background: var(--td-t3); }
 
-    .kpi-tile::after {
-      content: '';
-      position: absolute;
-      inset-inline-end: -18px;
-      top: -18px;
-      width: 72px;
-      height: 72px;
-      border-radius: 999px;
-      background: radial-gradient(circle, rgba(var(--tone), 0.22), transparent 70%);
-      pointer-events: none;
-    }
+    .part + .part { margin-top: 14px; }
+    .part-head { display: flex; align-items: center; justify-content: space-between; min-height: 34px; border-bottom: 1px solid var(--td-line); }
+    .part-head > :first-child { font-size: 13px; font-weight: 600; color: var(--td-t2); cursor: pointer; }
+    .part-head > :first-child:is(:hover, .is-on) { color: var(--td-accent-ink); }
+    .field { display: grid; grid-template-columns: minmax(96px, 130px) minmax(0, 1fr) 22px 30px; align-items: center; gap: 4px 12px; min-height: 40px; padding-block: 2px; font-size: 14px; }
+    @media (max-width: 639px) { .field { grid-template-columns: 84px minmax(0, 1fr) 22px 30px; column-gap: 8px; } }
+    .field + .field { border-top: 1px solid var(--td-hair); }
+    .field-name { color: var(--td-t2); }
+    .field-value { padding: 6px 8px; margin-inline-start: -8px; border-radius: 6px; font-weight: 600; text-align: start; overflow-wrap: anywhere; line-height: 1.4; }
+    .field-value:enabled { cursor: text; }
+    .field-value:enabled:hover { background: var(--bg-hover); }
+    .field-value.is-empty { font-weight: 400; color: var(--td-t3); }
 
-    .kpi-tile[data-tone='violet'] { --tone: 167, 139, 250; --tone-text: #c4b5fd; }
-    .kpi-tile[data-tone='ok'] { --tone: 34, 197, 94; --tone-text: #4ade80; }
-    .kpi-tile[data-tone='amber'] { --tone: 245, 158, 11; --tone-text: #fbbf24; }
-    :host-context(.light) .kpi-tile { --tone-text: #0369a1; }
-    :host-context(.light) .kpi-tile[data-tone='violet'] { --tone-text: #6d28d9; }
-    :host-context(.light) .kpi-tile[data-tone='ok'] { --tone-text: #15803d; }
-    :host-context(.light) .kpi-tile[data-tone='amber'] { --tone-text: #b45309; }
-
-    .kpi-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      color: var(--tone-text);
-      background: rgba(var(--tone), 0.18);
-      box-shadow: inset 0 0 0 1px rgba(var(--tone), 0.3);
-    }
-
-    .kpi-icon svg {
-      width: 19px;
-      height: 19px;
-    }
-
-    .kpi-label {
-      font-size: 11px;
-      color: var(--text-secondary);
-    }
-
-    .kpi-value {
-      font-size: 20px;
-      font-weight: 600;
-      line-height: 1.25;
-      color: var(--tone-text);
-    }
-
-    /* The minimum requirements: a card tinted by the overall verdict, one coloured block per minimum,
-       and the counted jobs as a timeline. */
-    .req-card {
-      --tone: 148, 163, 184;
-      --tone-text: var(--text-secondary);
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      padding: 18px;
-      border: 1px solid var(--border-card);
-      border-top: 3px solid rgba(var(--tone), 0.85);
-      background: linear-gradient(180deg, rgba(var(--tone), 0.09), transparent 140px), var(--bg-card);
-    }
-
-    [data-tone='ok'] { --tone: 34, 197, 94; --tone-text: #4ade80; }
-    [data-tone='bad'] { --tone: 244, 63, 94; --tone-text: #fb7185; }
-    [data-tone='warn'] { --tone: 245, 158, 11; --tone-text: #fbbf24; }
-    :host-context(.light) [data-tone='ok'] { --tone-text: #15803d; }
-    :host-context(.light) [data-tone='bad'] { --tone-text: #be123c; }
-    :host-context(.light) [data-tone='warn'] { --tone-text: #b45309; }
-
-    .req-head {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .req-head-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      color: var(--tone-text);
-      background: rgba(var(--tone), 0.16);
-      box-shadow: inset 0 0 0 1px rgba(var(--tone), 0.3);
-    }
-
-    .req-head-icon svg {
-      width: 20px;
-      height: 20px;
-    }
-
-    .req-code {
-      padding: 0 6px;
-      border-radius: 5px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 10px;
-      color: #7dd3fc;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-      background: rgba(56, 189, 248, 0.08);
-      white-space: nowrap;
-    }
-
-    :host-context(.light) .req-code { color: #0369a1; }
-
-    .req-verdict,
-    .req-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-shrink: 0;
-      border-radius: 999px;
-      font-weight: 600;
-      color: var(--tone-text);
-      background: rgba(var(--tone), 0.15);
-      border: 1px solid rgba(var(--tone), 0.35);
-      white-space: nowrap;
-    }
-
-    .req-verdict {
-      padding: 5px 12px;
-      font-size: 12px;
-    }
-
-    .req-pill {
-      padding: 2px 8px;
-      font-size: 10.5px;
-    }
-
-    .req-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-    }
-
-    .req-item {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(var(--tone), 0.28);
-      border-inline-start: 3px solid rgba(var(--tone), 0.85);
-      background: rgba(var(--tone), 0.06);
-    }
-
-    .req-item-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 24px;
-      height: 24px;
-      border-radius: 7px;
-      color: var(--tone-text);
-      background: rgba(var(--tone), 0.16);
-    }
-
-    .req-item-icon svg {
-      width: 14px;
-      height: 14px;
-    }
-
-    .req-note {
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 11px;
-      color: var(--tone-text);
-      background: rgba(var(--tone), 0.1);
-      border: 1px solid rgba(var(--tone), 0.25);
-    }
-
-    .xp {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      padding: 14px;
-      border-radius: 10px;
-      background: rgba(56, 189, 248, 0.05);
-      border: 1px solid rgba(56, 189, 248, 0.18);
-    }
-
-    .xp-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .xp-total {
-      font-size: 16px;
-      font-weight: 600;
-      color: #7dd3fc;
-    }
-
-    :host-context(.light) .xp-total { color: #0369a1; }
-
-    .xp-line {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-
-    .xp-line li {
-      position: relative;
-      padding-inline-start: 20px;
-    }
-
-    .xp-line li::before {
-      content: '';
-      position: absolute;
-      inset-inline-start: 4px;
-      top: 14px;
-      bottom: -12px;
-      width: 1px;
-      background: rgba(56, 189, 248, 0.3);
-    }
-
-    .xp-line li:last-child::before {
-      display: none;
-    }
-
-    .xp-dot {
-      position: absolute;
-      inset-inline-start: 0;
-      top: 4px;
-      width: 9px;
-      height: 9px;
-      border-radius: 999px;
-      background: #38bdf8;
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
-    }
-
-    .xp-line li.is-out {
-      opacity: 0.6;
-    }
-
-    .xp-line li.is-out .xp-dot {
-      background: var(--text-muted);
-      box-shadow: none;
-    }
-
-    .xp-dates {
-      flex-shrink: 0;
-      padding: 1px 8px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      color: var(--text-secondary);
-      background: var(--bg-table-header);
-      white-space: nowrap;
-    }
-
-    .xp-rule {
-      display: flex;
-      align-items: flex-start;
-      gap: 6px;
-      font-size: 11px;
-      line-height: 1.5;
-      color: var(--text-muted);
-    }
-
-    .xp-rule svg {
-      width: 13px;
-      height: 13px;
-      flex-shrink: 0;
-      margin-top: 2px;
-    }
-
-
-    .field-row {
-      border-bottom: 1px solid var(--border-divider);
-    }
-
-    .field-row:last-child {
-      border-bottom: none;
-    }
-
-    .editable-input {
-      background: rgba(0, 0, 0, 0.22);
-      border: 1px solid var(--border-card);
-      color: var(--text-primary);
-    }
-
-    .editable-input:focus {
-      outline: none;
-      border-color: #0d7ecc;
-    }
-
-    :host-context(.light) .editable-input {
-      background: #ffffff;
-    }
-
-    .pdf-toolbar {
-      background: var(--bg-table-header);
-      border-bottom: 1px solid var(--border-divider);
-    }
-
-    .ai-hl {
-      background: #fde68a;
-      color: #111827;
-      padding: 0 3px;
-      border-radius: 2px;
-    }
+    .counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 4px; }
+    dd { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    dt { font-size: 13px; color: var(--td-t2); }
+    .act { display: flex; gap: 10px; padding-block: 10px; border-top: 1px solid var(--td-hair); font-size: 14px; }
   `],
 })
 export class CvReviewPage extends PageTalkHost implements OnInit {
@@ -464,15 +173,8 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
   isConfirmed = signal(false);
   /** General Hiring only: null for a CV of a batch made the old way. */
   general = signal<GeneralReviewInfo | null>(null);
-  protected readonly reviewVerdictClass = reviewVerdictClass;
-
-  /** The colour of a verdict: green met, red not met, amber to check, grey otherwise. */
-  toneOf(verdict: string | undefined): string {
-    if (verdict === 'met') return 'ok';
-    if (verdict === 'notMet') return 'bad';
-    if (verdict === 'check') return 'warn';
-    return 'none';
-  }
+  protected readonly icons = TONE_ICON;
+  protected readonly chipOf = (verdict: string | undefined) => verdictChip(verdict as RequirementVerdict);
 
   verdictKey(verdict: string | undefined): string {
     switch (verdict) {
@@ -493,7 +195,7 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
   /** `${sectionId}.${fieldKey}` of the clicked field, or null (section click / nothing selected). */
   activeFieldId = signal<string | null>(null);
 
-  private readonly statusColor = (s: string) => (s === 'ok' ? '#22c55e' : s === 'warning' ? '#f59e0b' : '#f43f5e');
+  private readonly statusColor = (s: string) => (s === 'ok' ? '#008a7e' : s === 'warning' ? '#d99a16' : '#b83352');
 
   /** Clicked field (or section) drawn strong; amber for a whole section. */
   readonly cvHighlights = computed(() => {
@@ -572,7 +274,14 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
   /** Where else the agent has seen this CV's person (other batches, job applications), from the backend. */
   activityHistory: ActivityHistoryItem[] = [];
 
-  async ngOnInit() {
+  ngOnInit() {
+    // The arrows on the band open another CV of the batch on this same page (?cvId=...).
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => void this.load());
+  }
+
+  private async load() {
+    this.reset();
+    const current = ++this.loading;
     this.batchId = this.route.snapshot.paramMap.get('id') || '';
     const queryCvId = this.route.snapshot.queryParamMap.get('cvId') || undefined;
     const cvIdParam = queryCvId || this.dataService.getBatchCv(this.batchId)?.id || '';
@@ -581,6 +290,7 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
 
     try {
       const remote = await firstValueFrom(this.api.getCvReview(this.batchId, cvIdParam));
+      if (current !== this.loading) return;
       if (remote) {
         this.cvId = remote.id;
         this.openTalk(remote.id);
@@ -649,6 +359,7 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
             )
           );
         }
+        this.read.set(true);
         // Zoneless: the plain fields above change after an await, so the page must be told to show them.
         this.cdr.markForCheck();
         // A CV without a stored file (pdfUri empty): say so instead of requesting it and getting a 404.
@@ -682,15 +393,39 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
     this.cdr.markForCheck();
   }
 
+  private readonly destroyRef = inject(DestroyRef);
+  /** Which load is the current one: a slower answer for a CV already left is dropped. */
+  private loading = 0;
+
+  /** Nothing of the CV shown before stays while the next one loads. */
+  private reset() {
+    this.general.set(null);
+    const hiring = this.sections.findIndex((section) => section.id === 'hiring');
+    if (hiring >= 0) this.sections.splice(hiring, 1);
+    this.sections.forEach((section) => section.fields.forEach((field) => Object.assign(field, { value: '', status: 'missing', boxes: undefined })));
+    this.fieldPlaces.set([]);
+    this.activeBoundingBoxes.set([]);
+    this.activeFieldId.set(null);
+    this.activeHighlightSection.set(null);
+    this.editingFieldKey.set(null);
+    this.activityHistory = [];
+    this.cvPdf.set(null);
+    this.cvPdfState.set('loading');
+    this.found.set(true);
+    this.read.set(false);
+  }
+
   openApplication(act: ActivityHistoryItem) {
     if (act.jobId && act.applicantId) this.router.navigate(['/local-hiring', act.jobId, 'applicant', act.applicantId]);
   }
 
   /** Fetch the stored CV PDF (with auth) for the viewer; a CV without a file shows that instead. */
   private async loadCvPdf() {
+    const id = this.cvId;
     this.cvPdfState.set('loading');
     try {
       const pdf = await firstValueFrom(this.api.fetchArrayBuffer(this.api.getCvDocumentUrl(this.batchId, this.cvId)));
+      if (id !== this.cvId) return;
       this.cvPdf.set(pdf.byteLength ? pdf : null);
       this.cvPdfState.set(pdf.byteLength ? 'ready' : 'missing');
     } catch {
@@ -723,15 +458,25 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
 
   commitEdit(field: ReviewFieldItem) {
     if (this.editingFieldKey() !== field.key) return;
-    field.value = this.draftValue.trim();
-    if (field.value && field.status !== 'ok') {
-      field.status = 'ok';
-    }
     this.editingFieldKey.set(null);
-    const parentSec = this.sections.find((s) => s.fields.includes(field));
-    if (parentSec) {
-      this.api.updateCvField(this.batchId, this.cvId, parentSec.id, field.remoteKey ?? field.key, field.value).subscribe();
-    }
+    const section = this.sections.find((s) => s.fields.includes(field));
+    if (section) this.saveField(section, field, this.draftValue);
+  }
+
+  /** A value typed by a person: saved, and no longer waiting. */
+  saveField(section: ReviewSection, field: ReviewFieldItem, value: string) {
+    field.value = value.trim();
+    if (field.value && field.status !== 'ok') field.status = 'ok';
+    this.api.updateCvField(this.batchId, this.cvId, section.id, field.remoteKey ?? field.key, field.value).subscribe();
+  }
+
+  /** Whether the CV's own fields have arrived: until then none of them is "missing". */
+  private readonly read = signal(false);
+
+  /** The fields the AI was unsure of or did not find, while the profile is not confirmed. */
+  protected pendingFields(): { section: ReviewSection; field: ReviewFieldItem }[] {
+    if (!this.read() || this.isConfirmed()) return [];
+    return this.sections.flatMap((section) => section.fields.filter((field) => field.status !== 'ok').map((field) => ({ section, field })));
   }
 
   async highlightSection(sectionId: string, fieldKey?: string) {
@@ -774,12 +519,43 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
     return ['/cv-extraction', this.batchId, 'positions', placed ? cv!.positionId! : 'none'];
   }
 
-  backLabelKey(): string {
-    return this.backRoute().includes('positions') ? 'cvReview.backToPosition' : 'cvReview.backToBatch';
+  protected num(value: number): string {
+    return this.translationService.translateNumbers(value);
   }
 
-  goBackToBatch() {
-    this.router.navigate(this.backRoute());
+  protected subtitle(): string {
+    if (!this.fileName) return '';
+    return this.translationService.translate('cvReview.subtitle', {
+      file: this.fileName, read: this.num(this.extractedFields), total: this.num(this.totalFields),
+    });
+  }
+
+  /** General Hiring › the batch › the position (for a candidate placed under one). */
+  protected crumbs(): Crumb[] {
+    const batch = this.dataService.cvBatches().find((b) => b.id === this.batchId);
+    const crumbs: Crumb[] = [
+      { label: this.translationService.translate('workspace.tabs.cvExtraction'), link: ['/cv-extraction'] },
+      { label: batch?.batchName || '…', link: ['/cv-extraction', this.batchId] },
+    ];
+    const position = this.general()?.position;
+    if (position) crumbs.push({ label: position.designation, link: this.backRoute() });
+    return crumbs;
+  }
+
+  /** The CVs before and after this one, among those of the batch (or of the candidate's position) that were read. */
+  protected neighbours(): { index: number; total: number; previous?: string; next?: string } | null {
+    const batch = this.dataService.cvBatches().find((b) => b.id === this.batchId);
+    const here = batch?.cvsList.find((cv) => cv.id === this.cvId);
+    if (!batch || !here) return null;
+    const list = batch.cvsList.filter(
+      (cv) => cv.id === here.id || ((cv.status === 'Completed' || cv.status === 'Needs Review') && (!batch.source || cv.positionId === here.positionId)),
+    );
+    const index = list.findIndex((cv) => cv.id === here.id);
+    return list.length > 1 ? { index, total: list.length, previous: list[index - 1]?.id, next: list[index + 1]?.id } : null;
+  }
+
+  protected openCv(cvId: string | undefined) {
+    if (cvId) this.router.navigate(['/cv-extraction', this.batchId, 'review'], { queryParams: { cvId } });
   }
 
   async confirmProfile() {

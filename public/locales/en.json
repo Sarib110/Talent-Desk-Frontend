@@ -8,7 +8,6 @@
   "common": {
     "scrollToTop": "Scroll to top",
     "loading": "Loading...",
-    "back": "Back",
     "sessionExpired": "Your session has expired. Reload the page to continue.",
     "reload": "Reload",
     "breadcrumb": "Breadcrumb"
@@ -17,77 +16,88 @@
     "title": "Access Restricted",
     "message": "Authentication is required to access TalentDesk. Please log in through the portal."
   },
-  "modal": {
-    "testAuth": {
-      "title": "Test Auth Token Generator",
-      "sub": "Generate JWT tokens to fix 401 Unauthorized API responses",
-      "preset": "Select Role Preset",
-      "email": "User Email",
-      "secret": "JWT Secret Key",
-      "activeToken": "Active JWT Bearer Token",
-      "copy": "Copy Token",
-      "clear": "Clear Token",
-      "close": "Close",
-      "generate": "Generate & Apply Token"
-    }
-  },
   "home": {
-    "heroTitle": "Your recruitment agents are ready",
-    "heroSubtitle": "Extract CVs, match applicants to job posts, and get new hires ready for onboarding, all in one place.",
-    "agents": {
-      "ofWord": "of",
-      "cvExtraction": {
-        "title": "General Hiring",
-        "description": "Extract structured candidate data from CVs.",
-        "metric1Label": "batches",
-        "metric2Label": "to check",
-        "completedWord": "completed",
-        "needReviewWord": "to check",
-        "processingWord": "processing"
-      },
-      "localHiring": {
-        "title": "Local Hiring",
-        "description": "Match applicants to jobs, check their documents, and screen and review them.",
-        "metric1Label": "jobs",
-        "metric2Label": "applicants",
-        "approvedWord": "matching",
-        "needReviewWord": "pending documents",
-        "notMatchingWord": "not matching"
-      },
-      "onboarding": {
-        "title": "Onboarding",
-        "description": "Check new hires' documents against their applications.",
-        "metric1Label": "new hires",
-        "metric2Label": "in progress",
-        "completedWord": "completed",
-        "inProgressWord": "in progress",
-        "overdueWord": "overdue"
-      }
+    "greeting": {
+      "morning": "Good morning",
+      "afternoon": "Good afternoon",
+      "evening": "Good evening",
+      "named": "{greeting}, {name}"
     },
-    "requiredActions": {
-      "title": "Required actions",
-      "subtitle": "What needs your attention in General Hiring, Local Hiring and Onboarding",
-      "pendingActions": "pending actions"
+    "waitingOne": "1 person is waiting on your team.",
+    "waitingMany": "{n} people are waiting on your team.",
+    "waitingNone": "Nobody is waiting on your team right now.",
+    "loadFailed": "The latest numbers could not be loaded.",
+    "newJob": "New job",
+    "startScreening": "Start screening",
+    "kpi": {
+      "applicants": "Applicants",
+      "inJobs": "across {n} jobs",
+      "perJob": "Applicants in each job",
+      "ai": "What the AI found",
+      "match": "match",
+      "matching": "{n} match",
+      "pending": "{n} pending",
+      "notMatching": "{n} do not",
+      "notEvaluated": "{n} not read yet",
+      "noApplicants": "No applicants yet.",
+      "hires": "New hires",
+      "hiresOpen": "still to complete",
+      "done": "{n} completed",
+      "inProgress": "{n} in progress",
+      "overdue": "{n} overdue",
+      "noHires": "No new hires yet.",
+      "cvs": "CVs to check",
+      "confirmed": "{n} of {total} confirmed",
+      "cvToCheck": "to check",
+      "cvProcessing": "being read",
+      "cvFailed": "failed",
+      "cvConfirmed": "confirmed",
+      "noCvs": "No CVs yet."
+    },
+    "board": {
+      "title": "People in progress",
+      "cvs": "CVs to check",
+      "screen": "To screen",
+      "review": "To review",
+      "onboarding": "Onboarding",
+      "more": "{n} more",
+      "viewAll": "View all"
+    },
+    "card": {
+      "matches": "Everything matches",
+      "pending": "Documents pending",
+      "notMatching": "Does not match",
+      "notEvaluated": "Not read by the AI yet",
+      "screenedAs": "Screened: {verdict}",
+      "fieldsMissing": "{n} fields not found",
+      "fieldMissingOne": "1 field not found",
+      "fieldsAll": "Every field found",
+      "documentsMissing": "{n} documents to come",
+      "documentMissingOne": "1 document to come",
+      "documentsAll": "Every document is in",
+      "matchOf": "AI match {n} of 100",
+      "fieldsOf": "{n} of {total} fields found",
+      "documentsOf": "{n} of {total} documents received"
+    },
+    "weeks": {
+      "title": "Next two weeks",
+      "today": "Today",
+      "advertCloses": "Advert closes",
+      "hireStarts": "New hire starts",
+      "closes": "{name} closes",
+      "starts": "{name} starts"
     },
     "tasks": {
       "screen": {
-        "title": "Screen applicants",
-        "hint": "Give each applicant a screening verdict.",
         "empty": "No applicants are waiting for screening."
       },
       "review": {
-        "title": "Review screenings",
-        "hint": "Approve or send back the verdicts other screeners sent.",
         "empty": "No verdicts are waiting for your review."
       },
       "cvs": {
-        "title": "Check extracted CVs",
-        "hint": "Confirm what the AI read from each CV.",
         "empty": "Every extracted CV has been checked."
       },
       "onboarding": {
-        "title": "Complete onboarding",
-        "hint": "Collect each new hire's documents, then send the profile to Oracle.",
         "empty": "Every new hire's profile is complete."
       },
       "oracle": {
@@ -96,16 +106,13 @@
         "hint": "Open each one to send it again.",
         "more": "and {n} more"
       },
-      "viewAll": "View all",
-      "applied": "Applied {day}",
       "screenedBy": "Screened by {name}",
-      "fieldsFound": "{n} of {total} fields found",
-      "documents": "{n} of {total} documents received",
-      "starts": "Starts {day}",
       "overdue": "Overdue",
       "sentBack": "Sent back",
       "wasVerdict": "Sent back by the reviewer; the verdict was {verdict}"
-    }
+    },
+    "retry": "Try again",
+    "notLoaded": "Not loaded"
   },
   "workspace": {
     "tabs": {
@@ -114,7 +121,7 @@
       "onboarding": "Onboarding"
     },
     "subtitles": {
-      "cvExtraction": "Extract structured candidate data from CVs using AI.",
+      "cvExtraction": "Drop in CVs, check what the AI read, then compare people.",
       "localHiring": "Match applicants to jobs, screen them, and review screening verdicts.",
       "onboarding": "Track new hires, collect their documents and get each one ready for day one."
     }
@@ -134,7 +141,6 @@
     },
     "batches": {
       "title": "Extraction Batches",
-      "subtitle": "Each batch is made from a workbook of candidates or from CV files. Use Add new, or drop the files anywhere on this page.",
       "empty": "No extraction batches match your filters."
     },
     "filters": {
@@ -157,11 +163,34 @@
       "cvs": "CVs",
       "status": "Status",
       "successRate": "Success Rate",
-      "avgConfidence": "Avg Confidence",
-      "actions": "Actions",
-      "view": "View batch",
-      "more": "More actions"
-    }
+      "avgConfidence": "Avg Confidence"
+    },
+    "upload": {
+      "title": "Drop CVs here",
+      "hint": "An Excel workbook, PDF, Word or images"
+    },
+    "summary": {
+      "title": "{cvs} CVs in {batches} batches",
+      "confirmed": "{n} confirmed",
+      "toCheck": "{n} to check",
+      "reading": "{n} being read",
+      "failed": "{n} failed",
+      "noCv": "{n} without a CV",
+      "waiting": "{n} CVs have values for you to confirm.",
+      "waitingOne": "One CV has values for you to confirm.",
+      "none": "Nothing waits for you here.",
+      "checkNow": "Check them now"
+    },
+    "card": {
+      "toCheck": "{n} to check",
+      "reading": "Reading, {n} left",
+      "finished": "Finished",
+      "confidence": "The AI is {n}% sure of what it read, on average",
+      "noConfidence": "Nothing read yet",
+      "more": "{name}: more actions",
+      "delete": "Delete the batch"
+    },
+    "loading": "Loading batches..."
   },
   "assistant": {
     "send": "Send"
@@ -171,8 +200,7 @@
       "addCvs": "Add CVs",
       "export": "Export",
       "rerunFailed": "Re-run Failed",
-      "compare": "Compare",
-      "exportSelected": "Export Selected"
+      "compare": "Compare"
     },
     "overview": {
       "title": "Overview",
@@ -181,9 +209,7 @@
       "failed": "Failed",
       "needsReview": "To check"
     },
-    "meta": {
-      "batchPrefix": "Batch:"
-    },
+    "meta": {},
     "banner": {
       "titleSuffix": "CVs to check",
       "subtitle": "Extraction is complete. Check missing fields, possible errors and source warnings before using this data.",
@@ -192,12 +218,10 @@
     },
     "cvs": {
       "title": "CVs",
-      "selected": "selected",
       "empty": "No CVs match your filters."
     },
     "filters": {
       "searchPlaceholder": "Search CVs or candidates",
-      "allStatuses": "All statuses",
       "allConfidence": "All confidence levels",
       "confHigh": "High (≥ {high}%)",
       "confMedium": "Medium ({medium}–{mediumTop}%)",
@@ -215,22 +239,49 @@
       "confidence": "Confidence",
       "extractedFields": "Extracted Fields",
       "history": "History",
-      "actions": "Actions",
       "found": "Found",
       "interviews": "interviews"
-    }
+    },
+    "subtitle": "{cvs}. Created on {date} by {name}.",
+    "subtitleNoName": "{cvs}. Created on {date}.",
+    "cvsOne": "1 CV",
+    "cvsMany": "{n} CVs",
+    "notFound": "This batch could not be found; it may have been deleted.",
+    "every": "Every CV in the batch",
+    "everyPerson": "Every candidate in the batch",
+    "checkCvsOne": "Check 1 CV",
+    "checkCvsMany": "Check {n} CVs",
+    "sharedWith": "Shared with",
+    "addSomeone": "Add someone",
+    "notShared": "Only its owner and the admins can open this batch.",
+    "sharedMore": "and {n} more",
+    "person": "Person",
+    "experience": "Experience",
+    "skills": "Skills",
+    "fieldsRead": "Fields read",
+    "fieldsReadOf": "{read} of {total} fields read",
+    "yearsOne": "1 year",
+    "yearsMany": "{n} years",
+    "check": "Check",
+    "open": "Open",
+    "selectOne": "Select {name}",
+    "selectAll": "Select everyone on this page",
+    "selectedMany": "{n} selected",
+    "clearSelection": "Clear the selection",
+    "confidence": "The AI is {n}% sure of what it read",
+    "noConfidence": "Not read",
+    "delete": "Delete the CV",
+    "compareHint": "Tick two or more people to compare them",
+    "workbookNotes": "Notes on the workbook"
   },
   "compareModal": {
     "title": "Compare candidates",
     "close": "Close",
-    "aiPick": "AI pick:",
-    "aiPickReason": "most experience and widest skill set.",
     "years": "years",
     "fields": "fields",
     "yes": "Yes",
     "no": "No",
     "rows": {
-      "title": "Title",
       "experience": "Experience",
       "confidence": "Confidence",
       "skills": "Skills",
@@ -238,21 +289,19 @@
       "interviews": "Interviews",
       "cvUsed": "CV used",
       "needsReview": "To check"
-    }
+    },
+    "best": "Best",
+    "open": "Open",
+    "subtitle": "What the AI read from each CV, side by side.",
+    "fieldsOf": "{n} fields"
   },
   "cvReview": {
-    "backToBatch": "Back to batch",
-    "confidence": "Confidence",
-    "fieldsExtracted": "fields extracted",
-    "needsReview": "To check",
     "confirmed": "Confirmed",
     "confirmProfile": "Confirm profile",
     "profileConfirmed": "Profile confirmed",
     "enterAfterChecking": "Enter after checking the CV",
     "no": "No",
     "yes": "Yes",
-    "originalCv": "Original CV",
-    "highlightedLegend": "Highlighted = extracted by AI",
     "kpi": {
       "timesFound": "Times found",
       "interviews": "Interviews",
@@ -283,7 +332,26 @@
       "languages": "Languages",
       "certifications": "Certifications"
     },
-    "backToPosition": "Back to the position"
+    "subtitle": "{file}. The AI read {read} of {total} fields.",
+    "place": "{n} of {total}",
+    "previous": "Previous CV",
+    "next": "Next CV",
+    "needYouOne": "One field needs you",
+    "needYouMany": "{n} fields need you",
+    "unsure": "The AI was unsure. Check it against the CV.",
+    "missing": "Not found in the CV. Type it in, or leave it empty.",
+    "notInCv": "Not in the CV",
+    "readByAi": "Read by the AI",
+    "readHint": "Click a value to see it in the CV and change it",
+    "notFound": "This CV could not be found; it may have been deleted.",
+    "loadingCv": "Loading the CV...",
+    "noFile": "There is no CV file to show",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "download": "Download the CV",
+    "applications": "Job applications",
+    "noHistory": "No other record of this person.",
+    "changeField": "Change {name}"
   },
   "generalHiring": {
     "upload": {
@@ -298,7 +366,7 @@
       "readDone": "CVs read",
       "queued": "candidates are being read",
       "dropHere": "Drop the files to make a new batch",
-      "addNew": "Add new",
+      "addNew": "New batch",
       "modalTitle": "Add a new batch",
       "modalHint": "The batch and its positions are made from the files; the candidates are read in the background.",
       "close": "Close",
@@ -316,9 +384,7 @@
       "fromWorkbook": "From the workbook",
       "sheet": "sheet",
       "fromFiles": "From CV files",
-      "positions": "positions",
-      "reading": "Reading the candidates:",
-      "subtitle": "Positions and candidates"
+      "positions": "positions"
     },
     "actions": {
       "save": "Save",
@@ -351,7 +417,6 @@
       "unplacedHint": "Open a candidate and move it under its position; it is then checked against that position's minimums.",
       "cardsTitle": "Positions",
       "colPosition": "Position",
-      "colCandidates": "Candidates",
       "colResults": "Results",
       "resMetOne": "1 meets",
       "resMetMany": "{n} meet",
@@ -366,17 +431,12 @@
       "resNoCvOne": "1 without a CV",
       "resNoCvMany": "{n} without a CV",
       "resNone": "No candidates yet",
-      "cardsHint": "Open a position to see its candidates.",
       "searchPositions": "Search positions",
-      "readingCount": "reading {n}",
       "toConfirm": "{n} to confirm",
-      "noneMatch": "No position matches."
+      "noneMatch": "No position matches.",
+      "minimums": "Minimum requirements"
     },
-    "filter": {
-      "all": "All candidates",
-      "showing": "Showing: {label}",
-      "clear": "Show all candidates"
-    },
+    "filter": {},
     "verdict": {
       "met": "Meets",
       "notMet": "Does not meet",
@@ -494,10 +554,18 @@
     },
     "position": {
       "candidatesTitle": "Candidates",
-      "candidatesHint": "Open a candidate to see their CV and the values read from it.",
-      "headerSubtitle": "Position in {batch}",
       "notFound": "This position could not be found; it may have been deleted.",
       "unplacedHint": "Move each candidate under its position (the row's menu); it is then checked against that position's minimums."
+    },
+    "outcome": {
+      "met": "{n} meet the minimums",
+      "check": "{n} to check",
+      "notMet": "{n} do not meet them",
+      "other": "{n} not evaluated",
+      "reading": "{n} being read",
+      "failed": "{n} could not be read",
+      "noCv": "{n} without a CV",
+      "title": "How the candidates did"
     }
   },
   "localHiring": {
@@ -509,16 +577,10 @@
     "overview": {
       "title": "Overview",
       "totalCandidates": "Applicants",
-      "activeJobs": "Jobs",
-      "matched": "AI match: Matching",
-      "averageScore": "Average AI match"
+      "activeJobs": "Jobs"
     },
     "actions": {
       "createJob": "New job"
-    },
-    "jobs": {
-      "title": "Jobs",
-      "subtitle": "Each job with its applicants, their AI match and where screening stands."
     },
     "adverts": {
       "title": "Adverts",
@@ -529,24 +591,26 @@
       "number": "Oracle advert {number}",
       "noAdvertHint": "Oracle vacancies whose applications name no advert",
       "madeInApp": "Made in the app from a job announcement",
-      "matchingJobs": "Matching jobs: {count}",
-      "view": "View advert",
       "noWork": "No advert has applicants waiting for screening or review.",
       "hasWorkHint": "Show only adverts with applicants to screen, review or re-screen, most work first",
       "jobsOpen": "Open vacancies: {open} of {total}",
       "openHint": "At least one of the advert's vacancies is still open for applications in Oracle.",
       "closedHint": "The application period of every vacancy in the advert has ended in Oracle; applicants can still wait for screening.",
       "loading": "Loading adverts...",
-      "empty": "No jobs yet. Sync from Oracle or create a job to see its advert here."
+      "empty": "No jobs yet. Sync from Oracle or create a job to see its advert here.",
+      "allJobs": "See all {n} jobs",
+      "searchShort": "Advert or job"
     },
     "advert": {
-      "subtitle": "The advert's jobs and their applicants",
-      "overview": "Advert overview",
       "jobsTitle": "Jobs in this advert",
       "searchJobs": "Search jobs by title, department or reference",
       "notFoundTitle": "Advert not found",
       "notFound": "This advert could not be found. Its jobs may have been deleted.",
-      "backToAdverts": "Back to the adverts"
+      "backToAdverts": "Back to the adverts",
+      "openJobs": "Open jobs",
+      "openOf": "{open} of {total}",
+      "searchShort": "Title or reference",
+      "deleteJob": "Delete job"
     },
     "status": {
       "completed": "Completed",
@@ -575,28 +639,58 @@
       "hasWork": "Has work",
       "hasWorkHint": "Show only jobs with applicants to screen, review or re-screen, most work first",
       "noWork": "No job has applicants waiting for screening or review."
+    },
+    "kpi": {
+      "decided": "Decided",
+      "other": "Not waiting for you",
+      "ofApplicants": "of {n} applicants",
+      "mostIn": "most in {job}",
+      "sentBack": "Sent back"
+    },
+    "tabs": {
+      "all": "All adverts",
+      "openHint": "Adverts with a job still open or in progress",
+      "closedHint": "Adverts whose jobs are all closed or completed",
+      "none": "No adverts here.",
+      "allJobs": "All jobs"
+    },
+    "next": {
+      "screen": "Screen {n}",
+      "review": "Review {n}",
+      "again": "Screen {n} again",
+      "view": "View"
+    },
+    "count": {
+      "advert": "{n} adverts",
+      "advertOne": "1 advert",
+      "job": "{n} jobs",
+      "jobOne": "1 job",
+      "applicant": "{n} applicants",
+      "applicantOne": "1 applicant"
+    },
+    "summary": {
+      "all": "{adverts}, {jobs} and {people}.",
+      "waiting": "{n} people need a verdict.",
+      "waitingOne": "1 person needs a verdict.",
+      "none": "Nobody is waiting for a verdict."
+    },
+    "dial": {
+      "daysLeft": "days left",
+      "dayLeft": "day left",
+      "today": "Last day",
+      "open": "Open",
+      "closed": "Closed",
+      "active": "Active",
+      "done": "Done",
+      "unknown": "No dates"
+    },
+    "where": {
+      "title": "Where they are"
     }
   },
   "localHiringDetail": {
-    "announcement": {
-      "download": "Download",
-      "view": "View announcement",
-      "viewJob": "View job"
-    },
     "applicants": {
       "title": "Applicants"
-    },
-    "kpi": {
-      "totalApplicants": "Total applicants",
-      "approved": "Approved",
-      "matching": "Matching",
-      "needsReview": "Pending documents",
-      "notMatching": "Not matching",
-      "readyForApproval": "Meets every requirement",
-      "pendingDocs": "Requirements or documents to confirm",
-      "doesNotMeet": "Doesn't meet requirements",
-      "toScreen": "To screen",
-      "toReview": "To review"
     },
     "table": {
       "applicant": "Applicant",
@@ -606,18 +700,55 @@
       "oracleSync": "Status",
       "attachments": "Documents",
       "aiMatch": "AI match",
-      "actions": "Actions"
+      "requirements": "Requirements",
+      "gpa": "GPA",
+      "stage": "Stage",
+      "appliedOn": "Applied {day}"
     },
-    "syncStatus": {
-      "synced": "Synced",
-      "pending": "Pending",
-      "failed": "Needs action"
+    "announcement": {
+      "open": "Announcement"
     },
-    "matchStatus": {
-      "matching": "Matching",
-      "needsReview": "Matching pending documents",
-      "notMatching": "Not matching"
-    }
+    "notFound": "This job post could not be found; it may have been deleted.",
+    "add": {
+      "title": "Add applicant",
+      "byHand": "Add an applicant by hand",
+      "byHandHint": "Kept in this app only, not in Oracle."
+    },
+    "spread": {
+      "title": "AI match of everyone",
+      "one": "Each dot is a person",
+      "many": "Each dot is up to {n} people",
+      "noneTitle": "No AI match for this job",
+      "none": "This job lists no requirements, so the AI gives its applicants no match percentage. Screen them by their form and files."
+    },
+    "missed": {
+      "title": "Requirements they miss",
+      "none": "Everyone read so far meets every requirement, or only has something to confirm.",
+      "nothingRead": "Nobody has been checked against requirements yet."
+    },
+    "next": {
+      "screen": "Screen {n} people",
+      "screenOne": "Screen 1 person",
+      "review": "Review {n} people",
+      "reviewOne": "Review 1 person"
+    },
+    "do": {
+      "screen": "Screen",
+      "review": "Review",
+      "open": "Open"
+    },
+    "delete": "Delete",
+    "searchShort": "Name or civil ID",
+    "empty": {
+      "stage": "No applicants at this step.",
+      "match": "No applicants with this AI match.",
+      "hr": "No applicants from Oracle for this vacancy yet. Click \"Sync from Oracle\" above to read its applicants and their files.",
+      "local": "No applicants yet for this job. Click \"Add applicant\" to upload their documents."
+    },
+    "closesIn": "Closes {day}, in {n} days.",
+    "closesTomorrow": "Closes tomorrow, {day}.",
+    "closesToday": "Closes today, {day}.",
+    "closedOn": "Closed {day}."
   },
   "applicantDetail": {
     "matching": "Matching",
@@ -675,7 +806,6 @@
     }
   },
   "applicantPage": {
-    "back": "Back to the job",
     "advertLink": "Advert",
     "pager": {
       "position": "{n} of {total}",
@@ -727,7 +857,6 @@
     },
     "ai": {
       "summary": "AI summary",
-      "summaryLabel": "AI summary:",
       "computed": "{missing} finding(s) are missing or not matching and {review} need review before approval.",
       "allIntact": "Every finding is intact.",
       "nothingListed": "The advert lists no requirements or documents to check.",
@@ -736,7 +865,6 @@
       "noneNotChecked": "The AI has not checked this applicant's files yet."
     },
     "tabs": {
-      "matching": "Matching & attachments",
       "form": "Form data",
       "formHr": "Form data (Oracle)"
     },
@@ -757,15 +885,10 @@
     "sections": {
       "requirements": "Requirements",
       "documents": "Documents to submit",
-      "intact": "{n}/{total} intact",
-      "collapse": "Collapse",
-      "expand": "Expand",
       "noRequirements": "No requirements are listed for this vacancy.",
       "noRequirementsHr": "Oracle's vacancy lists no requirements, so the AI has nothing to match this applicant against.",
       "noRequirementsApp": "Add requirements to the job to have the AI match its applicants against them.",
       "noDocuments": "No documents are listed for this vacancy.",
-      "oracleFilesBelow": "The files Oracle sent are listed below.",
-      "otherFilesBelow": "The applicant's files are listed below.",
       "moreFromOracle": "More files from Oracle:",
       "moreFiles": "More files:"
     },
@@ -788,22 +911,19 @@
       "upload": "Upload",
       "uploadHint": "Upload the file: the AI checks it and updates the requirements",
       "replace": "Upload another file in its place",
-      "scanning": "Checking"
+      "scanning": "Checking",
+      "replaceShort": "Replace file"
     },
     "checkFiles": "Check Oracle files with AI ({n})",
     "checkFilesHint": "The AI reads the files received from Oracle that it has not checked yet and updates the requirements.",
     "checking": "Checking files",
     "panel": {
-      "title": "Original document",
-      "legend": "Highlighted = extracted by AI",
-      "aiFinding": "AI finding",
       "notAdvertItem": "A file of the applicant that is no item of the advert.",
       "noEvidence": "No document of this applicant shows this requirement.",
       "noFile": "No file has been received for this document yet.",
       "pick": "Pick a finding to see its document."
     },
     "comments": {
-      "title": "Reviewer comments",
       "visible": "Visible to the hiring team",
       "none": "No comments on this finding yet.",
       "quick": "Quick comments",
@@ -813,10 +933,7 @@
       "placeholder": "Write a comment for this finding...",
       "post": "Post",
       "count": "{n} comment(s)",
-      "failed": "The comment could not be posted",
-      "hide": "Hide",
-      "show": "View",
-      "add": "Add a comment"
+      "failed": "The comment could not be posted"
     },
     "viewer": {
       "open": "Open large",
@@ -837,11 +954,25 @@
       "notListed": "The applicant's major in Oracle, {major}, is not on this list.",
       "notCompared": "The applicant's major in Oracle is {major}; the next sync compares it with this list.",
       "noMajor": "Oracle holds no major for this applicant yet."
+    },
+    "match": {
+      "title": "AI match",
+      "of": "of {n}"
+    },
+    "application": {
+      "title": "Application"
+    },
+    "notes": {
+      "title": "Notes",
+      "on": "Your note on {name}"
+    },
+    "verdict": {
+      "yours": "Your verdict"
     }
   },
   "onboarding": {
     "search": {
-      "placeholder": "Search by name, position or Oracle ID",
+      "placeholder": "Name, position or Oracle no.",
       "noResults": "Nothing matches your search"
     },
     "overview": {
@@ -852,8 +983,7 @@
       "overdue": "Overdue"
     },
     "candidates": {
-      "title": "New hires",
-      "subtitle": "Applicants whose Suitable verdict a reviewer approved, with the documents their vacancy asks for. The AI reads each document as it comes in and checks it against the application."
+      "title": "New hires"
     },
     "table": {
       "candidate": "New hire",
@@ -862,16 +992,46 @@
       "documents": "Documents",
       "startDate": "Start Date",
       "status": "Status",
-      "actions": "Actions",
       "hired": "Approved on",
-      "view": "View new hire",
       "more": "More actions",
-      "notSet": "Not set"
+      "notSet": "Not set",
+      "open": "Open",
+      "delete": "Delete"
     },
     "status": {
       "overdue": "Overdue",
       "inProgress": "In Progress",
       "completed": "Completed"
+    },
+    "everyone": "Everyone",
+    "loading": "Loading new hires…",
+    "empty": "No new hires yet. An applicant appears here once their Suitable verdict is approved.",
+    "kpi": {
+      "late": "Late",
+      "missing": "{n} missing",
+      "moreLate": "and {n} more",
+      "noneLate": "Nobody is late.",
+      "next": "Next to start",
+      "people": "{n} people",
+      "noNext": "No start date is set ahead.",
+      "documents": "Documents received",
+      "of": "of {n}",
+      "toCheck": "{n} to check",
+      "open": "{n} not received"
+    },
+    "start": {
+      "inDays": "in {n} days",
+      "tomorrow": "tomorrow",
+      "today": "today",
+      "started": "started",
+      "dayLate": "1 day late",
+      "daysLate": "{n} days late"
+    },
+    "doc": {
+      "completed": "Received",
+      "check": "To check",
+      "extracting": "The AI is reading it",
+      "missing": "Not received"
     }
   },
   "onboardingDetail": {
@@ -880,16 +1040,14 @@
     "hired": "Hired",
     "startDate": "Start date",
     "documents": "Documents",
-    "discrepancies": "differences to settle",
     "approvedToast": "Approved",
     "uploadedToast": "Document uploaded and data extracted",
     "replacedToast": "Document replaced",
     "discrepancyResolvedToast": "Difference settled",
     "aiExtracting": "AI is reading the document and extracting data...",
     "extractingNext": "Extracting next field...",
-    "inOracle": "In Oracle:",
-    "useOracleValue": "Use Oracle value",
-    "useDocValue": "Use document value",
+    "useOracleValue": "Use the Oracle value",
+    "useDocValue": "Use the document's value",
     "dataFromOracle": "Data from Oracle",
     "docsAndExtracted": "Documents & extracted data",
     "replace": "Replace",
@@ -920,7 +1078,23 @@
       "medicalDate": "Medical exam date",
       "specConformity": "Specification conformity",
       "photoStatus": "Photo verification"
-    }
+    },
+    "prev": "Previous new hire",
+    "next": "Next new hire",
+    "notFound": "This new hire could not be found; they may have been removed from onboarding.",
+    "readAgain": "Read again",
+    "openLarge": "Open large",
+    "uploading": "Uploading…",
+    "noFileOracle": "No file has come from Oracle yet.",
+    "noFileApplication": "It was not uploaded with the application.",
+    "readFrom": "Read from: {name}",
+    "nothingRead": "The AI reads no values from this kind of document.",
+    "readOnceIn": "The AI reads it once the file is in.",
+    "whichIsRight": "{name}: which is right?",
+    "toSettle": "{n} to settle",
+    "docsIn": "{n} of {total} documents",
+    "approved": "Approved",
+    "startHint": "Past this day with a document still open, the new hire is overdue."
   },
   "talk": {
     "agentWorking": "Working on it…",
@@ -1129,31 +1303,20 @@
   "pager": {
     "pageOf": "Page {page} of {pages}",
     "previous": "Previous page",
-    "next": "Next page"
+    "next": "Next page",
+    "range": "{from} to {to} of {total}"
   },
   "team": {
     "title": "Hiring team",
     "subtitle": "Who works on which adverts, jobs and applicants, and what each role can do.",
-    "open": "Hiring team",
-    "openHint": "See who screens and reviews each advert",
     "column": "Team",
     "you": "You",
-    "tiles": {
-      "members": "Members",
-      "admins": "Admins",
-      "screeners": "Screeners",
-      "reviewers": "Reviewers",
-      "covered": "Adverts with a team",
-      "coveredOf": "{n} of {total}",
-      "viewers": "Viewers"
-    },
     "tabs": {
-      "members": "Members",
       "roles": "What each role can do"
     },
     "search": "Search by name or email",
     "filter": {
-      "all": "All",
+      "all": "Everyone",
       "admin": "Admins",
       "screener": "Screeners",
       "reviewer": "Reviewers",
@@ -1163,8 +1326,7 @@
       "member": "Member",
       "role": "Role",
       "worksOn": "Works on",
-      "added": "Added",
-      "actions": "Actions"
+      "added": "Added"
     },
     "role": {
       "admin": "Admin",
@@ -1224,7 +1386,6 @@
       "addSave": "Add to the team",
       "saving": "Saving…",
       "close": "Close",
-      "added": "Added",
       "jobsIn": "{count} jobs",
       "addPlace": "Add an advert or job",
       "adminLocked": "An admin through the platform's settings, so this stays on.",
@@ -1350,7 +1511,9 @@
       "showPeople": "Show them in Members",
       "combine": "Admins work on every advert, job and applicant: they screen and review anywhere and hold no other role. A screener can also be a reviewer; no one reviews a verdict they sent themselves. A viewer who is also a screener or reviewer somewhere can make changes there.",
       "batches": "Create CV batches and share their own",
-      "jobs": "Create and delete jobs, remove applicants"
+      "jobs": "Create and delete jobs, remove applicants",
+      "show": "Every right, one by one",
+      "hide": "Hide the details"
     },
     "gate": {
       "screen": "Only a screener of this applicant sends the verdict: {names}.",
@@ -1362,6 +1525,25 @@
       "super": "Super user",
       "settings": "Admin by setting",
       "hint": "An admin through the platform's settings: change it there, not here."
+    },
+    "summary": {
+      "one": "One person.",
+      "many": "{n} people.",
+      "covered": "{n} of {total} adverts have someone on them."
+    },
+    "signIn": {
+      "title": "Sign-in",
+      "none": "No sign-in link yet",
+      "invited": "Link created, not used yet",
+      "active": "Has a password",
+      "last": "Signed in {date}",
+      "invite": "Create link",
+      "reset": "Reset password",
+      "ready": "Send them this link",
+      "copy": "Copy",
+      "copied": "Link copied",
+      "inviteHint": "It works once, for 7 days, and is shown only now. They choose their own password with it.",
+      "resetHint": "It works once, for 24 hours, and is shown only now. Their old password works until they use it."
     }
   },
   "access": {
@@ -1369,7 +1551,6 @@
     "viewOnlyHint": "You can read this but not change it."
   },
   "batchShare": {
-    "open": "Share",
     "title": "Share this batch",
     "hint": "Only the people here, and admins, can open it.",
     "people": "People with access",
@@ -1392,5 +1573,124 @@
     "failed": "Who has access could not be loaded. Close this and try again.",
     "admins": "Admins open every batch, so they are not listed.",
     "close": "Close"
+  },
+  "nav": {
+    "label": "Main menu",
+    "overview": "Overview",
+    "team": "Team",
+    "waiting": "{n} waiting",
+    "light": "Switch to light mode",
+    "dark": "Switch to dark mode"
+  },
+  "newJob": {
+    "heading": "New job",
+    "subtitle": "The AI read the announcement. Correct what it got wrong, then create the job.",
+    "cancel": "Cancel",
+    "create": "Create job",
+    "announcement": "The announcement",
+    "summary": "What the AI read",
+    "job": "The job",
+    "title": "Job title",
+    "advert": "Advert",
+    "company": "Company",
+    "reference": "Reference",
+    "period": "Application period",
+    "tags": "Tags",
+    "addTag": "Add a tag",
+    "requirements": "Requirements",
+    "requirementsHint": "Every applicant is checked against these.",
+    "addOne": "Add one",
+    "requirement": "Requirement",
+    "requirementExample": "Age under 28",
+    "kind": "Kind",
+    "rule": "How it is checked",
+    "ruleExample": "Maximum age 28",
+    "unnamed": "No name yet",
+    "noRule": "Say how this is checked",
+    "noRequirements": "No requirements yet. Without them the AI gives no match.",
+    "kinds": {
+      "age": "Age",
+      "nationality": "Nationality",
+      "education": "Education",
+      "gpa": "GPA",
+      "experience": "Experience",
+      "gender": "Gender",
+      "validity": "Document validity",
+      "other": "Other"
+    },
+    "documents": "Documents to ask for",
+    "documentsHint": "Applicants send these; the AI reads them and checks their dates.",
+    "document": "Document",
+    "documentExample": "Civil ID",
+    "check": "What to check",
+    "checkExample": "Must not be expired",
+    "noDocuments": "No documents asked for yet.",
+    "docs": {
+      "civil_id": "Civil ID",
+      "passport": "Passport",
+      "certificate": "Certificate or degree",
+      "transcript": "Transcript",
+      "other": "Other document"
+    },
+    "edit": "Edit",
+    "done": "Done",
+    "remove": "Remove"
+  },
+  "auth": {
+    "email": "Work email",
+    "password": "Password",
+    "newPassword": "New password",
+    "current": "Current password",
+    "again": "Repeat the password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "rules": "At least 10 characters. A few unrelated words work well.",
+    "footer": "Access is by invitation from your hiring team's admin.",
+    "expired": "Your session has ended. Copy anything you have not saved, then sign in again.",
+    "signIn": {
+      "title": "Sign in",
+      "text": "Use the work email your team added you with.",
+      "remember": "Keep me signed in",
+      "forgot": "Forgot your password?",
+      "forgotHelp": "Ask an admin of your hiring team for a new sign-in link. They create it on the Team page.",
+      "button": "Sign in",
+      "busy": "Signing in…"
+    },
+    "set": {
+      "title": "Set up your account",
+      "text": "Choose the password you will sign in with.",
+      "resetTitle": "Choose a new password",
+      "resetText": "It replaces your old one and signs you out on every other device.",
+      "name": "Full name",
+      "button": "Save and continue",
+      "busy": "Saving…",
+      "goneTitle": "This link does not work",
+      "toSignIn": "Go to sign in"
+    },
+    "error": {
+      "wrong": "The email or the password is not right.",
+      "wrongCurrent": "Your current password is not right.",
+      "wait": "Too many attempts. Wait 15 minutes, then try again.",
+      "linkGone": "It has expired or was already used. Ask an admin for a new one.",
+      "offline": "The server cannot be reached. Check your connection and try again.",
+      "failed": "Something went wrong. Try again.",
+      "differ": "The two passwords are not the same.",
+      "password": "Choose a stronger password: at least 10 characters, without your name or common words."
+    },
+    "menu": {
+      "label": "Account of {name}",
+      "changePassword": "Change password",
+      "signOut": "Sign out",
+      "signOutFailed": "You are still signed in: the server cannot be reached.",
+      "others": "You stay signed in here and are signed out everywhere else.",
+      "save": "Save password",
+      "changed": "Your password is changed"
+    },
+    "show": {
+      "title": "From the first CV to the first day.",
+      "text": "Screen applicants, collect their documents and bring new hires on board, all in one place.",
+      "board": "To screen",
+      "documents": "Documents received"
+    }
   }
 }

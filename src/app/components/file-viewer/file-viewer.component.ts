@@ -33,7 +33,7 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
   standalone: true,
   imports: [CommonModule, TranslatePipe, ExcelPreviewComponent],
   template: `
-    <div class="fixed inset-0 z-[110] flex items-center justify-center p-6 animate-fadeIn"
+    <div class="fixed inset-0 z-[110] flex items-center justify-center p-3 sm:p-6 animate-fadeIn"
          [dir]="translationService.isRtl() ? 'rtl' : 'ltr'"
          translate="no">
       <div class="absolute inset-0 bg-black/40 backdrop-blur-sm" (click)="close()"></div>
@@ -43,7 +43,7 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
 
           <div class="flex items-end px-0">
             <div class="relative cursor-default z-20">
-              <div class="tab-header text-white px-6 flex items-center justify-between gap-6 py-4 rounded-t-2xl min-w-[320px] max-w-[80vw] bg-[var(--fv-header-from)] shadow-2xl">
+              <div class="tab-header text-white px-6 flex items-center justify-between gap-6 py-4 rounded-t-2xl min-w-0 max-w-full bg-[var(--fv-header-from)] shadow-2xl">
 
                 <div class="flex items-center gap-3 overflow-hidden">
                   <div class="flex-shrink-0 w-8 h-8 rounded-md flex items-center justify-center" [ngClass]="iconBg()">
@@ -57,20 +57,20 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
                     <svg *ngIf="isExcel()" width="14" height="14" viewBox="0 0 24 24" fill="currentColor" class="text-green-300">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 1.5L18.5 9H13V3.5zM7 13h2l1.5 2.5L12 13h2l-2.5 4 2.5 4h-2l-1.5-2.5L9 21H7l2.5-4L7 13z"/>
                     </svg>
-                    <svg *ngIf="isOther()" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-white/50">
+                    <svg *ngIf="isOther()" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-white/80">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                       <polyline points="14 2 14 8 20 8"/>
                     </svg>
                   </div>
                   <div class="flex flex-col min-w-0">
                     <span class="text-[14px] font-medium tracking-tight truncate whitespace-nowrap" [title]="title || fileName">{{ title || fileName || ('fileViewer.title' | translate) }}</span>
-                    <span *ngIf="title && fileName && fileName !== title" class="text-white/40 text-[10px] mt-0.5 truncate" [title]="fileName">{{ fileName }}</span>
+                    <span *ngIf="title && fileName && fileName !== title" class="text-white/75 text-[11px] mt-0.5 truncate" [title]="fileName">{{ fileName }}</span>
                   </div>
                 </div>
 
                 <div class="flex items-center gap-3 flex-shrink-0">
                   <button (click)="downloadFile()" [disabled]="downloading()"
-                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-white/70 text-[11px] border border-white/20 hover:text-white hover:bg-white/5 hover:border-white/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-white/70 disabled:hover:border-white/20">
+                    class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-white/85 text-[12px] border border-white/20 hover:text-white hover:bg-white/5 hover:border-white/40 transition-all disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-white/85 disabled:hover:border-white/20">
                     <ng-container *ngIf="!downloading()">
                       <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -87,7 +87,7 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
                       <span class="whitespace-nowrap">{{ 'fileViewer.downloading' | translate }}</span>
                     </ng-container>
                   </button>
-                  <button (click)="close()" class="text-white/40 hover:text-white hover:bg-white/10 rounded-full transition-colors p-1.5"
+                  <button (click)="close()" class="text-white/75 hover:text-white hover:bg-white/10 rounded-full transition-colors p-1.5"
                     [attr.aria-label]="translationService.isRtl() ? 'إغلاق' : 'Close'">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -116,7 +116,7 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
                 <ng-container *ngIf="!custom">
                   <!-- 1. LOADER -->
                   <div *ngIf="loading()" class="flex items-center justify-center flex-1 text-sm absolute inset-0 z-10 backdrop-blur-[2px] flex-col gap-3"
-                    [ngClass]="excel() ? 'bg-black/40 text-white/80' : 'bg-black/10 text-white/40'">
+                    [ngClass]="excel() ? 'bg-black/40 text-white/80' : 'bg-black/10 text-white/75'">
                     <svg class="animate-spin w-8 h-8" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                       <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -124,7 +124,7 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
                   </div>
 
                   <!-- 2. NO PREVIEW -->
-                  <div *ngIf="!loading() && shown() === null" class="flex items-center justify-center flex-1 text-white/50 text-sm flex-col gap-5">
+                  <div *ngIf="!loading() && shown() === null" class="flex items-center justify-center flex-1 text-white/80 text-sm flex-col gap-5">
                     <svg width="50" height="50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" class="opacity-30">
                       <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                       <polyline points="14 2 14 8 20 8"/>
@@ -177,8 +177,7 @@ const BROWSER_IMAGE_MIME = /^image\/(png|jpeg|gif|webp|bmp|svg\+xml|avif|x-icon|
     </div>
   `,
   styles: [`
-    :host { --fv-header-from: #21262c; --fv-header-to: #2a282c; }
-    :host-context(.light) { --fv-header-from: #40506a; --fv-header-to: #838087; }
+    :host { --fv-header-from: #05292c; --fv-header-to: #0c4f48; }
 
     .animate-fadeIn { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
     @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }

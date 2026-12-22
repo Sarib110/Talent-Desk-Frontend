@@ -14,7 +14,14 @@ import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { errorDetailAsync } from '../../services/http-error';
 import { extensionFor, saveBlob } from '../../services/file-save';
 import { FileViewerComponent } from '../../components/file-viewer/file-viewer.component';
-import { Crumb, PageCrumbsComponent } from '../../components/page-crumbs/page-crumbs.component';
+import type { Crumb } from '../../components/page-crumbs/page-crumbs.component';
+import { IconName, TONE_ICON, UI } from '../../components/ui';
+import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
+import { countOf } from './advert-words';
+import { timeLeft } from './adverts';
+import { kuwaitToday } from '../../utils/day';
+import { MatchSpreadComponent, peoplePerDot } from './match-spread.component';
+import { StageBarsComponent } from './stage-bars.component';
 import { TeamCellComponent } from '../../components/hiring-team/team-cell.component';
 import { TeamEditorComponent, TeamTarget, toggleTarget } from '../../components/hiring-team/team-editor.component';
 import { aboveSeats, applicantSeats, jobSeats } from '../../utils/team';
@@ -33,11 +40,9 @@ import {
   StatusTone,
   aiEvaluated,
   aiVerdictInfo,
-  aiVerdictShort,
   samePerson,
   screeningInfo,
   stageTabInfo,
-  toneBadgeClass,
 } from '../../utils/status-info';
 import { TalkState } from '../../components/talk/talk.state';
 import { TalkContext, pageWords } from '../../components/talk/talk.models';
@@ -58,30 +63,38 @@ export type JobApplicantItem = LocalHiringApplicantRecord;
   selector: 'app-local-hiring-job-page',
   standalone: true,
   imports: [
-    ViewOnlyTagComponent, CommonModule, FormsModule, TranslatePipe, PagerComponent, HrSyncComponent, FileViewerComponent, PageCrumbsComponent,
-    TeamCellComponent, TeamEditorComponent, ...PAGE_TALK_IMPORTS,
+    ViewOnlyTagComponent, CommonModule, FormsModule, TranslatePipe, PagerComponent, HrSyncComponent, FileViewerComponent,
+    BandActionsDirective, MatchSpreadComponent, StageBarsComponent, ...UI, TeamCellComponent, TeamEditorComponent, ...PAGE_TALK_IMPORTS,
   ],
   providers: [TalkState],
   templateUrl: './local-hiring-job.page.html',
   styles: [PAGE_TALK_STYLES, `
-    .filter-control {
-      background-color: var(--bg-card);
-      border: 1px solid var(--border-card);
-      color: var(--text-primary);
-    }
+    .tops { display: grid; gap: 16px; }
+    @media (min-width: 760px) { .tops { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spread { grid-column: 1 / -1; } }
+    @media (min-width: 1200px) { .tops { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } .spread { grid-column: auto; } }
+    .none { padding: 14px 0; font-size: 15px; color: var(--td-ink); }
+    .none b { font-weight: 600; }
+    .verdicts { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 8px -8px -8px; }
+    .verdicts button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px; border-radius: 6px; font-size: 13px; color: var(--td-t2); cursor: pointer; }
+    .verdicts button:hover { background: var(--bg-hover); color: var(--td-ink); }
+    .verdicts button.is-on { background: var(--td-selected); color: var(--td-ink); font-weight: 600; }
+    .missed { display: grid; gap: 11px; margin-top: 12px; font-size: 14px; color: var(--td-t2); }
+    .missed > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; }
+    .missed .td-bar { grid-column: 1 / -1; }
+    .missed b { font-weight: 600; color: var(--td-ink); text-align: end; font-variant-numeric: tabular-nums; }
 
-    .filter-control:focus {
-      outline: none;
-      border-color: #0d7ecc;
-    }
+    .facts { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; }
+    dl { display: flex; flex-wrap: wrap; gap: 12px 32px; min-width: 0; margin: 0; }
+    dl > div { min-width: 0; max-width: 300px; }
+    dt { font-size: 13px; color: var(--td-t3); }
+    dd { margin: 2px 0 0; min-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--td-ink); }
 
-    .surface-card {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-    }
+    .add-menu { display: block; width: 260px; }
+    .people { --cols: minmax(0, 2.1fr) 160px minmax(0, 1fr) 60px minmax(0, 1.15fr) 100px minmax(0, 1.25fr) 172px; }
+    @media (max-width: 1199.98px) { .people { --cols: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 56px 96px minmax(0, 1.25fr) 172px; } }
+    .people .td-mark { width: 20px; height: 20px; }
+    .step { min-width: 84px; }
 
-    /* A status badge's card: the Sync from Oracle preview's frame (hr-sync.component.ts), narrower, scrolling inside
-       with the scroll bar hidden. */
     .row-card {
       position: fixed;
       z-index: 80;
@@ -126,10 +139,10 @@ export type JobApplicantItem = LocalHiringApplicantRecord;
       border-radius: 999px;
       background: var(--text-muted);
     }
-    .sc-dot[data-tone='good'] { background: #34d399; }
-    .sc-dot[data-tone='wait'] { background: #fbbf24; }
-    .sc-dot[data-tone='bad'] { background: #fb7185; }
-    .sc-dot[data-tone='info'] { background: #38bdf8; }
+    .sc-dot[data-tone='good'] { background: var(--td-ok); }
+    .sc-dot[data-tone='wait'] { background: var(--td-warn); }
+    .sc-dot[data-tone='bad'] { background: var(--td-bad); }
+    .sc-dot[data-tone='info'] { background: var(--td-accent); }
     .sc-title {
       font-size: 12px;
       font-weight: 600;
@@ -151,10 +164,10 @@ export type JobApplicantItem = LocalHiringApplicantRecord;
       color: var(--text-secondary);
     }
     .sc-bad .sc-main {
-      color: #fb7185;
+      color: var(--td-bad);
     }
     :host-context(.light) .sc-bad .sc-main {
-      color: #be123c;
+      color: var(--td-bad);
     }
     .sc-hint {
       font-size: 11px;
@@ -166,264 +179,6 @@ export type JobApplicantItem = LocalHiringApplicantRecord;
       border-top: 1px solid var(--border-divider);
     }
 
-    /* AI match in the applicants table: the percentage over a short verdict, in the verdict's colour. */
-    .ai-cell {
-      display: inline-flex;
-      flex-direction: column;
-      gap: 2px;
-      line-height: 1.2;
-      color: var(--text-muted);
-    }
-    .ai-cell[data-tone='good'] { color: #34d399; }
-    .ai-cell[data-tone='wait'] { color: #fbbf24; }
-    .ai-cell[data-tone='bad'] { color: #fb7185; }
-    :host-context(.light) .ai-cell[data-tone='good'] { color: #047857; }
-    :host-context(.light) .ai-cell[data-tone='wait'] { color: #b45309; }
-    :host-context(.light) .ai-cell[data-tone='bad'] { color: #be123c; }
-    .ai-pct {
-      font-size: 13px;
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-    }
-    .ai-word {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 10.5px;
-      font-weight: 500;
-      white-space: nowrap;
-    }
-    .ai-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: currentColor;
-      flex-shrink: 0;
-    }
-
-    .kv-row {
-      border-bottom: 1px solid var(--border-divider);
-    }
-
-    /* The job's header: its title, open or closed, and its details as labelled tiles. */
-    .job-head {
-      background: linear-gradient(135deg, rgba(13, 126, 204, 0.08) 0%, var(--bg-card) 55%);
-      border: 1px solid var(--border-card);
-    }
-    .job-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 44px;
-      height: 44px;
-      border-radius: 12px;
-      background: rgba(14, 165, 233, 0.12);
-      color: #38bdf8;
-    }
-    .job-icon svg {
-      width: 22px;
-      height: 22px;
-    }
-    :host-context(.light) .job-icon {
-      color: #0284c7;
-    }
-    .state-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 2px 10px;
-      border-radius: 999px;
-      border: 1px solid var(--border-card);
-      font-size: 11px;
-      font-weight: 500;
-      color: var(--text-muted);
-    }
-    .state-pill[data-state='open'] {
-      border-color: rgba(16, 185, 129, 0.3);
-      background: rgba(16, 185, 129, 0.1);
-      color: #34d399;
-    }
-    :host-context(.light) .state-pill[data-state='open'] {
-      color: #047857;
-    }
-    .state-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: currentColor;
-    }
-    .job-facts {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
-      gap: 10px;
-    }
-    .job-facts .fact {
-      min-width: 0;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border-card);
-      background: rgba(255, 255, 255, 0.025);
-    }
-    :host-context(.light) .job-facts .fact {
-      background: #ffffff;
-    }
-    .job-facts dt {
-      font-size: 10.5px;
-      color: var(--text-muted);
-    }
-    .job-facts dd {
-      margin-top: 2px;
-      font-size: 12.5px;
-      font-weight: 500;
-      line-height: 1.35;
-      overflow-wrap: anywhere;
-      color: var(--text-primary);
-    }
-
-    .more-button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      color: var(--text-secondary);
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .more-button:hover,
-    .more-button[aria-expanded='true'] {
-      color: var(--text-primary);
-      border-color: #0d7ecc;
-    }
-
-    .more-menu {
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
-    }
-
-    .more-item {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 2px;
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 6px;
-      text-align: start;
-      cursor: pointer;
-      transition: background-color 0.15s ease;
-    }
-
-    .more-item:hover {
-      background: var(--table-row-hover);
-    }
-
-    .kpi-card-green {
-      background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, var(--bg-card) 70%);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-    }
-
-    .kpi-card-amber {
-      background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, var(--bg-card) 70%);
-      border: 1px solid rgba(245, 158, 11, 0.25);
-    }
-
-    .kpi-card-red {
-      background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, var(--bg-card) 70%);
-      border: 1px solid rgba(239, 68, 68, 0.25);
-    }
-
-    .kpi-card-active-green {
-      border-color: #22c55e !important;
-      box-shadow: 0 0 0 1px rgba(34, 197, 94, 0.45), 0 0 20px rgba(34, 197, 94, 0.16);
-    }
-
-    .kpi-card-active-amber {
-      border-color: #f5b041 !important;
-      box-shadow: 0 0 0 1px rgba(245, 176, 65, 0.5), 0 0 20px rgba(245, 176, 65, 0.18);
-    }
-
-    .kpi-card-active-red {
-      border-color: #ef4444 !important;
-      box-shadow: 0 0 0 1px rgba(239, 68, 68, 0.45), 0 0 20px rgba(239, 68, 68, 0.16);
-    }
-
-    .kpi-card-info {
-      background: linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, var(--bg-card) 75%);
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-
-    .kpi-info-icon {
-      color: #38bdf8;
-      background: rgba(56, 189, 248, 0.14);
-    }
-
-    .applicants-thead {
-      background: var(--bg-table-header);
-      border-bottom: 1px solid var(--border-divider);
-    }
-
-    .applicants-row {
-      background: var(--bg-table-row);
-      border-bottom: 1px solid var(--border-divider);
-      transition: background-color 0.15s ease;
-    }
-
-    .applicants-row:last-child {
-      border-bottom: none;
-    }
-
-    .applicants-row:nth-child(even) {
-      background: var(--bg-table-row-alt);
-    }
-
-    .applicants-row:hover {
-      background: var(--table-row-hover);
-    }
-
-    .stage-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 12px;
-      border-radius: 8px;
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      background: var(--bg-card);
-      border: 1px solid var(--border-card);
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .stage-tab:hover {
-      color: var(--text-primary);
-    }
-
-    .stage-tab.is-on {
-      color: #fff;
-      background: #0d7ecc;
-      border-color: #0d7ecc;
-    }
-
-    .stage-tab-count {
-      min-width: 18px;
-      padding: 0 5px;
-      border-radius: 999px;
-      font-size: 10.5px;
-      text-align: center;
-      background: rgba(255, 255, 255, 0.08);
-    }
-
-    .stage-tab.is-on .stage-tab-count {
-      background: rgba(255, 255, 255, 0.22);
-    }
   `],
 })
 export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestroy {
@@ -500,8 +255,6 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     return this.job()?.applicants ?? [];
   });
 
-  /** The line under "Applicants": how many, and for a Oracle vacancy when it was last synced and the day of Oracle's copy
-   *  (Oracle refreshes it on its own schedule). */
   /** The applicants header's menu (a Oracle vacancy's "Add an applicant by hand"). */
   readonly moreOpen = signal(false);
 
@@ -552,9 +305,107 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     return [all, ...tabs];
   });
 
-  readonly matchingPct = computed(() => (this.totalCount() ? (this.matchingCount() / this.totalCount()) * 100 : 0));
-  readonly needsReviewPct = computed(() => (this.totalCount() ? (this.needsReviewCount() / this.totalCount()) * 100 : 0));
-  readonly notMatchingPct = computed(() => (this.totalCount() ? (this.notMatchingCount() / this.totalCount()) * 100 : 0));
+  protected num(value: number): string {
+    return this.translationService.translateNumbers(value);
+  }
+
+  /** How many people have each AI match percentage, over all the job's applicants (the server counts them). */
+  protected readonly spread = computed(() => this.job()?.matchSpread ?? []);
+  protected readonly perDot = computed(() => peoplePerDot(this.spread()));
+
+  /** The requirements most often missed, each bar against the first. */
+  protected readonly missed = computed(() => {
+    const ar = this.translationService.language() === 'ar';
+    const rows = this.job()?.missedRequirements ?? [];
+    return rows.map((row) => ({ label: (ar && row.labelAr) || row.label, people: row.people, share: (row.people / (rows[0]?.people || 1)) * 100 }));
+  });
+
+  protected readonly stages = computed(() => ({
+    toScreen: this.toScreenCount(),
+    toReview: this.toReviewCount(),
+    sentBack: this.stats()?.sentBack ?? 0,
+    reviewed: this.stats()?.reviewed ?? 0,
+  }));
+
+  /** The AI's verdicts with their counts: one filters the list, clicked again it shows everyone. */
+  protected readonly verdicts = computed(() => {
+    const row = (status: JobApplicantItem['aiMatchStatus'], key: string, count: number, c: string) => ({
+      status, c, count, hint: this.verdict(status).hint, label: this.translationService.translate(`home.kpi.${key}`, { n: this.num(count) }),
+    });
+    return [
+      row('Matching', 'matching', this.matchingCount(), '1'),
+      row('Matching pending documents', 'pending', this.needsReviewCount(), '2'),
+      row('Not matching', 'notMatching', this.notMatchingCount(), '4'),
+      row('Not evaluated', 'notEvaluated', this.notEvaluatedCount(), 'soft'),
+    ].filter((v) => v.count || (v.status !== 'Not evaluated' && !this.noneEvaluated()));
+  });
+
+  /** The step with people waiting for you: the band's orange button opens the first of them. */
+  protected readonly next = computed(() => {
+    const step = (stage: StageTab, key: string, count: number) => ({
+      stage, label: this.translationService.translate(`localHiringDetail.next.${key}${count === 1 ? 'One' : ''}`, { n: this.num(count) }),
+    });
+    if (this.toScreenCount()) return step('screening', 'screen', this.toScreenCount());
+    if (this.toReviewCount()) return step('review', 'review', this.toReviewCount());
+    return null;
+  });
+  protected readonly starting = signal(false);
+
+  protected async startNext() {
+    const step = this.next();
+    if (!step || this.starting()) return;
+    this.starting.set(true);
+    this.activeStage.set(step.stage);
+    this.activeMatchFilter.set(null);
+    this.searchQuery.set('');
+    this.currentPage.set(1);
+    try {
+      const first = (await this.readPage())?.applicants[0];
+      if (first) this.openApplicant(first.id);
+    } finally {
+      this.starting.set(false);
+    }
+  }
+
+  /** Whether an applicant meets each requirement, in the job's order. */
+  protected marksOf(app: JobApplicantItem): { tone: string; icon: IconName; title: string }[] {
+    const ar = this.translationService.language() === 'ar';
+    return app.requirements.map((r) => {
+      const tone = r.passed ? 'good' : r.severity === 'warning' ? 'wait' : 'bad';
+      const value = (ar && r.valueAr) || r.value;
+      return { tone, icon: TONE_ICON[tone], title: `${(ar && r.labelAr) || r.label}${value ? ': ' + value : ''}` };
+    });
+  }
+
+  protected docsLabel(app: JobApplicantItem): string {
+    return this.translationService.translate('home.card.documentsOf', { n: this.num(app.attachedCount), total: this.num(app.totalAttachments) });
+  }
+
+  /** The step an applicant is at, short: the AI's match is already in the ring beside the name. */
+  protected chipOf(app: JobApplicantItem): { label: string; tone: StatusTone; icon: IconName } {
+    const info = this.status(app);
+    const waits = this.jobFromHr() && (app.reviewState?.stage ?? 'screening') === 'screening' && app.source === 'hr';
+    const tone = waits ? 'plain' : info.tone;
+    return { label: waits ? this.translationService.translate('localHiring.table.toScreen') : info.label, tone, icon: TONE_ICON[tone] };
+  }
+
+  /** What opening an applicant is for, for this person. */
+  protected stepKey(app: JobApplicantItem): string {
+    const stage = app.source === 'hr' ? app.reviewState?.stage ?? 'screening' : null;
+    if (this.access.mayEditJob(this.job(), app.id)) {
+      if (stage === 'screening' || stage === 'sentBack') return 'localHiringDetail.do.screen';
+      if (stage === 'review' && !this.status(app).mine) return 'localHiringDetail.do.review';
+    }
+    return 'localHiringDetail.do.open';
+  }
+
+  protected readonly emptyKey = computed(() => {
+    const some = this.totalCount() > 0;
+    if (some && this.searchQuery().trim()) return 'localHiring.search.noResults';
+    if (some && this.activeStage()) return 'localHiringDetail.empty.stage';
+    if (some && this.activeMatchFilter()) return 'localHiringDetail.empty.match';
+    return this.jobFromHr() ? 'localHiringDetail.empty.hr' : 'localHiringDetail.empty.local';
+  });
 
   /** Every applicant is "Not evaluated" (the job lists no requirements): one notice stands in for the AI match cards. */
   readonly noneEvaluated = computed(() => this.totalCount() > 0 && this.notEvaluatedCount() >= this.totalCount());
@@ -606,6 +457,9 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   }
 
   async ngOnInit() {
+    // The lists' "Screen 12" and "Review 3" open the job on that step (?stage=).
+    const stage = this.route.snapshot.queryParamMap.get('stage');
+    if (stage && ['screening', 'review', 'sentBack', 'done'].includes(stage)) this.activeStage.set(stage as StageTab);
     document.addEventListener('scroll', this.closeRowCardOnScroll, true);
     this.jobId = this.route.snapshot.paramMap.get('id') || '';
     // Ask Gemini about this job post: the backend reads it and its applicants itself (page_talk.py).
@@ -621,7 +475,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
       this.headerService.setOverride({
         title: this.translationService.language() === 'ar' ? 'الوظيفة غير موجودة' : 'Job not found',
         subtitle: this.translationService.language() === 'ar' ? 'ربما حُذفت هذه الوظيفة.' : 'This job post could not be found; it may have been deleted.',
-        backRoute: '/local-hiring',
+        crumbs: this.crumbs(),
       });
       return;
     }
@@ -652,22 +506,22 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     }
   }
 
-  /** The header: the job's reference and title, its department and company, in the page's language (again when the
-   *  language changes). */
+  /** The header: the job's title under its advert, its applicants and when it closes. */
   private readonly header = effect(() => {
     const job = this.job();
-    const ar = this.translationService.language() === 'ar';
     if (!job || !this.found()) return;
-    const title = (ar ? job.titleAr || job.subtitle : job.subtitle) || job.campaignTitle;
-    const company = ar ? job.companyNameAr || job.companyName : job.companyName;
-    untracked(() =>
-      this.headerService.setOverride({
-        title: [job.referenceCode, title].filter(Boolean).join(' · '),
-        subtitle: [ar ? 'تفاصيل إعلان الوظيفة' : 'Job posting details', job.department, company].filter(Boolean).join(' · '),
-        // The header's back arrow opens the job's advert.
-        backRoute: `/local-hiring/advert/${advertKeyOf(job)}`,
-      }),
-    );
+    const t = this.translationService;
+    const lang = t.language();
+    const people = countOf(t, this.totalCount(), 'applicant');
+    const left = timeLeft(job.opensOn, job.closesOn, kuwaitToday());
+    const day = dayLabel(job.closesOn, lang);
+    const closing = !day
+      ? this.jobSubline()
+      : left
+        ? t.translate(left.days === 0 ? 'localHiringDetail.closesToday' : left.days === 1 ? 'localHiringDetail.closesTomorrow' : 'localHiringDetail.closesIn', { day, n: this.num(left.days) })
+        : t.translate('localHiringDetail.closedOn', { day });
+    const override = { crumbs: this.crumbs(), title: this.jobTitle(), subtitle: [people, closing].filter(Boolean).join('. ') };
+    untracked(() => this.headerService.setOverride(override));
   });
 
   /** Local Hiring › the job's advert › the job, above the page. */
@@ -677,11 +531,9 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     const local = { label: this.translationService.translate('workspace.tabs.localHiring'), link: ['/local-hiring'] };
     if (!job) return [local];
     const advert = ((ar ? job.campaignTitleAr || job.campaignTitle : job.campaignTitle || job.campaignTitleAr) || '').trim();
-    const title = ((ar ? job.titleAr || job.subtitle : job.subtitle || job.titleAr) || job.referenceCode || '').trim();
     return [
       local,
       { label: advert || job.referenceCode, link: ['/local-hiring', 'advert', advertKeyOf(job)] },
-      { label: title },
     ];
   });
 
@@ -815,11 +667,6 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     return aiVerdictInfo(status, this.translationService.language());
   }
 
-  /** The AI's verdict in the table, made short under its percentage (the hover names it in full). */
-  verdictShort(status: JobApplicantItem['aiMatchStatus'] | string): string {
-    return aiVerdictShort(status, this.translationService.language());
-  }
-
   // ── A row's card on hover, for the status badge and the AI match: what it is, the step's details (who did it,
   //    Oracle's reason, Oracle's refusal), then what it means ──
 
@@ -874,7 +721,6 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   };
 
   readonly aiEvaluated = aiEvaluated;
-  readonly toneBadgeClass = toneBadgeClass;
 
   toggleMatchFilter(status: JobApplicantItem['aiMatchStatus']) {
     this.activeMatchFilter.update(current => (current === status ? null : status));

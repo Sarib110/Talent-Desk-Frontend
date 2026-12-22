@@ -79,7 +79,7 @@ const CARD_WIDTH = 248;
       :host([data-team-open]) .tc-stack,
       :host([data-team-open]) .tc-assign {
         background: var(--bg-hover);
-        box-shadow: 0 0 0 1.5px rgba(13, 126, 204, 0.6);
+        box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--td-accent) 60%, transparent);
       }
       :host([data-team-open]) .tc-edit {
         opacity: 1;
@@ -136,18 +136,18 @@ const CARD_WIDTH = 248;
         border: 1px dashed var(--border-card);
         font-size: 11px;
         font-weight: 500;
-        color: #38a3eb;
+        color: var(--td-accent-ink);
         cursor: pointer;
         transition: border-color 0.15s ease, background-color 0.15s ease;
       }
       .tc-assign:hover,
       .tc-assign:focus-visible {
-        border-color: #0d7ecc;
-        background: rgba(13, 126, 204, 0.08);
+        border-color: var(--td-accent-ink);
+        background: color-mix(in srgb, var(--td-accent) 8%, transparent);
         outline: none;
       }
       :host-context(.light) .tc-assign {
-        color: #0b6cb3;
+        color: var(--td-accent-ink);
       }
       .tc-none {
         font-size: 11px;

@@ -13,7 +13,7 @@ import {
   TalkTargetRef,
   TalkVersion,
 } from '../components/talk/talk.models';
-import { environment } from '../../environments/environment';
+import { apiRoot } from './api-root';
 import { PortalIntegrationService } from './portal-integration.service';
 
 /** Where an applicant's chat endpoints are: /api/talk/applicants/{id}. */
@@ -71,7 +71,7 @@ export class TalkService {
     let response: Response;
     try {
       // A POST stream, so fetch rather than EventSource; fetch skips the HTTP interceptors.
-      const token = this.token();
+      const token = this.portal.getToken();
       response = await fetch(this.talkUrl(scope, '/messages'), {
         method: 'POST',
         headers: {
@@ -79,6 +79,8 @@ export class TalkService {
           'Accept-Language': request.lang,
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
+        // As auth.interceptor.ts: the portal's token, or else the session cookie.
+        credentials: token || this.portal.inPortal ? 'same-origin' : 'include',
         body: JSON.stringify(request),
         signal,
       });
@@ -183,27 +185,12 @@ export class TalkService {
       .pipe(map((response) => response.text ?? ''));
   }
 
-  /** The API root, as TalentDeskApiService builds it (the portal's API_BASE_URL, else its apiBaseUrl, else the environment's). */
   private get apiRoot(): string {
-    const win = typeof window !== 'undefined' ? (window as any) : undefined;
-    const base = (
-      win?.__AGENT_CONFIG__?.API_BASE_URL?.trim() ||
-      win?.__NIBRAS_CONTEXT__?.apiBaseUrl ||
-      environment.baseUrl ||
-      ''
-    ).replace(/\/$/, '');
-    const prefix = environment.apiPrefix || '/api';
-    return `${base}${prefix}`;
+    return apiRoot();
   }
 
   private talkUrl(scope: string, path: string): string {
     return `${this.apiRoot}/talk/${scope}${path}`;
-  }
-
-  /** The token the auth interceptor would send (auth.interceptor.ts). */
-  private token(): string | null {
-    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem('auth_token') : null;
-    return this.portal.getToken() || stored;
   }
 }
 

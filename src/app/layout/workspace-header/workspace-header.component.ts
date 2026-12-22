@@ -1,11 +1,11 @@
 import { Component, inject, OnInit, ChangeDetectorRef, computed, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { RouterModule, Router, NavigationEnd } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
+import { Router, NavigationEnd } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { ToastService } from '../../services/toast.service';
+import { SessionService } from '../../services/session.service';
 import { TranslationService } from '../../services/translation.service';
-import { ThemeService } from '../../services/theme.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
 import { RecruitmentDataService } from '../../services/recruitment-data.service';
 import { errorDetail, errorDetailAsync } from '../../services/http-error';
@@ -13,11 +13,14 @@ import { CsvRow, saveBlob, saveCsv } from '../../services/file-save';
 import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { firstValueFrom } from 'rxjs';
 import { AccessService } from '../../services/access.service';
+import { PageCrumbsComponent } from '../../components/page-crumbs/page-crumbs.component';
+import { UI } from '../../components/ui';
+import { TopBandComponent } from '../top-band/top-band.component';
 
 @Component({
   selector: 'app-workspace-header',
   standalone: true,
-  imports: [CommonModule, RouterModule, TranslatePipe],
+  imports: [NgTemplateOutlet, TranslatePipe, PageCrumbsComponent, TopBandComponent, ...UI],
   templateUrl: './workspace-header.component.html',
 })
 export class WorkspaceHeaderComponent implements OnInit {
@@ -25,12 +28,10 @@ export class WorkspaceHeaderComponent implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private toastService = inject(ToastService);
   private translationService = inject(TranslationService);
-  themeService = inject(ThemeService);
   headerService = inject(WorkspaceHeaderService);
+  private session = inject(SessionService);
   private dataService = inject(RecruitmentDataService);
   private api = inject(TalentDeskApiService);
-
-  currentLang = this.translationService.language;
 
   activeTab: 'cv-extraction' | 'local-hiring' | 'onboarding' = 'cv-extraction';
 
@@ -86,18 +87,6 @@ export class WorkspaceHeaderComponent implements OnInit {
 
   get actionMode(): 'default' | 'batch-detail' {
     return this.headerService.override()?.mode ?? 'default';
-  }
-
-  get backRoute(): string {
-    return this.headerService.override()?.backRoute ?? '/home';
-  }
-
-  goBack() {
-    this.router.navigate([this.backRoute]);
-  }
-
-  toggleLanguage() {
-    this.translationService.toggleLanguage();
   }
 
   private get isAr(): boolean {
@@ -201,7 +190,7 @@ export class WorkspaceHeaderComponent implements OnInit {
     this.refreshing.set(true);
     try {
       await this.dataService.refreshAll();
-      if (this.dataService.error()) this.toastService.show(this.dataService.error()!, 'error');
+      if (this.dataService.error() && !this.session.expired()) this.toastService.show(this.translationService.translate('home.loadFailed'), 'error');
     } finally {
       this.refreshing.set(false);
     }

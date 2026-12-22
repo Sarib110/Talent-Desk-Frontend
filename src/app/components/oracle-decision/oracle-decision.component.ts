@@ -153,7 +153,7 @@ interface HistoryLine {
         @case ('screenGate') {
           <div class="od-block od-block--wait rounded-lg p-3.5 space-y-2" data-screen-gate>
             <h3 class="text-xs font-semibold text-[var(--text-primary)]">{{ tx('Waiting for a screening verdict', 'بانتظار قرار الفرز') }}</h3>
-            <p class="text-[11px] text-[var(--text-muted)]">{{ gateText('screener') }}</p>
+            <p class="text-[12px] text-[var(--text-muted)]">{{ gateText('screener') }}</p>
           </div>
         }
         @case ('reviewGate') {
@@ -163,7 +163,7 @@ interface HistoryLine {
               <span [class]="'od-pill od-pill--' + verdictTone()">{{ verdictName(state()?.verdict) }}</span>
               <span class="text-[var(--text-secondary)]">{{ when(state()?.screening?.at) }}</span>
             </div>
-            <p class="text-[11px] text-[var(--text-muted)]">{{ gateText('reviewer') }}</p>
+            <p class="text-[12px] text-[var(--text-muted)]">{{ gateText('reviewer') }}</p>
           </div>
         }
 
@@ -182,9 +182,9 @@ interface HistoryLine {
             }
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-xs font-semibold text-[var(--text-primary)]">{{ tx('Screening verdict', 'قرار الفرز') }}</h3>
-              <span class="text-[10px] text-[var(--text-muted)]">{{ tx('Step 1 of 2 · screener', 'الخطوة 1 من 2 · الفاحص') }}</span>
+              <span class="text-[11px] text-[var(--text-muted)]">{{ tx('Step 1 of 2 · screener', 'الخطوة 1 من 2 · الفاحص') }}</span>
             </div>
-            <p class="text-[11px] text-[var(--text-muted)]">{{ screenIntro() }}</p>
+            <p class="text-[12px] text-[var(--text-muted)]">{{ screenIntro() }}</p>
 
             <div class="flex flex-wrap gap-2" role="radiogroup" [attr.aria-label]="tx('Screening verdict', 'قرار الفرز')">
               @for (d of verdicts; track d.value) {
@@ -198,7 +198,7 @@ interface HistoryLine {
             </div>
 
             @if (choice() === 'Unsuitable') {
-              <label class="block text-[11px] text-[var(--text-secondary)]">
+              <label class="block text-[12px] text-[var(--text-secondary)]">
                 {{ tx('Reason', 'السبب') }} <span class="od-text--bad">*</span>
                 <select class="od-input mt-1 w-full rounded-lg px-3 py-2 text-xs" [value]="reason()" (change)="setReason($any($event.target).value)" data-reason>
                   <option value="">{{ tx('Choose a reason', 'اختر سببًا') }}</option>
@@ -210,32 +210,32 @@ interface HistoryLine {
             }
 
             @if (choice()) {
-              <label class="block text-[11px] text-[var(--text-secondary)]">
+              <label class="block text-[12px] text-[var(--text-secondary)]">
                 {{ tx('Comment for the reviewer', 'تعليق للمراجع') }} <span class="od-text--bad">*</span>
                 <textarea class="od-input mt-1 w-full rounded-lg px-3 py-2 text-xs" rows="2" maxlength="2000"
                   [placeholder]="tx('Why this verdict? In English (required)', 'لماذا هذا القرار؟ بالإنجليزية (مطلوب)')"
                   [value]="comment()" (input)="comment.set($any($event.target).value)" data-decision-comment></textarea>
               </label>
               @if (commentNotEnglish()) {
-                <p class="text-[11px] od-text--bad" data-comment-language>{{ englishOnly() }}</p>
+                <p class="text-[12px] od-text--bad" data-comment-language>{{ englishOnly() }}</p>
               }
 
               <!-- What will be sent, in plain words -->
               <div class="od-preview rounded-lg p-3 space-y-2" data-decision-summary>
-                <div class="text-[10px] uppercase tracking-wide text-[var(--text-muted)]">{{ tx('What will be sent', 'ما سيُرسل') }}</div>
+                <div class="text-[11px] uppercase tracking-wide text-[var(--text-muted)]">{{ tx('What will be sent', 'ما سيُرسل') }}</div>
                 @if (previewLoading()) {
-                  <p class="text-[11px] text-[var(--text-muted)]">{{ tx('Checking the verdict…', 'جارٍ التحقق من القرار…') }}</p>
+                  <p class="text-[12px] text-[var(--text-muted)]">{{ tx('Checking the verdict…', 'جارٍ التحقق من القرار…') }}</p>
                 } @else if (previewError()) {
-                  <p class="text-[11px] od-text--bad">{{ previewError() }}</p>
+                  <p class="text-[12px] od-text--bad">{{ previewError() }}</p>
                 } @else if (preview()) {
                   @for (line of summary(); track $index) {
                     <p class="text-[12px] leading-relaxed text-[var(--text-primary)]">{{ line }}</p>
                   }
                   @if (!comment().trim()) {
-                    <p class="text-[11px] od-text--warn">{{ tx('Write a comment for the reviewer to send this verdict.', 'اكتب تعليقًا للمراجع لإرسال هذا القرار.') }}</p>
+                    <p class="text-[12px] od-text--warn">{{ tx('Write a comment for the reviewer to send this verdict.', 'اكتب تعليقًا للمراجع لإرسال هذا القرار.') }}</p>
                   }
                   @if (!preview()!.sendingEnabled) {
-                    <p class="text-[11px] od-text--warn">{{ tx('Sending to Oracle is switched off here: nothing would be sent.', 'الإرسال إلى Oracle متوقف هنا: لن يُرسل شيء.') }}</p>
+                    <p class="text-[12px] od-text--warn">{{ tx('Sending to Oracle is switched off here: nothing would be sent.', 'الإرسال إلى Oracle متوقف هنا: لن يُرسل شيء.') }}</p>
                   }
                 }
               </div>
@@ -261,7 +261,7 @@ interface HistoryLine {
             @if (state()?.screening?.comment) {
               <p class="od-quote text-[12px] text-[var(--text-primary)]">“{{ state()?.screening?.comment }}”</p>
             }
-            <p class="text-[11px] text-[var(--text-muted)]">{{ tx('Another person reviews it: they approve it or send it back to screening. The status in Oracle changes only after the review.', 'يراجعه شخص آخر: يعتمده أو يعيده إلى الفرز. لا تتغير الحالة في Oracle إلا بعد المراجعة.') }}</p>
+            <p class="text-[12px] text-[var(--text-muted)]">{{ tx('Another person reviews it: they approve it or send it back to screening. The status in Oracle changes only after the review.', 'يراجعه شخص آخر: يعتمده أو يعيده إلى الفرز. لا تتغير الحالة في Oracle إلا بعد المراجعة.') }}</p>
           </div>
         }
 
@@ -270,7 +270,7 @@ interface HistoryLine {
           <div class="od-block rounded-lg p-3.5 space-y-3" data-review-card>
             <div class="flex items-center justify-between gap-2">
               <h3 class="text-xs font-semibold text-[var(--text-primary)]">{{ tx('Screening verdict to review', 'قرار فرز للمراجعة') }}</h3>
-              <span class="text-[10px] text-[var(--text-muted)]">{{ tx('Step 2 of 2 · review', 'الخطوة 2 من 2 · المراجعة') }}</span>
+              <span class="text-[11px] text-[var(--text-muted)]">{{ tx('Step 2 of 2 · review', 'الخطوة 2 من 2 · المراجعة') }}</span>
             </div>
             <div class="od-quote space-y-1.5">
               <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -284,15 +284,15 @@ interface HistoryLine {
                 <p class="text-[12px] text-[var(--text-primary)]">“{{ state()?.screening?.comment }}”</p>
               }
             </div>
-            <p class="text-[11px] text-[var(--text-muted)]">{{ reviewExplain() }}</p>
-            <label class="block text-[11px] text-[var(--text-secondary)]">
+            <p class="text-[12px] text-[var(--text-muted)]">{{ reviewExplain() }}</p>
+            <label class="block text-[12px] text-[var(--text-secondary)]">
               {{ tx('Your comment', 'تعليقك') }} <span class="od-text--bad">*</span>
               <textarea class="od-input mt-1 w-full rounded-lg px-3 py-2 text-xs" rows="2" maxlength="2000"
                 [placeholder]="tx('Why approve or send back? In English (required)', 'لماذا الاعتماد أو الإعادة؟ بالإنجليزية (مطلوب)')"
                 [value]="reviewComment()" (input)="reviewComment.set($any($event.target).value)" data-review-comment></textarea>
             </label>
             @if (reviewCommentNotEnglish()) {
-              <p class="text-[11px] od-text--bad" data-comment-language>{{ englishOnly() }}</p>
+              <p class="text-[12px] od-text--bad" data-comment-language>{{ englishOnly() }}</p>
             }
             <div class="flex items-center gap-2 flex-wrap">
               <button type="button" class="od-btn od-btn--approve" [disabled]="!canReview()" (click)="openReview('A')" data-review-approve>
@@ -302,7 +302,7 @@ interface HistoryLine {
                 {{ tx('Send back to screening', 'إعادة إلى الفرز') }}
               </button>
               @if (!reviewComment().trim()) {
-                <span class="text-[11px] od-text--warn">{{ tx('Write a comment to review.', 'اكتب تعليقًا للمراجعة.') }}</span>
+                <span class="text-[12px] od-text--warn">{{ tx('Write a comment to review.', 'اكتب تعليقًا للمراجعة.') }}</span>
               }
             </div>
           </div>
@@ -316,11 +316,11 @@ interface HistoryLine {
               <p class="text-[12px] text-[var(--text-secondary)]">{{ line }}</p>
             }
             @if (state()?.screening?.comment) {
-              <div class="text-[11px] text-[var(--text-muted)]">{{ tx('Screener’s comment', 'تعليق الفارز') }}</div>
+              <div class="text-[12px] text-[var(--text-muted)]">{{ tx('Screener’s comment', 'تعليق الفارز') }}</div>
               <p class="od-quote text-[12px] text-[var(--text-primary)]">“{{ state()?.screening?.comment }}”</p>
             }
             @if (state()?.review?.comment) {
-              <div class="text-[11px] text-[var(--text-muted)]">{{ tx('Reviewer’s comment', 'تعليق المراجع') }}</div>
+              <div class="text-[12px] text-[var(--text-muted)]">{{ tx('Reviewer’s comment', 'تعليق المراجع') }}</div>
               <p class="od-quote text-[12px] text-[var(--text-primary)]">“{{ state()?.review?.comment }}”</p>
             }
             @if (state()?.canScreen) {
@@ -330,7 +330,7 @@ interface HistoryLine {
         }
 
         @default {
-          <p class="text-[11px] text-[var(--text-muted)]">{{ tx('Loading…', 'جارٍ التحميل…') }}</p>
+          <p class="text-[12px] text-[var(--text-muted)]">{{ tx('Loading…', 'جارٍ التحميل…') }}</p>
         }
       }
 
@@ -346,7 +346,7 @@ interface HistoryLine {
           @if (historyOpen()) {
             <ul class="mt-2 space-y-1.5" data-history>
               @for (row of historyLines(); track row.id) {
-                <li class="od-history rounded-lg px-3 py-2 text-[11px] space-y-1">
+                <li class="od-history rounded-lg px-3 py-2 text-[12px] space-y-1">
                   <div class="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3">
                     <span class="text-[var(--text-muted)] whitespace-nowrap">{{ when(row.at) }}</span>
                     <span class="text-[var(--text-primary)] flex-1 min-w-0">
@@ -383,18 +383,18 @@ interface HistoryLine {
           <h3 class="text-sm font-semibold text-[var(--text-primary)]">{{ dialogTitle() }}</h3>
           <div class="od-preview rounded-lg p-3 space-y-2">
             @if (dialogLoading()) {
-              <p class="text-[11px] text-[var(--text-muted)]">{{ tx('Checking…', 'جارٍ التحقق…') }}</p>
+              <p class="text-[12px] text-[var(--text-muted)]">{{ tx('Checking…', 'جارٍ التحقق…') }}</p>
             } @else if (dialogError()) {
-              <p class="text-[11px] od-text--bad">{{ dialogError() }}</p>
+              <p class="text-[12px] od-text--bad">{{ dialogError() }}</p>
             } @else {
               @for (line of dialogLines(); track $index) {
                 <p class="text-[12px] leading-relaxed text-[var(--text-primary)]">{{ line }}</p>
               }
             }
           </div>
-          <p class="text-[11px] text-[var(--text-muted)]">{{ dialogNote() }}</p>
+          <p class="text-[12px] text-[var(--text-muted)]">{{ dialogNote() }}</p>
           @if (dialogOff()) {
-            <p class="text-[11px] od-text--warn">{{ tx('Sending to Oracle is switched off here: nothing would be sent.', 'الإرسال إلى Oracle متوقف هنا: لن يُرسل شيء.') }}</p>
+            <p class="text-[12px] od-text--warn">{{ tx('Sending to Oracle is switched off here: nothing would be sent.', 'الإرسال إلى Oracle متوقف هنا: لن يُرسل شيء.') }}</p>
           }
           <div class="flex justify-end gap-2 pt-1">
             <button type="button" class="od-btn od-btn--plain" (click)="confirming.set(null)">{{ tx('Cancel', 'إلغاء') }}</button>
@@ -412,39 +412,39 @@ interface HistoryLine {
       .od-bare .od-track { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .od-block, .od-history { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border-card); }
       .od-block--wait { border-color: rgba(245, 158, 11, 0.3); }
-      :host-context(.light) .od-block, :host-context(.light) .od-history { background: #f8fafc; }
-      .od-preview { background: rgba(13, 126, 204, 0.08); border: 1px solid rgba(13, 126, 204, 0.25); }
-      :host-context(.light) .od-preview { background: rgba(13, 126, 204, 0.05); }
+      :host-context(.light) .od-block, :host-context(.light) .od-history { background: var(--td-sub); }
+      .od-preview { background: color-mix(in srgb, var(--td-accent) 8%, transparent); border: 1px solid color-mix(in srgb, var(--td-accent) 25%, transparent); }
+      :host-context(.light) .od-preview { background: color-mix(in srgb, var(--td-accent) 5%, transparent); }
       .od-quote { border-inline-start: 3px solid var(--border-card); padding: 4px 10px; }
 
       .od-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 6px; font-size: 11px; font-weight: 500; border: 1px solid; }
       .od-dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
-      .od-pill--good { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.25); color: #34d399; }
-      .od-pill--wait { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.25); color: #fbbf24; }
-      .od-pill--bad { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.25); color: #fb7185; }
-      .od-pill--info { background: rgba(14, 165, 233, 0.15); border-color: rgba(14, 165, 233, 0.25); color: #38bdf8; }
+      .od-pill--good { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.25); color: var(--td-ok); }
+      .od-pill--wait { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.25); color: var(--td-warn); }
+      .od-pill--bad { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.25); color: var(--td-bad); }
+      .od-pill--info { background: color-mix(in srgb, var(--td-accent) 15%, transparent); border-color: color-mix(in srgb, var(--td-accent) 25%, transparent); color: var(--td-accent-ink); }
       .od-pill--plain { background: rgba(255, 255, 255, 0.05); border-color: var(--border-card); color: var(--text-secondary); }
-      :host-context(.light) .od-pill--good { color: #047857; }
-      :host-context(.light) .od-pill--wait { color: #b45309; }
-      :host-context(.light) .od-pill--bad { color: #be123c; }
-      :host-context(.light) .od-pill--info { color: #0369a1; }
+      :host-context(.light) .od-pill--good { color: var(--td-ok); }
+      :host-context(.light) .od-pill--wait { color: var(--td-warn); }
+      :host-context(.light) .od-pill--bad { color: var(--td-bad); }
+      :host-context(.light) .od-pill--info { color: var(--td-accent-ink); }
 
       .od-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; list-style: none; padding: 0; }
       @media (max-width: 640px) { .od-track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
       .od-step { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-card); background: rgba(255, 255, 255, 0.02); min-width: 0; cursor: default; }
-      :host-context(.light) .od-step { background: #f8fafc; }
+      :host-context(.light) .od-step { background: var(--td-sub); }
       .od-step-dot { flex: none; width: 20px; height: 20px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; border: 1px solid var(--border-card); color: var(--text-muted); }
       .od-step-name { display: block; font-size: 11px; font-weight: 600; color: var(--text-primary); }
       .od-step-detail { display: block; font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .od-step--done .od-step-dot { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #34d399; }
-      :host-context(.light) .od-step--done .od-step-dot { color: #047857; }
-      .od-step--current { border-color: rgba(13, 126, 204, 0.55); background: rgba(13, 126, 204, 0.08); }
-      :host-context(.light) .od-step--current { background: rgba(13, 126, 204, 0.06); }
-      .od-step--current .od-step-dot { background: #0d7ecc; border-color: #0d7ecc; color: #fff; }
+      .od-step--done .od-step-dot { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: var(--td-ok); }
+      :host-context(.light) .od-step--done .od-step-dot { color: var(--td-ok); }
+      .od-step--current { border-color: color-mix(in srgb, var(--td-accent) 55%, transparent); background: color-mix(in srgb, var(--td-accent) 8%, transparent); }
+      :host-context(.light) .od-step--current { background: color-mix(in srgb, var(--td-accent) 6%, transparent); }
+      .od-step--current .od-step-dot { background: var(--td-accent); border-color: var(--td-accent-ink); color: #fff; }
       .od-step--back { border-color: rgba(244, 63, 94, 0.35); }
-      .od-step--back .od-step-dot { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.4); color: #fb7185; }
+      .od-step--back .od-step-dot { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.4); color: var(--td-bad); }
       .od-step--problem { border-color: rgba(244, 63, 94, 0.55); background: rgba(244, 63, 94, 0.06); }
-      .od-step--problem .od-step-dot { background: #e11d48; border-color: #e11d48; color: #fff; }
+      .od-step--problem .od-step-dot { background: #a92547; border-color: #a92547; color: #fff; }
       .od-step--upcoming { opacity: 0.6; }
 
       .od-note--good { background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); color: var(--text-primary); }
@@ -452,41 +452,41 @@ interface HistoryLine {
       .od-note--bad { background: rgba(244, 63, 94, 0.08); border: 1px solid rgba(244, 63, 94, 0.28); color: var(--text-primary); }
       .od-note--plain, .od-note--info { background: rgba(255, 255, 255, 0.025); border: 1px solid var(--border-card); color: var(--text-secondary); }
 
-      .od-text--good { color: #34d399; }
-      .od-text--wait, .od-text--warn { color: #fbbf24; }
-      .od-text--bad { color: #fb7185; }
-      .od-text--info { color: #38bdf8; }
+      .od-text--good { color: var(--td-ok); }
+      .od-text--wait, .od-text--warn { color: var(--td-warn); }
+      .od-text--bad { color: var(--td-bad); }
+      .od-text--info { color: var(--td-accent-ink); }
       .od-text--plain { color: var(--text-secondary); }
-      :host-context(.light) .od-text--good { color: #047857; }
-      :host-context(.light) .od-text--wait, :host-context(.light) .od-text--warn { color: #b45309; }
-      :host-context(.light) .od-text--bad { color: #be123c; }
-      :host-context(.light) .od-text--info { color: #0369a1; }
+      :host-context(.light) .od-text--good { color: var(--td-ok); }
+      :host-context(.light) .od-text--wait, :host-context(.light) .od-text--warn { color: var(--td-warn); }
+      :host-context(.light) .od-text--bad { color: var(--td-bad); }
+      :host-context(.light) .od-text--info { color: var(--td-accent-ink); }
 
       .od-choice { padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 500; border: 1px solid var(--border-card); color: var(--text-secondary); background: transparent; cursor: pointer; transition: all 0.15s ease; }
       .od-choice:hover:not(:disabled) { color: var(--text-primary); border-color: rgba(255, 255, 255, 0.25); }
       :host-context(.light) .od-choice:hover:not(:disabled) { border-color: #94a3b8; }
       .od-choice:disabled { opacity: 0.45; cursor: not-allowed; }
-      .od-choice--good.is-on { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: #34d399; }
-      .od-choice--bad.is-on { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.45); color: #fb7185; }
-      .od-choice--wait.is-on { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); color: #fbbf24; }
-      :host-context(.light) .od-choice--good.is-on { color: #047857; }
-      :host-context(.light) .od-choice--bad.is-on { color: #be123c; }
-      :host-context(.light) .od-choice--wait.is-on { color: #b45309; }
+      .od-choice--good.is-on { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.45); color: var(--td-ok); }
+      .od-choice--bad.is-on { background: rgba(244, 63, 94, 0.15); border-color: rgba(244, 63, 94, 0.45); color: var(--td-bad); }
+      .od-choice--wait.is-on { background: rgba(245, 158, 11, 0.15); border-color: rgba(245, 158, 11, 0.45); color: var(--td-warn); }
+      :host-context(.light) .od-choice--good.is-on { color: var(--td-ok); }
+      :host-context(.light) .od-choice--bad.is-on { color: var(--td-bad); }
+      :host-context(.light) .od-choice--wait.is-on { color: var(--td-warn); }
 
       .od-input { background: var(--bg-app); border: 1px solid var(--border-card); color: var(--text-primary); outline: none; }
-      .od-input:focus { border-color: #0d7ecc; }
+      .od-input:focus { border-color: var(--td-accent-ink); }
 
       .od-btn { padding: 8px 16px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; border: 1px solid transparent; }
       .od-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-      .od-btn--send { background: #0d7ecc; color: #fff; }
-      .od-btn--send:hover:not(:disabled) { background: #0b6cb3; }
-      .od-btn--approve { background: #059669; color: #fff; }
-      .od-btn--approve:hover:not(:disabled) { background: #047857; }
-      .od-btn--back { background: transparent; border-color: rgba(244, 63, 94, 0.45); color: #fb7185; }
+      .od-btn--send { background: var(--td-brand); color: #fff; }
+      .od-btn--send:hover:not(:disabled) { background: var(--td-brand-hover); }
+      .od-btn--approve { background: #0a6a4f; color: #fff; }
+      .od-btn--approve:hover:not(:disabled) { background: #085640; }
+      .od-btn--back { background: transparent; border-color: rgba(244, 63, 94, 0.45); color: var(--td-bad); }
       .od-btn--back:hover:not(:disabled) { background: rgba(244, 63, 94, 0.1); }
-      :host-context(.light) .od-btn--back { color: #be123c; }
-      .od-btn--danger { background: #e11d48; color: #fff; }
-      .od-btn--danger:hover:not(:disabled) { background: #be123c; }
+      :host-context(.light) .od-btn--back { color: var(--td-bad); }
+      .od-btn--danger { background: #a92547; color: #fff; }
+      .od-btn--danger:hover:not(:disabled) { background: #8c1d3a; }
       .od-btn--plain { background: transparent; border-color: var(--border-card); color: var(--text-secondary); }
       .od-btn--plain:hover { color: var(--text-primary); }
 
@@ -494,8 +494,8 @@ interface HistoryLine {
       .od-backdrop { background: rgba(0, 0, 0, 0.55); }
       .od-dialog { background: var(--bg-card); border: 1px solid var(--border-card); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4); }
 
-      .od-link { font-size: 11px; font-weight: 500; color: #0d7ecc; cursor: pointer; background: none; border: none; padding: 0; }
-      .od-link:hover:not(:disabled) { color: #38a3eb; }
+      .od-link { font-size: 11px; font-weight: 500; color: var(--td-accent-ink); cursor: pointer; background: none; border: none; padding: 0; }
+      .od-link:hover:not(:disabled) { color: var(--td-accent-ink); }
       .od-outcome { font-weight: 500; white-space: nowrap; }
     `,
   ],
@@ -523,7 +523,7 @@ export class OracleDecisionComponent implements OnInit {
   /** False while the hiring team is still being read: no screening or review form until the roles are known. */
   readonly teamReady = input(true);
 
-  protected readonly verdicts: Array<{
+  readonly verdicts: Array<{
     value: Verdict; en: string; ar: string; hintEn: string; hintAr: string; tone: 'good' | 'bad' | 'wait';
   }> = [
     {
@@ -549,7 +549,7 @@ export class OracleDecisionComponent implements OnInit {
   readonly statusRead = signal(false);
 
   // The screener's card.
-  protected readonly choice = signal<Verdict | null>(null);
+  readonly choice = signal<Verdict | null>(null);
   protected readonly reason = signal('');
   protected readonly comment = signal('');
   protected readonly preview = signal<OraclePreview | null>(null);
@@ -1162,7 +1162,7 @@ export class OracleDecisionComponent implements OnInit {
     };
   }
 
-  protected choose(d: Verdict | string) {
+  choose(d: Verdict | string) {
     const found = this.verdicts.find((v) => v.value.toLowerCase() === String(d || '').toLowerCase());
     if (!found) return;
     this.choice.set(found.value);

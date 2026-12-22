@@ -1,0 +1,69 @@
+:host { display: block; }
+
+.td-band {
+  position: relative;
+  overflow: hidden;
+  color: #fff;
+  --text-muted: #cfe5e1;
+  --text-secondary: #ffffff;
+  --text-primary: #ffffff;
+  background: linear-gradient(105deg, #052a2e 0%, #0a4a4a 58%, #0f6660 100%);
+}
+.td-band--overlap { padding-bottom: 80px; }
+
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lines path { fill: none; stroke: #7fd6c8; stroke-width: 1.2; }
+
+.inner { position: relative; padding: 0 16px 24px; }
+@media (min-width: 640px) { .inner { padding-inline: 24px; } }
+@media (min-width: 1024px) { .inner { padding-inline: 32px; } }
+
+.bar { display: flex; align-items: center; gap: 24px; padding-block: 12px; }
+
+.brand { display: flex; align-items: center; gap: 10px; flex: none; color: #fff; text-decoration: none; }
+.brand span { font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+
+nav { display: flex; align-items: center; gap: 4px; min-width: 0; flex: 1 1 auto; overflow-x: auto; padding: 3px; margin: -3px; }
+.item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 40px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  color: #cfe5e1;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.item:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+.item.is-active { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.count { font-size: 12px; font-weight: 700; color: #ffc3a6; font-variant-numeric: tabular-nums; }
+
+.tools { display: flex; align-items: center; gap: 8px; flex: none; margin-inline-start: auto; }
+.tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding-inline: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.tool:hover { background: rgba(255, 255, 255, 0.2); }
+.tool--icon { width: 40px; padding: 0; }
+
+/* Phones: the menu takes a row of its own and scrolls sideways. */
+@media (max-width: 1023px) {
+  .bar { flex-wrap: wrap; row-gap: 8px; column-gap: 12px; }
+  nav { order: 3; flex-basis: 100%; }
+}

@@ -327,8 +327,8 @@ const OPEN_MARK = 'data-team-open';
 
       /* Where the people are assigned: the advert, job or applicant (the works card's colours), and what it covers. */
       .tp-head {
-        --sc: 13, 126, 204;
-        --sc-ink: #38a3eb;
+        --sc: 12, 122, 116;
+        --sc-ink: var(--td-accent-ink);
         display: flex;
         align-items: flex-start;
         gap: 10px;
@@ -337,17 +337,17 @@ const OPEN_MARK = 'data-team-open';
       }
       .tp-head[data-scope='job'] {
         --sc: 16, 185, 129;
-        --sc-ink: #34d399;
+        --sc-ink: var(--td-ok);
       }
       .tp-head[data-scope='applicant'] {
         --sc: 148, 163, 184;
         --sc-ink: var(--text-secondary);
       }
       :host-context(.light) .tp-head[data-scope='advert'] {
-        --sc-ink: #0b6cb3;
+        --sc-ink: var(--td-accent-ink);
       }
       :host-context(.light) .tp-head[data-scope='job'] {
-        --sc-ink: #047857;
+        --sc-ink: var(--td-ok);
       }
       .tp-icon {
         display: flex;
@@ -428,7 +428,7 @@ const OPEN_MARK = 'data-team-open';
       /* One block a role, in the role's colour (the role pills' amber and sky): step, name, what it does, people. */
       .tp-group {
         --rc: 245, 158, 11;
-        --rc-ink: #fbbf24;
+        --rc-ink: var(--td-warn);
         position: relative;
         overflow: hidden;
         display: flex;
@@ -441,22 +441,22 @@ const OPEN_MARK = 'data-team-open';
         background: rgba(var(--rc), 0.06);
       }
       .tp-group[data-team-group='reviewer'] {
-        --rc: 56, 189, 248;
-        --rc-ink: #38bdf8;
+        --rc: 12, 122, 116;
+        --rc-ink: var(--td-accent-ink);
       }
       .tp-group[data-team-group='viewer'] {
         --rc: 148, 163, 184;
-        --rc-ink: #cbd5e1;
+        --rc-ink: var(--td-line);
         margin-top: 12px;
       }
       :host-context(.light) .tp-group[data-team-group='viewer'] {
-        --rc-ink: #475569;
+        --rc-ink: var(--td-t2);
       }
       :host-context(.light) .tp-group[data-team-group='screener'] {
-        --rc-ink: #b45309;
+        --rc-ink: var(--td-warn);
       }
       :host-context(.light) .tp-group[data-team-group='reviewer'] {
-        --rc-ink: #0369a1;
+        --rc-ink: var(--td-accent-ink);
       }
       :host-context(.light) .tp-group {
         border-color: rgba(var(--rc), 0.34);
@@ -637,7 +637,7 @@ const OPEN_MARK = 'data-team-open';
         outline: none;
       }
       .tp-act.is-danger {
-        color: #fb7185;
+        color: var(--td-bad);
         background: rgba(244, 63, 94, 0.12);
       }
       .tp-act.is-danger:hover,
@@ -645,7 +645,7 @@ const OPEN_MARK = 'data-team-open';
         background: rgba(244, 63, 94, 0.24);
       }
       :host-context(.light) .tp-act.is-danger {
-        color: #e11d48;
+        color: var(--td-bad);
       }
       /* The level above's people, replaced here by the people set here. */
       .tp-chip.is-replaced {
@@ -934,10 +934,10 @@ const OPEN_MARK = 'data-team-open';
         color: var(--text-muted);
       }
       .tp-status[data-state='saved'] {
-        color: #34d399;
+        color: var(--td-ok);
       }
       :host-context(.light) .tp-status[data-state='saved'] {
-        color: #047857;
+        color: var(--td-ok);
       }
       .tp-spin {
         width: 10px;
@@ -952,7 +952,7 @@ const OPEN_MARK = 'data-team-open';
       }
       .tp-undo {
         font-weight: 600;
-        color: #38a3eb;
+        color: var(--td-accent-ink);
         cursor: pointer;
       }
       .tp-undo:hover {
@@ -961,14 +961,14 @@ const OPEN_MARK = 'data-team-open';
       .tp-link {
         font-size: 11px;
         font-weight: 500;
-        color: #38a3eb;
+        color: var(--td-accent-ink);
       }
       .tp-link:hover {
         text-decoration: underline;
       }
       :host-context(.light) .tp-undo,
       :host-context(.light) .tp-link {
-        color: #0b6cb3;
+        color: var(--td-accent-ink);
       }
     `,
   ],

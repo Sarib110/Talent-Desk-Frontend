@@ -13,19 +13,13 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
       @keyframes scaleIn { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 
       .dialog-bg {
-        background: #1a1a1a;
-        border-color: rgba(255,255,255,0.1);
-      }
-      :host-context(.light) .dialog-bg {
-        background: #ffffff;
-        border-color: rgba(0,0,0,0.08);
+        background: var(--td-panel);
+        border-color: var(--td-line);
       }
 
-      .dialog-title { color: #ffffff; }
-      :host-context(.light) .dialog-title { color: #1a202c; }
+      .dialog-title { color: var(--td-ink); }
 
-      .dialog-message { color: rgba(255,255,255,0.6); }
-      :host-context(.light) .dialog-message { color: rgba(26,32,44,0.6); }
+      .dialog-message { color: var(--td-t2); }
 
       .btn-stay {
         color: #ffffff;
@@ -47,13 +41,13 @@ import { TranslatePipe } from '../../pipes/translate.pipe';
         <div class="flex flex-col items-center text-center">
           <div class="w-16 h-16 bg-red-500/10 rounded-full flex items-center justify-center mb-6">
             <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path d="M12 6.5C12.5523 6.5 13 6.94772 13 7.5L13 13.5C13 14.0523 12.5523 14.5 12 14.5C11.4477 14.5 11 14.0523 11 13.5L11 7.5C11 6.94772 11.4477 6.5 12 6.5Z" fill="#ff0000" />
-              <path d="M12 18.5C12.8284 18.5 13.5 17.8284 13.5 17C13.5 16.1716 12.8284 15.5 12 15.5C11.1716 15.5 10.5 16.1716 10.5 17C10.5 17.8284 11.1716 18.5 12 18.5Z" fill="#ff0000" />
-              <path fill-rule="evenodd" clip-rule="evenodd" d="M9.82664 2.22902C10.7938 0.590326 13.2063 0.590325 14.1735 2.22902L23.6599 18.3024C24.6578 19.9933 23.3638 22 21.4865 22H2.51362C0.63634 22 -0.657696 19.9933 0.340215 18.3024L9.82664 2.22902ZM12.4511 3.24557C12.2578 2.91814 11.7423 2.91814 11.549 3.24557L2.06261 19.319C1.90904 19.5792 2.07002 20 2.51362 20H21.4865C21.9301 20 22.0911 19.5792 21.9375 19.319L12.4511 3.24557Z" fill="#ff0000" />
+              <path d="M12 6.5C12.5523 6.5 13 6.94772 13 7.5L13 13.5C13 14.0523 12.5523 14.5 12 14.5C11.4477 14.5 11 14.0523 11 13.5L11 7.5C11 6.94772 11.4477 6.5 12 6.5Z" fill="var(--td-bad)" />
+              <path d="M12 18.5C12.8284 18.5 13.5 17.8284 13.5 17C13.5 16.1716 12.8284 15.5 12 15.5C11.1716 15.5 10.5 16.1716 10.5 17C10.5 17.8284 11.1716 18.5 12 18.5Z" fill="var(--td-bad)" />
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M9.82664 2.22902C10.7938 0.590326 13.2063 0.590325 14.1735 2.22902L23.6599 18.3024C24.6578 19.9933 23.3638 22 21.4865 22H2.51362C0.63634 22 -0.657696 19.9933 0.340215 18.3024L9.82664 2.22902ZM12.4511 3.24557C12.2578 2.91814 11.7423 2.91814 11.549 3.24557L2.06261 19.319C1.90904 19.5792 2.07002 20 2.51362 20H21.4865C21.9301 20 22.0911 19.5792 21.9375 19.319L12.4511 3.24557Z" fill="var(--td-bad)" />
             </svg>
           </div>
 
-          <h2 class="dialog-title text-xl font-medium mb-2" style="font-family: Poppins, Cairo, sans-serif;">
+          <h2 class="dialog-title text-xl font-medium mb-2" style="font-family: inherit;">
             {{ title | translate }}
           </h2>
           <p class="dialog-message text-sm font-light leading-relaxed mb-8">

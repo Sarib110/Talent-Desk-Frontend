@@ -1,13 +1,16 @@
-import { Component, inject, signal, computed } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { TranslatePipe } from '../../pipes/translate.pipe';
 import { PagerComponent } from '../../components/pager/pager.component';
 import { HrSyncComponent } from '../../components/hr-sync/hr-sync.component';
 import { TeamCellComponent } from '../../components/hiring-team/team-cell.component';
 import { TeamEditorComponent, TeamTarget, toggleTarget } from '../../components/hiring-team/team-editor.component';
 import { advertSeats, seesNothing } from '../../utils/team';
+import { GaugePart, UI } from '../../components/ui';
+import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
+import { AccessService } from '../../services/access.service';
+import { WorkspaceHeaderService } from '../../services/workspace-header.service';
 import { TranslationService } from '../../services/translation.service';
 import { RecruitmentDataService } from '../../services/recruitment-data.service';
 import { LOCAL_HIRING_SCOPE } from '../../services/talk.service';
@@ -20,70 +23,49 @@ import {
   pageContext,
   rowText,
 } from '../../components/talk/page-talk';
+import { PART_LABEL, countOf, dialLabel } from './advert-words';
 import {
   AdvertGroup,
+  StagePart,
+  advertActive,
+  advertDial,
   advertMatch,
   advertName,
   advertPeriod,
-  advertStatusClass,
   advertStatusKey,
   groupAdverts,
+  jobItemOf,
+  nextStep,
   searchWords,
   sortAdverts,
+  stageParts,
+  workOf,
 } from './adverts';
+import { kuwaitToday } from '../../utils/day';
 
-/** An advert as the list shows it, with how many of its jobs a search found (none when the advert itself matched). */
+/** A job as its advert's card shows it. */
+interface JobLine {
+  id: string;
+  name: string;
+  referenceCode: string;
+  people: string;
+  parts: StagePart[];
+  next: ReturnType<typeof nextStep>;
+}
+
+/** An advert as the list shows it: how many of its jobs a search found (none when the advert itself matched), the
+ *  jobs its card has room for, and whether it has more. */
 export interface AdvertRow {
   advert: AdvertGroup;
   matchedJobs: number;
+  jobs: JobLine[];
+  more: boolean;
 }
 
-/** The styles of the Local Hiring list and an advert's page: the filters, the overview card and the tables. */
-export const LOCAL_HIRING_LIST_STYLES = `
-  .filter-control {
-    background-color: var(--bg-card);
-    border: 1px solid var(--border-card);
-    color: var(--text-primary);
-  }
+type View = 'all' | 'work' | 'open' | 'closed';
 
-  .filter-control:focus {
-    outline: none;
-    border-color: #0d7ecc;
-  }
-
-  .overview-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border-card);
-  }
-
-  .jobs-table-wrap {
-    background: var(--bg-card);
-    border: 1px solid var(--border-card);
-  }
-
-  .jobs-thead {
-    background: var(--bg-table-header);
-    border-bottom: 1px solid var(--border-divider);
-  }
-
-  .jobs-row {
-    background: var(--bg-table-row);
-    border-bottom: 1px solid var(--border-divider);
-    transition: background-color 0.15s ease;
-  }
-
-  .jobs-row:last-child {
-    border-bottom: none;
-  }
-
-  .jobs-row:nth-child(even) {
-    background: var(--bg-table-row-alt);
-  }
-
-  .jobs-row:hover {
-    background: var(--table-row-hover);
-  }
-`;
+/** The jobs an advert's card lists; the rest are on the advert's page. */
+const JOBS_SHOWN = 4;
 
 /**
  * Local Hiring: the overview, then the adverts (each Oracle advert with its jobs' counts summed; the Oracle vacancies that
@@ -94,73 +76,194 @@ export const LOCAL_HIRING_LIST_STYLES = `
   selector: 'app-local-hiring-page',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, RouterLink, TranslatePipe, PagerComponent, HrSyncComponent, TeamCellComponent,
-    TeamEditorComponent, ...PAGE_TALK_IMPORTS,
+    FormsModule, RouterLink, TranslatePipe, PagerComponent, HrSyncComponent, TeamCellComponent, TeamEditorComponent,
+    BandActionsDirective, ...UI, ...PAGE_TALK_IMPORTS,
   ],
   providers: [TalkState],
   templateUrl: './local-hiring.page.html',
-  styles: [PAGE_TALK_STYLES, LOCAL_HIRING_LIST_STYLES],
+  styles: [PAGE_TALK_STYLES, `
+    .kpi-ask { position: absolute; top: 10px; inset-inline-end: 10px; }
+    .legend { margin-inline-end: 8px; }
+    .advert { display: grid; overflow: clip; }
+    .about { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; min-width: 0; padding: 20px; background: var(--td-sub); }
+    h3 { font-size: 17px; line-height: 1.3; font-weight: 600; letter-spacing: -0.015em; color: var(--td-ink); overflow-wrap: anywhere; }
+    h3 a { font-weight: 600; }
+    h3 a:hover, .job-name:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .about-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; font-size: 14px; color: var(--td-t2); }
+    .jobs { min-width: 0; padding: 6px 20px; }
+    .jobs li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; min-height: 62px; padding-block: 12px; }
+    .jobs li + li { border-top: 1px solid var(--td-hair); }
+    .job-name { font-size: 15px; font-weight: 600; color: var(--td-ink); overflow-wrap: anywhere; }
+    .bar { grid-row: 2; grid-column: 1 / -1; height: 11px; }
+    .bar > span { min-width: 3px; }
+    .count { font-size: 14px; color: var(--td-t2); white-space: nowrap; text-align: end; }
+    .step { grid-row: 3; grid-column: 1 / -1; }
+    .jobs li.more { display: flex; min-height: 48px; }
+    @media (min-width: 900px) {
+      .advert { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+      .jobs li { grid-template-columns: minmax(0, 176px) minmax(60px, 1fr) 108px 112px; }
+      .bar, .step { grid-row: auto; grid-column: auto; }
+    }
+  `],
 })
-export class LocalHiringPage extends PageTalkHost {
+export class LocalHiringPage extends PageTalkHost implements OnDestroy {
   translationService = inject(TranslationService);
   dataService = inject(RecruitmentDataService);
-  private router = inject(Router);
+  private readonly access = inject(AccessService);
+  private readonly headerService = inject(WorkspaceHeaderService);
   private route = inject(ActivatedRoute);
 
   constructor() {
     super();
     // The home page's "View all" opens the list on the adverts with work waiting (?work=1).
-    if (this.route.snapshot.queryParamMap.get('work') === '1') this.onlyWork.set(true);
+    if (this.route.snapshot.queryParamMap.get('work') === '1') this.view.set('work');
     // Ask Gemini about the adverts and their jobs: the backend reads them itself (page_talk.py).
     this.talk.openPage(LOCAL_HIRING_SCOPE, 'adverts', pageWords('localHiring'));
   }
 
-  readonly overviewMetrics = computed(() => {
-    // The jobs come with their applicant counts, not their applicants (a Oracle vacancy can hold thousands).
-    const jobs = this.dataService.localHiringJobs();
-    const totalCandidates = jobs.reduce((sum, j) => sum + (j.applicantStats?.total ?? 0), 0);
-    const matched = jobs.reduce((sum, j) => sum + (j.applicantStats?.matching ?? 0), 0);
-    // A job's average leaves out its applicants the AI did not evaluate (no requirements): weigh it by the others.
-    const evaluated = (j: (typeof jobs)[number]) =>
-      Math.max(0, (j.applicantStats?.total ?? 0) - (j.applicantStats?.notEvaluated ?? 0));
-    const evaluatedTotal = jobs.reduce((sum, j) => sum + evaluated(j), 0);
-    const avgScore =
-      evaluatedTotal > 0
-        ? Math.round(
-            jobs.reduce((sum, j) => sum + (j.applicantStats?.averageMatch ?? 0) * evaluated(j), 0) / evaluatedTotal
-          )
-        : 0;
-
-    return [
-      { labelKey: 'localHiring.overview.totalCandidates', value: totalCandidates, barClass: 'bg-[#0ea5e9]' },
-      { labelKey: 'localHiring.overview.activeJobs', value: jobs.length, barClass: 'bg-[#7c6ef6]' },
-      { labelKey: 'localHiring.overview.matched', value: matched, barClass: 'bg-[#22c55e]' },
-      { labelKey: 'localHiring.overview.averageScore', value: avgScore, barClass: 'bg-[#f5b041]' },
-    ];
+  /** The jobs come with their applicant counts, not their applicants (a Oracle vacancy can hold thousands). */
+  protected readonly totals = computed(() => {
+    const sum = { total: 0, toScreen: 0, toReview: 0, sentBack: 0, reviewed: 0, matching: 0, review: 0, notMatching: 0, notEvaluated: 0 };
+    for (const job of this.dataService.localHiringJobs()) {
+      for (const key of Object.keys(sum) as (keyof typeof sum)[]) sum[key] += job.applicantStats?.[key] ?? 0;
+    }
+    return sum;
   });
+
+  /** The two steps with people waiting, each with the jobs they wait in, most first. */
+  protected readonly waiting = computed(() => {
+    const lang = this.translationService.language();
+    const jobs = this.dataService.localHiringJobs().map((job) => jobItemOf(job, lang));
+    return (['toScreen', 'toReview'] as const).map((key) => {
+      const with_ = jobs.filter((job) => job[key]).sort((a, b) => b[key] - a[key])
+        .map((job) => ({ id: job.id, name: this.jobName(job), count: job[key] }));
+      return {
+        key,
+        c: key === 'toScreen' ? '1' : '2',
+        label: `localHiring.table.${key}`,
+        hint: `localHiring.table.${key}Hint`,
+        count: this.totals()[key],
+        note: with_.length ? this.translationService.translate('localHiring.kpi.mostIn', { job: with_[0].name }) : '',
+        jobs: with_.slice(0, 12),
+      };
+    });
+  });
+
+  protected readonly found = computed<GaugePart[]>(() => {
+    const t = this.totals();
+    const part = (count: number, key: string, c: string) => ({ count, label: this.translationService.translate(`home.kpi.${key}`, { n: this.num(count) }), c });
+    const parts = [part(t.matching, 'matching', '1'), part(t.review, 'pending', '2'), part(t.notMatching, 'notMatching', '4')];
+    return t.notEvaluated ? [...parts, part(t.notEvaluated, 'notEvaluated', 'soft')] : parts;
+  });
+
+  protected readonly legend = computed(() => [
+    { c: '1', label: 'localHiring.table.toScreen' },
+    { c: '2', label: 'localHiring.table.toReview' },
+    ...(this.totals().sentBack ? [{ c: '4', label: 'localHiring.kpi.sentBack' }] : []),
+    { c: 'soft', label: 'localHiring.kpi.decided' },
+  ]);
+
+  /** The line under the title: what is here, and how many people wait for a verdict. */
+  private readonly header = effect(() => {
+    const t = this.translationService;
+    const sum = this.totals();
+    const jobs = this.dataService.localHiringJobs().length;
+    const waiting = sum.toScreen + sum.toReview + sum.sentBack;
+    const subtitle = jobs
+      ? [
+          t.translate('localHiring.summary.all', {
+            adverts: countOf(t, this.adverts().length, 'advert'), jobs: countOf(t, jobs, 'job'), people: countOf(t, sum.total, 'applicant'),
+          }),
+          t.translate(waiting === 1 ? 'localHiring.summary.waitingOne' : waiting ? 'localHiring.summary.waiting' : 'localHiring.summary.none', { n: this.num(waiting) }),
+        ].join(' ')
+      : undefined;
+    untracked(() => this.headerService.setOverride({ subtitle }));
+  });
+
+  ngOnDestroy() {
+    this.headerService.clearOverride();
+  }
+
+  protected num(value: number): string {
+    return this.translationService.translateNumbers(value);
+  }
 
   /** Every advert, grouped from the jobs list, in the list's order. */
   readonly adverts = computed(() => groupAdverts(this.dataService.localHiringJobs()));
 
-  /** Only the adverts with work waiting, most first. */
-  readonly onlyWork = signal(false);
+  /** All of them, those with work waiting (most first), or those still open or closed. */
+  readonly view = signal<View>('all');
+  private readonly today = kuwaitToday();
+
+  protected readonly tabs = computed(() => {
+    const adverts = this.adverts();
+    const open = adverts.filter(advertActive).length;
+    return [
+      { key: 'all' as View, label: 'localHiring.tabs.all', hint: 'localHiring.adverts.subtitle', count: adverts.length },
+      { key: 'work' as View, label: 'localHiring.filter.hasWork', hint: 'localHiring.adverts.hasWorkHint', count: adverts.filter((a) => workOf(a) > 0).length },
+      { key: 'open' as View, label: 'localHiring.status.open', hint: 'localHiring.tabs.openHint', count: open },
+      { key: 'closed' as View, label: 'localHiring.status.closed', hint: 'localHiring.tabs.closedHint', count: adverts.length - open },
+    ];
+  });
 
   /** The adverts the search finds: by name or number, or by a job in them (title, department, reference). */
   searchQuery = signal('');
   readonly filteredAdverts = computed<AdvertRow[]>(() => {
     const words = searchWords(this.searchQuery());
-    const sorted = sortAdverts(this.adverts(), this.onlyWork());
-    if (!words.length) return sorted.map((advert) => ({ advert, matchedJobs: 0 }));
+    const view = this.view();
+    const sorted = sortAdverts(this.adverts(), view === 'work').filter(
+      (advert) => view === 'all' || view === 'work' || advertActive(advert) === (view === 'open'),
+    );
+    if (!words.length) return sorted.map((advert) => this.rowOf(advert, []));
     const rows: AdvertRow[] = [];
     for (const advert of sorted) {
       const match = advertMatch(advert, words);
-      if (match.advert || match.jobs.length) rows.push({ advert, matchedJobs: match.jobs.length });
+      if (match.advert || match.jobs.length) rows.push(this.rowOf(advert, match.jobs));
     }
     return rows;
   });
 
-  toggleOnlyWork() {
-    this.onlyWork.update((on) => !on);
+  /** The jobs a search found, or else those with the most work waiting, come first on the advert's card. */
+  private rowOf(advert: AdvertGroup, matched: AdvertGroup['jobs']): AdvertRow {
+    const lang = this.translationService.language();
+    const jobs = (matched.length ? matched : advert.jobs)
+      .map((job) => jobItemOf(job, lang))
+      .sort((a, b) => workOf(b) - workOf(a) || b.candidates - a.candidates);
+    const records = new Map(advert.jobs.map((job) => [job.id, job]));
+    // One job over the limit is shown rather than a link that says so.
+    const shown = jobs.length <= JOBS_SHOWN + 1 ? jobs : jobs.slice(0, JOBS_SHOWN);
+    return {
+      advert,
+      matchedJobs: matched.length,
+      more: shown.length < advert.jobs.length,
+      jobs: shown.map((job) => ({
+        id: job.id,
+        name: this.jobName(job),
+        referenceCode: job.referenceCode,
+        people: countOf(this.translationService, job.candidates, 'applicant'),
+        parts: stageParts(job, job.candidates),
+        next: nextStep(job, this.access.mayEditJob(records.get(job.id))),
+      })),
+    };
+  }
+
+  private jobName(job: { titleAr: string; subtitle: string }): string {
+    return (this.translationService.language() === 'ar' ? job.titleAr : job.subtitle) || job.subtitle || job.titleAr;
+  }
+
+  protected barLabel(parts: StagePart[]): string {
+    return parts.map((part) => `${this.translationService.translate(PART_LABEL[part.key])}: ${this.num(part.count)}`).join(', ');
+  }
+
+  protected readonly emptyKey = computed(() => {
+    if (this.dataService.loading()) return 'localHiring.adverts.loading';
+    if (this.searchQuery().trim()) return 'localHiring.search.noResults';
+    if (!this.adverts().length) return this.notOnTeam() ? 'team.notOnTeam' : 'localHiring.adverts.empty';
+    return this.view() === 'work' ? 'localHiring.adverts.noWork' : 'localHiring.tabs.none';
+  });
+
+  setView(view: View) {
+    this.view.set(view);
     this.currentPage.set(1);
   }
 
@@ -184,16 +287,13 @@ export class LocalHiringPage extends PageTalkHost {
     this.currentPage.set(page);
   }
 
-  /**
-   * Opens the advert's page. A search that found jobs in it carries on there, so its table shows those jobs, and so
-   * does the filter of the work waiting.
-   */
-  onViewAdvert(row: AdvertRow) {
+  /** What the advert's page opens on: a search that found jobs in it carries on there, and so does the work filter. */
+  protected queryOf(row: AdvertRow): Record<string, string> | null {
     const queryParams: Record<string, string> = {};
     const q = row.matchedJobs ? this.searchQuery().trim() : '';
     if (q) queryParams['q'] = q;
-    if (this.onlyWork()) queryParams['work'] = '1';
-    this.router.navigate(['/local-hiring', 'advert', row.advert.key], { queryParams });
+    if (this.view() === 'work') queryParams['work'] = '1';
+    return Object.keys(queryParams).length ? queryParams : null;
   }
 
   // ── The hiring team ──
@@ -238,8 +338,8 @@ export class LocalHiringPage extends PageTalkHost {
     return advertStatusKey(advert);
   }
 
-  protected statusClass(advert: AdvertGroup): string {
-    return advertStatusClass(advert);
+  protected dialOf(advert: AdvertGroup) {
+    return dialLabel(advertDial(advert, this.today), this.translationService);
   }
 
   /** What the status means, and how many of the advert's vacancies are open. */
@@ -261,7 +361,15 @@ export class LocalHiringPage extends PageTalkHost {
     return pageContext(
       'overview',
       t('localHiring.overview.title'),
-      rowText(this.overviewMetrics().map((metric) => [t(metric.labelKey), metric.value] as const)),
+      rowText([
+        [t('localHiring.overview.activeJobs'), this.dataService.localHiringJobs().length],
+        [t('localHiring.overview.totalCandidates'), this.totals().total],
+        [t('localHiring.table.toScreen'), this.totals().toScreen],
+        [t('localHiring.table.toReview'), this.totals().toReview],
+        [t('localHiring.table.sentBack'), this.totals().sentBack],
+        [t('localHiring.kpi.decided'), this.totals().reviewed],
+        ...this.found().map((part) => [t('home.kpi.ai'), part.label] as const),
+      ]),
       'adverts',
     );
   }

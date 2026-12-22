@@ -100,7 +100,7 @@ import { TalkIconComponent } from './talk-icon.component';
         border: 1px solid var(--ast-border);
         border-radius: 9999px;
         background: var(--ast-chip);
-        font-family: 'Cairo', sans-serif;
+        font-family: var(--font-arabic);
         font-size: 11px;
         color: var(--ast-muted);
       }

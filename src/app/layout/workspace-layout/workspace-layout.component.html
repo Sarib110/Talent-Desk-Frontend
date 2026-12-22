@@ -2,7 +2,7 @@
   <app-session-expired></app-session-expired>
   <app-workspace-header></app-workspace-header>
   <!-- overflow-x-clip, not hidden: a scroll container here would stop the docked chat and the ask bar from staying in view. -->
-  <main class="app-content flex-1 px-4 sm:px-6 md:px-10 pb-24 w-full max-w-full overflow-x-clip min-w-0">
+  <main class="app-content relative -mt-[76px] flex-1 px-4 sm:px-6 lg:px-8 pb-24 w-full max-w-full overflow-x-clip min-w-0">
     <router-outlet></router-outlet>
   </main>
   <app-create-job-modal

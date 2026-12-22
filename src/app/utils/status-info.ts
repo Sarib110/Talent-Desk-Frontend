@@ -695,6 +695,6 @@ export function toneBadgeClass(tone: StatusTone): string {
     case 'info':
       return 'bg-sky-500/15 border-sky-500/25 text-sky-400';
     default:
-      return 'bg-white/5 border-[var(--border-card)] text-[var(--text-secondary)]';
+      return 'bg-[var(--bg-pill)] border-[var(--border-card)] text-[var(--text-secondary)]';
   }
 }

@@ -22,10 +22,10 @@ export interface Crumb {
       <ol class="crumbs">
         @for (crumb of items(); track $index; let last = $last) {
           <li class="crumb">
-            @if (crumb.link && !last) {
+            @if (crumb.link) {
               <a class="crumb-link" [routerLink]="crumb.link" [title]="crumb.label">{{ crumb.label }}</a>
             } @else {
-              <span class="crumb-here" [attr.aria-current]="last ? 'page' : null" [title]="crumb.label">{{ crumb.label }}</span>
+              <span class="crumb-here" [attr.aria-current]="'page'" [title]="crumb.label">{{ crumb.label }}</span>
             }
             @if (!last) {
               <svg class="chevron rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -50,8 +50,8 @@ export interface Crumb {
         margin: 0;
         padding: 0;
         list-style: none;
-        font-size: 12px;
-        line-height: 18px;
+        font-size: 14px;
+        line-height: 20px;
       }
       .crumb {
         display: inline-flex;
