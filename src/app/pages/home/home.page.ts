@@ -1,32 +1,44 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { TopBandComponent } from '../../layout/top-band/top-band.component';
 import { TranslatePipe } from '../../pipes/translate.pipe';
-import { IconName, TONE_ICON, UI, cellsOf } from '../../components/ui';
+import { UI } from '../../components/ui';
 import { AccessService } from '../../services/access.service';
 import { TranslationService } from '../../services/translation.service';
 import { RecruitmentDataService, ScreeningActionRow, docsReceivedOf, withDocumentsFirst } from '../../services/recruitment-data.service';
 import { WorkCountsService } from '../../services/work-counts.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
 import { StatusTone, problemInfo, verdictInfo } from '../../utils/status-info';
-import { agoLabel, isoDay, shortDay } from '../../utils/day';
-import { advertName, groupAdverts } from '../local-hiring/adverts';
+import { agoLabel, isoDay, kuwaitToday, shortDay } from '../../utils/day';
+import { advertName, groupAdverts, timeLeft } from '../local-hiring/adverts';
 
 /** The board's columns, by their `data-section`. */
 export type BoardColumnId = 'cvs' | 'screen' | 'review' | 'onboarding';
 
-/** A person on the board: who, the ring beside them, one line on what stands out, and where the card opens. */
-export interface BoardCard {
+/** What needs someone today: a press on one lights up the people it means. */
+export type UrgentKind = 'late' | 'back' | 'close';
+
+/** A person on the board: the mark beside them, one line on what stands out, and where the row opens. */
+export interface BoardRow {
   id: string;
   name: string;
-  detail: string;
-  ring?: { kind: 'percent' | 'parts'; value: number; total: number; tone: StatusTone; label: string };
-  note: { text: string; tone: StatusTone };
-  when: string;
-  /** One sentence shown on hover. */
-  hint?: string;
+  mark: string;
+  tone: StatusTone;
+  note: string;
+  /** The line is a warning. */
+  alarm?: boolean;
+  /** Shown on hover. */
+  title: string;
+  flags: UrgentKind[];
   route: string[];
   queryParams?: Record<string, string>;
+}
+
+/** A stretch of a column's bar, and its words under it. */
+export interface BoardPart {
+  label: string;
+  count: number;
+  c: '1' | '2' | '4' | 'soft';
 }
 
 export interface BoardColumn {
@@ -36,7 +48,8 @@ export interface BoardColumn {
   /** The page that lists them all, and its filter (Local Hiring opens on the adverts with work). */
   viewAll: string;
   viewAllQuery?: Record<string, string>;
-  cards: BoardCard[];
+  parts: BoardPart[];
+  rows: BoardRow[];
   total: number;
 }
 
@@ -44,11 +57,9 @@ const COLUMNS: Record<BoardColumnId, Pick<BoardColumn, 'titleKey' | 'emptyKey' |
   cvs: { titleKey: 'home.board.cvs', emptyKey: 'home.tasks.cvs.empty', viewAll: '/cv-extraction' },
   screen: { titleKey: 'home.board.screen', emptyKey: 'home.tasks.screen.empty', viewAll: '/local-hiring', viewAllQuery: { work: '1' } },
   review: { titleKey: 'home.board.review', emptyKey: 'home.tasks.review.empty', viewAll: '/local-hiring', viewAllQuery: { work: '1' } },
-  onboarding: { titleKey: 'home.board.onboarding', emptyKey: 'home.tasks.onboarding.empty', viewAll: '/onboarding' },
+  onboarding: { titleKey: 'home.board.hires', emptyKey: 'home.tasks.onboarding.empty', viewAll: '/onboarding' },
 };
 
-/** Squares of the CV chart: two rows of 29. */
-const CV_CELLS = 58;
 const DAYS_SHOWN = 14;
 
 @Component({
@@ -63,12 +74,11 @@ export class HomePage {
   private readonly header = inject(WorkspaceHeaderService);
   private readonly work = inject(WorkCountsService);
   readonly access = inject(AccessService);
-  protected readonly icons: Record<string, IconName> = { ...TONE_ICON, plain: 'minus' };
   readonly translationService = inject(TranslationService);
   readonly dataService = inject(RecruitmentDataService);
 
-  /** Cards each column shows; its own page has them all. */
-  private readonly shownCards = 3;
+  /** Rows each column shows; its own page has them all. */
+  private readonly shownRows = 5;
 
   /** Nothing has been read yet: the numbers are not zero, they are unknown. */
   readonly firstLoad = computed(() => !this.dataService.lastLoadedAt());
@@ -98,70 +108,6 @@ export class HomePage {
     return total === 1 ? this.t('home.waitingOne') : this.t('home.waitingMany', { n: this.num(total) });
   });
 
-  // ─── The four numbers on top ───────────────────────────────
-
-  /** Applicants, and how they spread over the jobs (the twelve jobs with the most). */
-  readonly applicants = computed(() => {
-    const ar = this.translationService.language() === 'ar';
-    const jobs = this.dataService.localHiringJobs().map((job) => ({
-      id: job.id,
-      name: (ar ? job.titleAr || job.subtitle : job.subtitle || job.titleAr) || job.referenceCode,
-      count: job.applicantStats?.total ?? 0,
-    }));
-    const bars = jobs.filter((j) => j.count > 0).sort((a, b) => b.count - a.count).slice(0, 12);
-    const top = bars[0]?.count || 1;
-    return {
-      total: jobs.reduce((sum, j) => sum + j.count, 0),
-      jobs: jobs.filter((j) => j.count > 0).length,
-      bars: bars.map((b) => ({ ...b, height: Math.max(8, (b.count / top) * 100) })),
-    };
-  });
-
-  /** What the AI found, over every applicant it has read. */
-  readonly verdicts = computed(() => {
-    const sum = (key: 'matching' | 'review' | 'notMatching' | 'notEvaluated') =>
-      this.dataService.localHiringJobs().reduce((acc, j) => acc + (j.applicantStats?.[key] ?? 0), 0);
-    const part = (key: string, count: number, c: string) => ({ count, c, label: this.t(`home.kpi.${key}`, { n: this.num(count) }) });
-    return {
-      notEvaluated: sum('notEvaluated'),
-      parts: [part('matching', sum('matching'), '1'), part('pending', sum('review'), '2'), part('notMatching', sum('notMatching'), '4')],
-    };
-  });
-
-  readonly hires = computed(() => {
-    const list = this.dataService.onboardingCandidates();
-    const count = (status: string) => list.filter((c) => c.status === status).length;
-    const parts = [
-      { key: 'done', count: count('Completed'), c: '1' },
-      { key: 'inProgress', count: count('In Progress'), c: '2' },
-      { key: 'overdue', count: count('Overdue'), c: '4' },
-    ].filter((p) => p.count > 0);
-    return { total: list.length, open: this.work.onboarding(), parts };
-  });
-
-  /** Every CV as squares: one square is one CV, or several when there are more than fit. */
-  readonly cvs = computed(() => {
-    const all = this.dataService.cvBatches().flatMap((b) => b.cvsList);
-    const of = (...statuses: string[]) => all.filter((cv) => statuses.includes(cv.status)).length;
-    const failed = of('Failed');
-    const toCheck = of('Needs Review');
-    const confirmed = of('Completed');
-    const parts = [
-      { key: 'cvConfirmed', count: confirmed, c: '1' },
-      { key: 'cvToCheck', count: toCheck, c: '2' },
-      { key: 'cvProcessing', count: all.length - confirmed - toCheck - failed, c: 'soft' },
-      { key: 'cvFailed', count: failed, c: '4' },
-    ].filter((p) => p.count > 0);
-    return {
-      total: all.length,
-      toCheck,
-      confirmed,
-      parts,
-      cells: cellsOf(parts, CV_CELLS),
-      label: parts.map((p) => `${this.num(p.count)} ${this.t('home.kpi.' + p.key)}`).join(', '),
-    };
-  });
-
   // ─── People in progress ────────────────────────────────────
 
   /** The job an applicant applied for, in the page's language (its reference code when it has no title). */
@@ -170,21 +116,16 @@ export class HomePage {
     return ((ar ? row.jobTitleAr || row.jobTitle : row.jobTitle) || row.referenceCode || '').trim();
   }
 
-  /** The AI's match, as a ring and in words. An applicant it has not read has no ring. */
-  private matchOf(row: ScreeningActionRow): { tone: StatusTone; text: string; ring?: BoardCard['ring'] } {
+  /** The AI's match as the square beside a name, and in words. */
+  private matchOf(row: ScreeningActionRow): { tone: StatusTone; text: string; mark: string } {
     const known: Record<string, { tone: StatusTone; key: string }> = {
       Matching: { tone: 'good', key: 'home.card.matches' },
       'Matching pending documents': { tone: 'wait', key: 'home.card.pending' },
       'Not matching': { tone: 'bad', key: 'home.card.notMatching' },
     };
     const found = known[row.matchStatus || ''];
-    if (!found) return { tone: 'plain', text: this.t('home.card.notEvaluated') };
-    const value = row.matchPercent ?? 0;
-    return {
-      tone: found.tone,
-      text: this.t(found.key),
-      ring: { kind: 'percent', value, total: 100, tone: found.tone, label: this.t('home.card.matchOf', { n: this.num(value) }) },
-    };
+    if (!found) return { tone: 'plain', text: this.t('home.card.notEvaluated'), mark: '–' };
+    return { tone: found.tone, text: this.t(found.key), mark: this.num(row.matchPercent ?? 0) };
   }
 
   /** Applicants whose latest request Oracle did not take: shown once, above the board (the server keeps them out
@@ -205,74 +146,81 @@ export class HomePage {
     return { rows, total: Math.max(list?.total ?? 0, rows.length) };
   });
 
+  /** The advert that closes soonest within the two weeks shown, with the jobs it holds. */
+  private readonly closing = computed(() => {
+    const today = kuwaitToday();
+    let soonest: { days: number; name: string; jobs: Set<string> } | null = null;
+    for (const advert of groupAdverts(this.dataService.localHiringJobs())) {
+      const left = timeLeft(advert.opensOn, advert.closesOn, today);
+      if (!left || left.days >= DAYS_SHOWN || (soonest && soonest.days <= left.days)) continue;
+      soonest = { days: left.days, name: advertName(advert, this.translationService.language()), jobs: new Set(advert.jobs.map((j) => j.id)) };
+    }
+    return soonest;
+  });
+
   /** The four columns, each person in one of them only: CVs to check, screening (sent-back verdicts first), review
-   *  and onboarding. */
-  readonly columns = computed<BoardColumn[]>(() => {
+   *  and new hires. */
+  private readonly board = computed<BoardColumn[]>(() => {
     const lang = this.translationService.language();
     const ar = lang === 'ar';
     const actions = this.dataService.localHiringActions();
-    const applicantRoute = (row: ScreeningActionRow) => ['/local-hiring', row.jobId, 'applicant', row.id];
-
-    const screenCard = (row: ScreeningActionRow, sentBack: boolean): BoardCard => {
+    const closingJobs = this.closing()?.jobs;
+    const part = (key: string, count: number, c: BoardPart['c']): BoardPart => ({ count, c, label: this.t(`home.parts.${key}`, { n: this.num(count) }) });
+    const person = (row: ScreeningActionRow, note: string, hint: string, flags: UrgentKind[] = []): BoardRow => {
       const match = this.matchOf(row);
       return {
         id: row.id,
         name: row.name,
-        detail: this.jobOf(row),
-        ring: match.ring,
-        note: sentBack ? { text: this.t('home.tasks.sentBack'), tone: 'info' } : { text: match.text, tone: match.tone },
-        when: shortDay(row.appliedOn, lang),
-        hint: sentBack && row.verdict ? this.t('home.tasks.wasVerdict', { verdict: verdictInfo(row.verdict, lang).label }) : undefined,
-        route: applicantRoute(row),
+        mark: match.mark,
+        tone: match.tone,
+        note,
+        title: [this.jobOf(row), hint].filter(Boolean).join(' · '),
+        flags: closingJobs?.has(row.jobId) ? [...flags, 'close'] : flags,
+        route: ['/local-hiring', row.jobId, 'applicant', row.id],
       };
     };
+
     const screen = [
-      ...(actions.sentBack?.rows || []).map((row) => screenCard(row, true)),
-      ...(actions.toScreen?.rows || []).map((row) => screenCard(row, false)),
+      ...(actions.sentBack?.rows || []).map((row) => {
+        const hint = row.verdict ? this.t('home.tasks.wasVerdict', { verdict: verdictInfo(row.verdict, lang).label }) : '';
+        return { ...person(row, this.t('home.card.sentBackYou'), hint, ['back']), alarm: true };
+      }),
+      ...(actions.toScreen?.rows || []).map((row) => person(row, this.matchOf(row).text, shortDay(row.appliedOn, lang))),
     ];
 
-    const review = (actions.toReview?.rows || []).map((row): BoardCard => {
-      const verdict = verdictInfo(row.verdict, lang);
+    const reviewRows = actions.toReview?.rows || [];
+    const review = reviewRows.map((row) => {
       const by = (row.screenedBy || '').trim().split('@')[0];
-      return {
-        id: row.id,
-        name: row.name,
-        detail: this.jobOf(row),
-        ring: this.matchOf(row).ring,
-        note: row.verdict
-          ? { text: this.t('home.card.screenedAs', { verdict: verdict.label }), tone: verdict.tone }
-          : { text: this.matchOf(row).text, tone: this.matchOf(row).tone },
-        when: shortDay(row.screenedAt, lang),
-        hint: [by ? this.t('home.tasks.screenedBy', { name: by }) : '', agoLabel(row.screenedAt, lang)].filter(Boolean).join(' · ') || undefined,
-        route: applicantRoute(row),
-      };
+      const note = row.verdict ? this.t('home.card.screenedAs', { verdict: verdictInfo(row.verdict, lang).label }) : this.matchOf(row).text;
+      const hint = [by ? this.t('home.tasks.screenedBy', { name: by }) : '', agoLabel(row.screenedAt, lang)].filter(Boolean).join(' · ');
+      return person(row, note, hint);
     });
+    const screenedAs = (tone: StatusTone) => reviewRows.filter((row) => verdictInfo(row.verdict, lang).tone === tone).length;
 
-    const cvs = this.dataService.cvBatches().flatMap((batch) =>
+    const batches = this.dataService.cvBatches();
+    const everyCv = batches.flatMap((b) => b.cvsList);
+    const cvCount = (...statuses: string[]) => everyCv.filter((cv) => statuses.includes(cv.status)).length;
+    const cvs = batches.flatMap((batch) =>
       batch.cvsList
         .filter((cv) => cv.status === 'Needs Review')
-        .map((cv): BoardCard => {
+        .map((cv): BoardRow => {
           const missing = Math.max(0, (cv.totalFields || 0) - (cv.extractedFields || 0));
+          // Its position; a CV not placed yet in a batch of several positions, the batch's name.
+          const position =
+            batch.positions?.find((p) => p.id === cv.positionId)?.designation ||
+            ((batch.positionNames?.length ?? 0) > 1 ? batch.batchName : batch.position || batch.batchName);
           return {
             id: `${batch.id}:${cv.id}`,
             name: cv.candidate || cv.cvName,
-            // Its position; a CV not placed yet in a batch of several positions, the batch's name.
-            detail:
-              batch.positions?.find((p) => p.id === cv.positionId)?.designation ||
-              ((batch.positionNames?.length ?? 0) > 1 ? batch.batchName : batch.position || batch.batchName),
-            ring: cv.totalFields
-              ? {
-                  kind: 'percent',
-                  value: Math.round((cv.extractedFields / cv.totalFields) * 100),
-                  total: 100,
-                  tone: missing ? 'wait' : 'good',
-                  label: this.t('home.card.fieldsOf', { n: this.num(cv.extractedFields), total: this.num(cv.totalFields) }),
-                }
-              : undefined,
-            note: missing
-              ? { text: missing === 1 ? this.t('home.card.fieldMissingOne') : this.t('home.card.fieldsMissing', { n: this.num(missing) }), tone: 'wait' }
-              : { text: this.t('home.card.fieldsAll'), tone: 'good' },
-            when: batch.batchCode,
+            mark: cv.totalFields ? this.num(Math.round((cv.extractedFields / cv.totalFields) * 100)) : '–',
+            tone: !cv.totalFields ? 'plain' : missing ? 'wait' : 'good',
+            note: !missing
+              ? this.t('home.card.fieldsAll')
+              : missing === 1
+                ? this.t('home.card.fieldMissingOne')
+                : this.t('home.card.fieldsMissing', { n: this.num(missing) }),
+            title: [position, batch.batchCode].filter(Boolean).join(' · '),
+            flags: [],
             route: ['/cv-extraction', batch.id, 'review'],
             queryParams: { cvId: cv.id },
           };
@@ -281,46 +229,94 @@ export class HomePage {
 
     // The late ones first, then those with documents received, as on the onboarding page.
     const open = withDocumentsFirst(this.dataService.onboardingCandidates()).filter((c) => c.status !== 'Completed' && !c.pushedAt);
-    const onboarding = [...open.filter((c) => c.status === 'Overdue'), ...open.filter((c) => c.status !== 'Overdue')].map((c): BoardCard => {
+    const late = open.filter((c) => c.status === 'Overdue');
+    const hires = [...late, ...open.filter((c) => c.status !== 'Overdue')].map((c): BoardRow => {
       const total = c.docsTotal ?? c.documents?.length ?? 0;
       const received = docsReceivedOf(c);
-      const missing = total - received;
-      const late = c.status === 'Overdue';
+      const overdue = c.status === 'Overdue';
+      const start = isoDay(c.startDate);
+      const day = shortDay(start, lang);
+      const note = overdue
+        ? day && start! < kuwaitToday()
+          ? this.t('home.card.overdueSince', { day })
+          : this.t('home.tasks.overdue')
+        : day
+          ? this.t('home.card.starts', { day })
+          : total - received === 1
+            ? this.t('home.card.documentMissingOne')
+            : received < total
+              ? this.t('home.card.documentsMissing', { n: this.num(total - received) })
+              : this.t('home.card.documentsAll');
       return {
         id: c.id,
         name: (ar ? c.nameAr || c.nameEn : c.nameEn || c.nameAr) || '',
-        detail: c.position,
-        ring: total
-          ? {
-              kind: 'parts',
-              value: received,
-              total,
-              tone: 'good',
-              label: this.t('home.card.documentsOf', { n: this.num(received), total: this.num(total) }),
-            }
-          : undefined,
-        note: late
-          ? { text: this.t('home.tasks.overdue'), tone: 'bad' }
-          : missing
-            ? { text: missing === 1 ? this.t('home.card.documentMissingOne') : this.t('home.card.documentsMissing', { n: this.num(missing) }), tone: 'wait' }
-            : { text: this.t('home.card.documentsAll'), tone: 'good' },
-        when: shortDay(c.startDate, lang),
+        mark: total ? `${this.num(received)}/${this.num(total)}` : '–',
+        tone: overdue ? 'bad' : total && received === total ? 'good' : total ? 'wait' : 'plain',
+        note,
+        alarm: overdue,
+        title: [c.position, total ? this.t('home.card.documentsOf', { n: this.num(received), total: this.num(total) }) : ''].filter(Boolean).join(' · '),
+        flags: overdue ? ['late'] : [],
         route: ['/onboarding', c.id],
       };
     });
 
-    const column = (id: BoardColumnId, cards: BoardCard[], total: number): BoardColumn => ({
+    const column = (id: BoardColumnId, rows: BoardRow[], total: number, parts: BoardPart[]): BoardColumn => ({
       ...COLUMNS[id],
       id,
-      cards: cards.slice(0, this.shownCards),
-      total: Math.max(total, cards.length),
+      rows,
+      total: Math.max(total, rows.length),
+      parts: parts.filter((p) => p.count > 0),
     });
+    const failed = cvCount('Failed');
+    const toCheck = cvCount('Needs Review');
+    const confirmed = cvCount('Completed');
     return [
-      column('cvs', cvs, this.work.cvs()),
-      column('screen', screen, this.work.screen()),
-      column('review', review, this.work.review()),
-      column('onboarding', onboarding, onboarding.length),
+      column('cvs', cvs, this.work.cvs(), [
+        part('confirmed', confirmed, '1'),
+        part('toCheck', toCheck, '2'),
+        part('processing', everyCv.length - confirmed - toCheck - failed, 'soft'),
+        part('failed', failed, '4'),
+      ]),
+      column('screen', screen, this.work.screen(), [
+        part('sentBack', actions.sentBack?.total ?? 0, '4'),
+        part('new', actions.toScreen?.total ?? 0, '2'),
+      ]),
+      column('review', review, this.work.review(), [
+        part('suitable', screenedAs('good'), '1'),
+        part('notSuitable', screenedAs('bad'), '4'),
+        part('moreNeeded', screenedAs('wait'), '2'),
+      ]),
+      column('onboarding', hires, hires.length, [part('overdue', late.length, '4'), part('inProgress', open.length - late.length, '2')]),
     ];
+  });
+
+  /** Which of the urgent notes is pressed. */
+  readonly focus = signal<UrgentKind | null>(null);
+
+  toggleFocus(kind: UrgentKind) {
+    this.focus.update((now) => (now === kind ? null : kind));
+  }
+
+  /** The board as shown: the people a pressed note means come first. */
+  readonly columns = computed<BoardColumn[]>(() => {
+    const focus = this.focus();
+    return this.board().map((column) => {
+      const rows = focus ? [...column.rows].sort((a, b) => Number(b.flags.includes(focus)) - Number(a.flags.includes(focus))) : column.rows;
+      return { ...column, rows: rows.slice(0, this.shownRows) };
+    });
+  });
+
+  /** What needs someone today: late new hires, verdicts sent back, and the advert about to close. */
+  readonly urgent = computed(() => {
+    const note = (kind: UrgentKind, n: number, key: string, params?: Record<string, string>) => ({ kind, n: this.num(n), text: this.t(`home.urgent.${key}`, params) });
+    const late = this.dataService.onboardingCandidates().filter((c) => c.status === 'Overdue' && !c.pushedAt).length;
+    const back = this.dataService.localHiringActions().sentBack?.total ?? 0;
+    const closing = this.closing();
+    return [
+      late ? note('late', late, late === 1 ? 'lateOne' : 'late') : null,
+      back ? note('back', back, back === 1 ? 'backOne' : 'back') : null,
+      closing ? note('close', closing.days, closing.days === 1 ? 'closeOne' : 'close', { name: closing.name }) : null,
+    ].filter((n) => n !== null);
   });
 
   // ─── The next two weeks ────────────────────────────────────
@@ -329,14 +325,16 @@ export class HomePage {
   readonly weeks = computed(() => {
     const lang = this.translationService.language();
     const locale = lang === 'ar' ? 'ar-KW' : 'en-GB';
-    const events = new Map<string, { kind: 'closes' | 'starts'; text: string; route: string[] }[]>();
-    const add = (day: string | null, event: { kind: 'closes' | 'starts'; text: string; route: string[] }) => {
+    type Event = { kind: 'closes' | 'starts'; text: string; title: string; route: string[] };
+    const events = new Map<string, Event[]>();
+    const add = (day: string | null, event: Event) => {
       if (day) events.set(day, [...(events.get(day) || []), event]);
     };
     for (const advert of groupAdverts(this.dataService.localHiringJobs())) {
       add(isoDay(advert.closesOn), {
         kind: 'closes',
-        text: this.t('home.weeks.closes', { name: advertName(advert, lang) }),
+        text: advertName(advert, lang),
+        title: this.t('home.weeks.closes', { name: advertName(advert, lang) }),
         route: ['/local-hiring', 'advert', advert.key],
       });
     }
@@ -344,7 +342,8 @@ export class HomePage {
       const name = ((lang === 'ar' ? c.nameAr || c.nameEn : c.nameEn || c.nameAr) || '').trim();
       add(isoDay(c.startDate), {
         kind: 'starts',
-        text: this.t('home.weeks.starts', { name: name.split(/\s+/)[0] }),
+        text: name.split(/\s+/)[0],
+        title: this.t('home.weeks.starts', { name }),
         route: ['/onboarding', c.id],
       });
     }
@@ -368,7 +367,7 @@ export class HomePage {
   // ─── Where things open ─────────────────────────────────────
 
   /** The first applicant to screen, or null when none waits. */
-  readonly firstToScreen = computed(() => this.columns().find((c) => c.id === 'screen')?.cards[0] ?? null);
+  readonly firstToScreen = computed(() => this.board().find((c) => c.id === 'screen')?.rows[0] ?? null);
 
   open(route: string[], queryParams?: Record<string, string>) {
     void this.router.navigate(route, queryParams ? { queryParams } : undefined);

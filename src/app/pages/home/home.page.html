@@ -20,77 +20,18 @@
       }
     </div>
   </div>
+  @if (urgent().length) {
+    <div class="urgent" data-section="urgent">
+      @for (u of urgent(); track u.kind) {
+        <button type="button" [class.is-on]="focus() === u.kind" [attr.aria-pressed]="focus() === u.kind" [attr.data-urgent]="u.kind" (click)="toggleFocus(u.kind)">
+          <b>{{ u.n }}</b>{{ u.text }}
+        </button>
+      }
+    </div>
+  }
 </app-top-band>
 
 <div class="page" [class.is-loading]="firstLoad()">
-  <section class="td-kpis" data-section="agents">
-    <article class="td-panel td-kpi" data-kpi="applicants">
-      <h2>{{ 'home.kpi.applicants' | translate }}</h2>
-      <div class="td-kpi-row items-end">
-        <div>
-          <b class="td-figure">{{ num(applicants().total) }}</b>
-          <p>{{ applicants().total ? ('home.kpi.inJobs' | translate: { n: num(applicants().jobs) }) : ('home.kpi.noApplicants' | translate) }}</p>
-        </div>
-        @if (applicants().bars.length) {
-          <div class="bars" role="img" [attr.aria-label]="'home.kpi.perJob' | translate">
-            @for (bar of applicants().bars; track bar.id) {
-              <span class="bar-slot" [title]="bar.name + ': ' + num(bar.count)"><span class="bar" [style.height.%]="bar.height"></span></span>
-            }
-          </div>
-        }
-      </div>
-    </article>
-
-    <article class="td-panel td-kpi" data-kpi="verdicts">
-      <h2>{{ 'home.kpi.ai' | translate }}</h2>
-      <div class="td-kpi-row">
-        <app-gauge class="flex-1" [parts]="verdicts().parts" [caption]="'home.kpi.match' | translate">
-          @if (verdicts().notEvaluated) {
-            <li><span class="td-dot"></span>{{ 'home.kpi.notEvaluated' | translate: { n: num(verdicts().notEvaluated) } }}</li>
-          }
-        </app-gauge>
-      </div>
-    </article>
-
-    <article class="td-panel td-kpi" data-kpi="cvs">
-      <h2>{{ 'home.kpi.cvs' | translate }}</h2>
-      <div class="td-kpi-row">
-        <b class="td-figure">{{ num(cvs().toCheck) }}</b>
-        <span>{{ cvs().total ? ('home.kpi.confirmed' | translate: { n: num(cvs().confirmed), total: num(cvs().total) }) : ('home.kpi.noCvs' | translate) }}</span>
-      </div>
-      <div class="td-cells cells" role="img" [attr.aria-label]="cvs().label" [title]="cvs().label">
-        @for (cell of cvs().cells; track $index) {
-          <span [attr.data-c]="cell"></span>
-        }
-      </div>
-      <ul class="td-legend">
-        @for (part of cvs().parts; track part.key) {
-          <li><span class="td-dot" [attr.data-c]="part.c"></span>{{ num(part.count) }} {{ 'home.kpi.' + part.key | translate }}</li>
-        }
-      </ul>
-    </article>
-
-    <article class="td-panel td-kpi" data-kpi="hires">
-      <h2>{{ 'home.kpi.hires' | translate }}</h2>
-      <div class="td-kpi-row">
-        <b class="td-figure">{{ num(hires().open) }}</b>
-        <span>{{ hires().total ? ('home.kpi.hiresOpen' | translate) : ('home.kpi.noHires' | translate) }}</span>
-      </div>
-      <div class="td-split" aria-hidden="true">
-        @for (part of hires().parts; track part.key) {
-          <span [attr.data-c]="part.c" [style.flex-grow]="part.count"></span>
-        }
-      </div>
-      <ul class="td-legend">
-        @for (part of hires().parts; track part.key) {
-          <li><span class="td-dot" [attr.data-c]="part.c"></span>{{ 'home.kpi.' + part.key | translate: { n: num(part.count) } }}</li>
-        }
-      </ul>
-    </article>
-  </section>
-
-  <h2 class="heading">{{ 'home.board.title' | translate }}</h2>
-
   <!-- Oracle did not take these requests: one quiet line with the people; each name opens to send the decision again. -->
   @if (oracleProblems().total; as total) {
     <div class="oracle-note" data-section="oracleProblems">
@@ -106,31 +47,33 @@
     </div>
   }
 
-  <div class="board" data-section="requiredActions">
+  <!-- Who waits at each step: one card, a column a step. -->
+  <div class="td-panel board" data-section="requiredActions">
     @for (column of columns(); track column.id) {
       <section class="column" [attr.data-section]="column.id">
         <header>
-          <h3>{{ column.titleKey | translate }}</h3>
-          <b class="total">{{ num(column.total) }}</b>
+          <div class="head">
+            <h2>{{ column.titleKey | translate }}</h2>
+            <b class="total">{{ num(column.total) }}</b>
+          </div>
+          <div class="td-split" aria-hidden="true">
+            @for (part of column.parts; track part.label) {
+              <span [attr.data-c]="part.c" [style.flex-grow]="part.count"></span>
+            }
+          </div>
+          <ul class="td-legend">
+            @for (part of column.parts; track part.label) {
+              <li><span class="td-dot" [attr.data-c]="part.c"></span>{{ part.label }}</li>
+            }
+          </ul>
         </header>
-        @for (card of column.cards; track card.id) {
-          <button type="button" class="td-panel person" [title]="card.hint || card.name" (click)="open(card.route, card.queryParams)">
-            <span class="person-top">
-              <app-avatar [name]="card.name" />
-              <span class="who">
-                <b dir="auto">{{ card.name }}</b>
-                <span>{{ card.detail }}</span>
-              </span>
-              @if (card.ring; as ring) {
-                <app-score-ring [value]="ring.value" [total]="ring.total" [kind]="ring.kind" [tone]="ring.tone" [label]="ring.label" />
-              }
-            </span>
-            <span class="person-foot">
-              <span class="note" [attr.data-tone]="card.note.tone">
-                <app-icon [name]="icons[card.note.tone]" [size]="14" />
-                <span>{{ card.note.text }}</span>
-              </span>
-              <span class="when">{{ card.when }}</span>
+        @for (row of column.rows; track row.id) {
+          <button type="button" class="person" [class.is-lit]="focus() && row.flags.includes(focus()!)" [class.is-dim]="focus() && !row.flags.includes(focus()!)"
+            [title]="row.title" (click)="open(row.route, row.queryParams)">
+            <b class="mark" [attr.data-tone]="row.tone">{{ row.mark }}</b>
+            <span class="who">
+              <b dir="auto">{{ row.name }}</b>
+              <span [class.is-alarm]="row.alarm">{{ row.note }}</span>
             </span>
           </button>
         } @empty {
@@ -138,7 +81,7 @@
         }
         @if (column.total) {
           <button type="button" class="more" (click)="open([column.viewAll], column.viewAllQuery)">
-            {{ column.total > column.cards.length ? ('home.board.more' | translate: { n: num(column.total - column.cards.length) }) : ('home.board.viewAll' | translate) }}
+            {{ 'home.board.seeAll' | translate: { n: num(column.total) } }}<app-icon name="next" [size]="14" />
           </button>
         }
       </section>
@@ -150,8 +93,8 @@
       <header>
         <h2>{{ 'home.weeks.title' | translate }}</h2>
         <ul class="td-legend">
-          <li><span class="td-dot" data-c="3"></span>{{ 'home.weeks.advertCloses' | translate }}</li>
-          <li><span class="td-dot" data-c="1"></span>{{ 'home.weeks.hireStarts' | translate }}</li>
+          <li><span class="key" data-part="starts"></span>{{ 'home.weeks.hireStarts' | translate }}</li>
+          <li><span class="key" data-part="closes"></span>{{ 'home.weeks.advertCloses' | translate }}</li>
         </ul>
       </header>
       <div class="days">
@@ -160,7 +103,7 @@
             <span>{{ day.name }}</span>
             <b>{{ day.number }}</b>
             @for (event of day.events; track $index) {
-              <button type="button" class="event" [attr.data-part]="event.kind" (click)="open(event.route)">{{ event.text }}</button>
+              <button type="button" class="event" [attr.data-part]="event.kind" [title]="event.title" (click)="open(event.route)">{{ event.text }}</button>
             }
           </div>
         }

@@ -61,7 +61,9 @@
       "review": "للمراجعة",
       "onboarding": "تهيئة الموظفين",
       "more": "{n} أخرى",
-      "viewAll": "عرض الكل"
+      "viewAll": "عرض الكل",
+      "hires": "الموظفون الجدد",
+      "seeAll": "عرض الكل ({n})"
     },
     "card": {
       "matches": "كل شيء مطابق",
@@ -77,7 +79,10 @@
       "documentsAll": "وصلت كل المستندات",
       "matchOf": "مطابقة الذكاء الاصطناعي {n} من 100",
       "fieldsOf": "{n} من {total} حقول مستخرجة",
-      "documentsOf": "{n} من {total} مستندات مستلمة"
+      "documentsOf": "{n} من {total} مستندات مستلمة",
+      "sentBackYou": "أُعيد إليك",
+      "overdueSince": "متأخر منذ {day}",
+      "starts": "يبدأ {day}"
     },
     "weeks": {
       "title": "الأسبوعان القادمان",
@@ -112,7 +117,28 @@
       "wasVerdict": "أعاده المراجع؛ كان القرار {verdict}"
     },
     "retry": "حاول مرة أخرى",
-    "notLoaded": "لم يتم التحميل"
+    "notLoaded": "لم يتم التحميل",
+    "urgent": {
+      "late": "موظفون جدد متأخرون",
+      "lateOne": "موظف جديد متأخر",
+      "back": "أشخاص أُعيدوا إليك",
+      "backOne": "شخص أُعيد إليك",
+      "close": "أيام حتى يُغلق {name}",
+      "closeOne": "يوم حتى يُغلق {name}"
+    },
+    "parts": {
+      "confirmed": "{n} مؤكدة",
+      "toCheck": "{n} للتحقق",
+      "processing": "{n} قيد القراءة",
+      "failed": "{n} تعذرت",
+      "sentBack": "{n} أُعيد",
+      "new": "{n} جديد",
+      "suitable": "{n} مناسب",
+      "notSuitable": "{n} غير مناسب",
+      "moreNeeded": "{n} بحاجة إلى معلومات",
+      "overdue": "{n} متأخر",
+      "inProgress": "{n} قيد الإنجاز"
+    }
   },
   "workspace": {
     "tabs": {
@@ -748,7 +774,33 @@
     "closesIn": "يُغلق في {day}، بعد {n} يوم.",
     "closesTomorrow": "يُغلق غدًا، {day}.",
     "closesToday": "يُغلق اليوم، {day}.",
-    "closedOn": "أُغلق في {day}."
+    "closedOn": "أُغلق في {day}.",
+    "tabs": {
+      "screen": "للفرز",
+      "review": "لدى المراجع",
+      "done": "تم البت",
+      "everyone": "الجميع",
+      "job": "تفاصيل الوظيفة",
+      "insights": "إحصاءات"
+    },
+    "standing": {
+      "ok": "كل شيء مكتمل",
+      "docs": "مستندات للتحقق",
+      "no": "لا يستوفي شرطاً",
+      "unread": "لم يقرأها الذكاء الاصطناعي بعد"
+    },
+    "why": {
+      "documents": "{n} مستندات للتحقق"
+    },
+    "peek": {
+      "missing": "لم يُرسل",
+      "review": "يحتاج إلى تحقق",
+      "missed": "غير مستوفى: {label}",
+      "allMet": "يستوفي جميع الشروط",
+      "allDocuments": "جميع المستندات موجودة ومقروءة",
+      "best": "أفضل مطابقة من بين {total} متقدمين",
+      "place": "المرتبة {n} من {total} متقدمين"
+    }
   },
   "applicantDetail": {
     "matching": "مطابق",
@@ -968,6 +1020,49 @@
     },
     "verdict": {
       "yours": "قرارك"
+    },
+    "facts": {
+      "field": "التخصص",
+      "gpa": "المعدل"
+    },
+    "rail": {
+      "toCheck": "{n} للتحقق",
+      "inOrder": "مكتملة",
+      "allMet": "جميعها مستوفاة ({n})",
+      "someMet": "{met} من {n} مستوفاة",
+      "none": "لا توجد شروط",
+      "asked": "سيُطلب",
+      "accepted": "مقبول"
+    },
+    "find": {
+      "read": "ما قُرئ من الملف",
+      "ask": "طلب نسخة جديدة",
+      "askMissing": "طلب المستند",
+      "accept": "قبوله كما هو",
+      "acceptMissing": "القبول بدونه",
+      "undo": "تراجع"
+    },
+    "table": {
+      "requirement": "الشرط",
+      "needed": "المطلوب",
+      "applicant": "المتقدم"
+    },
+    "bar": {
+      "note": "ملاحظة للمراجع، بالإنجليزية",
+      "reviewNote": "تعليقك، بالإنجليزية",
+      "reason": "اختر سببًا",
+      "send": "إرسال إلى المراجع",
+      "approve": "اعتماد القرار",
+      "sendBack": "إعادة إلى الفرز",
+      "screenedAs": "نتيجة الفرز: {verdict}",
+      "steps": "عرض الخطوات",
+      "next": "المتقدم التالي",
+      "off": "الإرسال إلى Oracle متوقف هنا.",
+      "writeNote": "اكتب ملاحظة للمراجع للإرسال.",
+      "sentBack": "أُعيد: {comment}",
+      "asks": "{n} للطلب",
+      "left": "{n} بانتظار التحقق",
+      "checked": "تم التحقق من كل شيء"
     }
   },
   "onboarding": {

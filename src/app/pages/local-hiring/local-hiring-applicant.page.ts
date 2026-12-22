@@ -16,7 +16,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { DocKind, IconName, UI, docKind } from '../../components/ui';
 import { Crumb } from '../../components/page-crumbs/page-crumbs.component';
-import { PersonHeadComponent } from '../../components/person-head/person-head.component';
+import { PageCrumbsComponent } from '../../components/page-crumbs/page-crumbs.component';
+import { TalkActionsComponent } from '../../components/talk/talk-actions.component';
 import { SelectionAskComponent } from '../../components/talk/selection-ask.component';
 import { actingRoles, applicantSeats } from '../../utils/team';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -28,7 +29,6 @@ import { ToastService } from '../../services/toast.service';
 import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { errorDetail, errorDetailAsync } from '../../services/http-error';
 import { extensionFor, saveBlob } from '../../services/file-save';
-import { ScrollToTopComponent } from '../../components/scroll-to-top/scroll-to-top.component';
 import { FileViewerComponent } from '../../components/file-viewer/file-viewer.component';
 import { OracleDecisionComponent } from '../../components/oracle-decision/oracle-decision.component';
 import {
@@ -50,7 +50,6 @@ import {
 } from '../../components/pdf-highlight-viewer/pdf-highlight-viewer.component';
 import { TalkPanelComponent } from '../../components/talk/talk-panel.component';
 import { ChatsTabComponent } from '../../components/talk/chats-tab.component';
-import { AskBarComponent } from '../../components/talk/ask-bar.component';
 import { AskIconComponent } from '../../components/talk/ask-icon.component';
 import { TalkAsk, TalkSelectionDirective } from '../../components/talk/talk-selection.directive';
 import { TalkDialogsComponent } from '../../components/talk/talk-dialogs.component';
@@ -165,7 +164,6 @@ interface DocTab {
 /** A finding's status, as the header counts it: intact (met, received and checked, or verified by a person), to
  *  review, missing or not met; 'none' for an optional document that was not sent. */
 type FindingStatus = 'intact' | 'review' | 'missing' | 'none';
-type FilterStatus = Exclude<FindingStatus, 'none'>;
 
 /** One finding: an item of the advert (a requirement or a document) with the applicant's result and its review. */
 interface Finding {
@@ -178,6 +176,9 @@ interface Finding {
 
 type IssueSeverity = 'critical' | 'warning' | 'ok';
 
+/** How a note that only asks for documents begins: the page may rewrite it, never one the person wrote. */
+const ASK_PREFIX = 'Please send ';
+
 const SEVERITY_COLOR: Record<IssueSeverity, string> = { critical: '#f43f5e', warning: '#f59e0b', ok: '#22c55e' };
 
 @Component({
@@ -186,18 +187,17 @@ const SEVERITY_COLOR: Record<IssueSeverity, string> = { critical: '#f43f5e', war
   imports: [
     ...UI,
     TopBandComponent,
-    PersonHeadComponent,
+    PageCrumbsComponent,
+    TalkActionsComponent,
     SelectionAskComponent,
     ViewOnlyTagComponent,
     CommonModule,
     TranslatePipe,
-    ScrollToTopComponent,
     PdfHighlightViewerComponent,
     FileViewerComponent,
     OracleDecisionComponent,
     TalkPanelComponent,
     ChatsTabComponent,
-    AskBarComponent,
     AskIconComponent,
     TalkSelectionDirective,
     TalkDialogsComponent,
@@ -289,12 +289,24 @@ export class LocalHiringApplicantPage {
     };
   });
 
-  /** The header's filter: only the findings of one status in the lists and the navigator; null for all. */
-  readonly filter = signal<FilterStatus | null>(null);
-  readonly visibleFindings = computed(() => {
-    const filter = this.filter();
-    return filter ? this.findings().filter((f) => f.status === filter) : this.findings();
+  // ── The list beside the document: what needs a look, then what is in order ──
+
+  /** Not met requirements first, then the documents to look at, then requirements to confirm. A finding a person
+   *  accepted stays where it was. */
+  protected readonly toCheck = computed(() => {
+    const rank = (f: Finding) => (!this.isRequirementTile(f.tile) ? 1 : this.baseStatus(f.tile) === 'missing' ? 0 : 2);
+    return this.findings()
+      .filter((f) => ['missing', 'review'].includes(this.baseStatus(f.tile)))
+      .sort((a, b) => rank(a) - rank(b));
   });
+  protected readonly inOrder = computed(() => this.findings().filter((f) => !this.isRequirementTile(f.tile) && !this.toCheck().includes(f)));
+  protected readonly requirementFindings = computed(() => this.findings().filter((f) => this.isRequirementTile(f.tile)));
+  protected readonly requirementsMet = computed(() => {
+    const all = this.requirementFindings();
+    return { met: all.filter((f) => f.status === 'intact').length, total: all.length };
+  });
+  /** The order the arrow keys step through. */
+  readonly visibleFindings = computed(() => [...this.toCheck(), ...this.inOrder()]);
 
   /** The finding the document panel shows (its card, comments and document); 'file:<ref>' for a file that is no
    *  item of the advert. */
@@ -309,6 +321,10 @@ export class LocalHiringApplicantPage {
   });
 
   readonly pageTab = signal<'matching' | 'form'>('matching');
+  /** The requirements as a table: the whole list, or one requirement that no document shows. */
+  protected readonly showsTable = computed(
+    () => this.selectedKey() === 'requirements' || (!!this.selected() && this.isRequirementTile(this.selected()!.tile) && !this.panelTab()),
+  );
   readonly commentText = signal('');
   readonly posting = signal(false);
   readonly verifying = signal(false);
@@ -430,7 +446,7 @@ export class LocalHiringApplicantPage {
 
   readonly decisionOpen = signal(false);
   /** The panel, to read where the applicant stands and who is logged in. */
-  private readonly decision = viewChild(OracleDecisionComponent);
+  protected readonly decision = viewChild(OracleDecisionComponent);
 
   // ── Access by team: who may screen and review this applicant (utils/team.ts) ──
 
@@ -555,6 +571,16 @@ export class LocalHiringApplicantPage {
       this.focusOn(null);
     });
 
+    effect(() => {
+      const section = this.talk.context()?.section;
+      if (section) untracked(() => this.showSection(section));
+    });
+
+    // The confirm window closed, sent or cancelled: the drawer goes back to being closed.
+    effect(() => {
+      if (this.asking() && !this.decision()?.confirming()) this.asking.set(false);
+    });
+
     // A file the chat cites opens in the side panel, at the page cited.
     effect(() => {
       const cited = this.talk.citedFile();
@@ -571,11 +597,13 @@ export class LocalHiringApplicantPage {
     effect(() => {
       const findings = this.findings();
       const key = this.selectedKey();
-      if (!findings.length || key?.startsWith('file:')) return;
+      if (!findings.length || key?.startsWith('file:') || key === 'requirements') return;
       untracked(() => {
         const current = key ? findings.find((f) => f.key === key) : undefined;
         if (!current) {
-          this.select(findings.find((f) => f.status === 'missing') ?? findings.find((f) => f.status === 'review') ?? findings[0]);
+          const first = this.toCheck().find((f) => !f.verified) ?? this.visibleFindings()[0];
+          if (first) this.select(first);
+          else this.showRequirements();
           return;
         }
         const tab = this.tabOf(current);
@@ -637,7 +665,8 @@ export class LocalHiringApplicantPage {
     this.found.set(true);
     this.selectedKey.set(null);
     this.panelTab.set(null);
-    this.filter.set(null);
+    this.asked.set(new Map());
+    this.asking.set(false);
     this.commentText.set('');
     this.pageTab.set('matching');
     this.applicant = null;
@@ -671,7 +700,7 @@ export class LocalHiringApplicantPage {
     return {
       spec: known(a.specialization) ? this.pick(a.specialization, a.specializationAr) : '',
       inst: known(a.institution) ? this.pick(a.institution, a.institutionAr) : '',
-      gpa: known(a.gpa) ? `${this.translationService.translate('applicantDetail.gpa')} ${this.pick(a.gpa, a.gpaAr)}` : '',
+      gpa: known(a.gpa) ? this.pick(a.gpa, a.gpaAr) : '',
     };
   }
 
@@ -1005,24 +1034,6 @@ export class LocalHiringApplicantPage {
     return 'rule' in tile ? 'review' : 'none';
   }
 
-  /** The findings of one section shown under the header's filter. */
-  shownIn(section: 'requirements' | 'documents'): Finding[] {
-    return this.visibleFindings().filter((f) => (section === 'requirements') === this.isRequirementTile(f.tile));
-  }
-
-  /** "x/y intact" under a section's title. */
-  sectionIntact(section: 'requirements' | 'documents'): { intact: number; total: number } {
-    const all = this.findings().filter((f) => (section === 'requirements') === this.isRequirementTile(f.tile));
-    return { intact: all.filter((f) => f.status === 'intact').length, total: all.length };
-  }
-
-  /** A count of the header: only that status in the lists; again, all of them. */
-  toggleFilter(status: FilterStatus) {
-    this.filter.set(this.filter() === status ? null : status);
-    const shown = this.visibleFindings();
-    if (shown.length && !shown.some((f) => f.key === this.selectedKey())) this.select(shown[0], true);
-  }
-
   /**
    * Shows a finding in the panel: its card, its comments and its document (a requirement shows the document its
    * value is read from, with that value selected).
@@ -1162,23 +1173,6 @@ export class LocalHiringApplicantPage {
     return this.translate('applicantPage.ai.computed', { missing: this.num(c.missing), review: this.num(c.review) });
   }
 
-  /** The AI match, and how many of the requirements and the documents are in order: a ring each. */
-  readonly rings = computed(() => {
-    const evaluated = this.evaluated();
-    const percent = evaluated ? Math.max(0, Math.min(100, Number(this.record()?.aiMatchPercent) || 0)) : 0;
-    const share = ({ intact, total }: { intact: number; total: number }) => (total ? intact / total : 0);
-    const requirements = this.sectionIntact('requirements');
-    const documents = this.sectionIntact('documents');
-    return {
-      text: evaluated ? `${this.num(percent)}%` : '–',
-      rings: [{ share: percent / 100, c: '1' }, { share: share(requirements), c: '2' }, { share: share(documents), c: '5' }],
-      parts: [
-        { c: '2', label: 'applicantPage.sections.requirements', ...requirements },
-        { c: '5', label: 'applicantPage.sections.documents', ...documents },
-      ],
-    };
-  });
-
   // ── The page's title: where the applicant sits in the job, and who they are ──
 
   readonly crumbs = computed<Crumb[]>(() => {
@@ -1191,11 +1185,6 @@ export class LocalHiringApplicantPage {
       ...place,
     ];
   });
-
-  subtitle(): string {
-    const { spec, inst, gpa } = this.facts();
-    return [spec, inst, gpa].filter(Boolean).join(this.translationService.isRtl() ? '، ' : ', ');
-  }
 
   // ── The documents as small sheets ──
 
@@ -1242,21 +1231,85 @@ export class LocalHiringApplicantPage {
 
   // ── The decision ──
 
-  /** The verdicts to choose from while the applicant waits for this person's screening; none otherwise. */
-  readonly verdictChoices = computed(() => {
-    const decision = this.decision();
-    if (!decision || !this.mayEdit() || decision.shownCard() !== 'screen') return [];
-    const ar = this.translationService.language() === 'ar';
-    const icon: Record<string, IconName> = { good: 'check', wait: 'clock', bad: 'close' };
-    return decision.verdicts.map((v) => ({
-      value: v.value, label: ar ? v.ar : v.en, hint: ar ? v.hintAr : v.hintEn, icon: icon[v.tone] || 'check', on: decision.choice() === v.value,
-    }));
+  // ── The verdict bar: it fills in the screening and review panel (oracle-decision) and asks it to confirm ──
+
+  /** Documents to ask the applicant for, by finding: they go into the note for the reviewer. */
+  protected readonly asked = signal<ReadonlyMap<string, string>>(new Map());
+  /** Only the panel's confirm window is showing. */
+  protected readonly asking = signal(false);
+
+  protected readonly barCard = computed(() => {
+    const card = this.decision()?.shownCard() ?? 'loading';
+    return !this.mayEdit() && (card === 'screen' || card === 'review') ? 'watch' : card;
   });
 
-  /** A verdict chosen on the card: the panel opens with it, to write the comment and send it. */
-  chooseVerdict(value: string) {
-    this.decision()?.choose(value);
-    this.decisionOpen.set(true);
+  protected askFor(f: Finding): void {
+    const decision = this.decision();
+    if (!decision) return;
+    decision.choose('Correct Personal Data');
+    this.setAsked(new Map(this.asked()).set(f.key, this.docTile(f).doc.title));
+  }
+
+  protected dontAskFor(f: Finding): void {
+    const next = new Map(this.asked());
+    next.delete(f.key);
+    this.setAsked(next);
+  }
+
+  private setAsked(next: ReadonlyMap<string, string>): void {
+    const decision = this.decision();
+    if (!decision) return;
+    const note = decision.comment().trim();
+    const own = !!note && !note.startsWith(ASK_PREFIX);
+    this.asked.set(next);
+    if (own) return;
+    decision.comment.set(next.size ? `${ASK_PREFIX}${[...next.values()].join(', ')}.` : '');
+    if (!next.size && decision.choice() === 'Correct Personal Data') decision.clear();
+  }
+
+  protected send(): void {
+    const decision = this.decision();
+    if (!decision?.canSend()) return;
+    decision.confirming.set('screen');
+    this.asking.set(true);
+  }
+
+  protected review(action: 'A' | 'SB'): void {
+    const decision = this.decision();
+    if (!decision?.canReview()) return;
+    void decision.openReview(action);
+    this.asking.set(true);
+  }
+
+  /** The line under "Your verdict": what stops the send, else what is left to look at. */
+  protected readonly verdictHint = computed((): { text: string; bad: boolean } => {
+    const decision = this.decision();
+    if (!decision) return { text: '', bad: false };
+    const line = (key: string, params?: Record<string, string>, bad = false) => ({ text: this.translate(`applicantPage.bar.${key}`, params), bad });
+    if (decision.choice()) {
+      if (decision.previewError()) return { text: decision.previewError(), bad: true };
+      if (decision.commentNotEnglish()) return { text: decision.englishOnly(), bad: true };
+      const preview = decision.preview();
+      if (preview && !preview.sendingEnabled) return line('off', undefined, true);
+      if (!decision.comment().trim()) return line('writeNote');
+    }
+    const state = decision.state();
+    if (state?.stage === 'sentBack') return line('sentBack', { comment: state.review?.comment || '' }, true);
+    if (this.asked().size) return line('asks', { n: this.num(this.asked().size) });
+    const left = this.toCheck().filter((f) => !f.verified).length;
+    return left ? line('left', { n: this.num(left) }) : line('checked');
+  });
+
+  /** The word under a name in the list. */
+  protected railWord(f: Finding): string {
+    if (this.asked().has(f.key)) return this.translate('applicantPage.rail.asked');
+    if (f.verified) return this.translate('applicantPage.rail.accepted');
+    return this.isRequirementTile(f.tile) ? this.requirementWord(f.tile) : this.documentWord(f.tile);
+  }
+
+  protected railMark(f: Finding): { icon: IconName; tone: string } {
+    if (this.asked().has(f.key)) return { icon: 'clock', tone: 'good' };
+    return { icon: this.iconOf(f.status), tone: this.toneOf(f.status) };
   }
 
   /** The AI verdict's colour in the page's colour language. */
@@ -1278,12 +1331,6 @@ export class LocalHiringApplicantPage {
     return time || label ? { time, label, tone } : null;
   }
 
-  readonly filterStatuses: FilterStatus[] = ['intact', 'review', 'missing'];
-
-  countOf(status: FilterStatus): number {
-    return this.counts()[status];
-  }
-
   /** A finding's tile as the kind it is, for the template. */
   reqTile(f: Finding): RequirementTile {
     return f.tile as RequirementTile;
@@ -1301,11 +1348,6 @@ export class LocalHiringApplicantPage {
   }
 
   /** A section has no finding under the filter: it says so. */
-  filterLabel(): string {
-    const filter = this.filter();
-    return this.translate(filter ? `applicantPage.filter.${filter}` : 'applicantPage.filter.all');
-  }
-
   isRequirementTile(tile: RequirementTile | DocumentTile): tile is RequirementTile {
     return 'rule' in tile;
   }
@@ -1654,7 +1696,22 @@ export class LocalHiringApplicantPage {
 
   /** Shows the part of the page a section is on: the form is a tab of the page, the rest is on the matching tab. */
   private showSection(section: TalkSection): void {
-    this.pageTab.set(section === 'form' ? 'form' : 'matching');
+    if (section === 'requirements') {
+      if (!this.showsTable()) this.showRequirements();
+      this.pageTab.set('matching');
+    } else {
+      this.pageTab.set(section === 'form' ? 'form' : 'matching');
+    }
+  }
+
+  /** Every requirement as a table, in place of a document. */
+  protected showRequirements(): void {
+    this.pageTab.set('matching');
+    this.selectedKey.set('requirements');
+    this.commentText.set('');
+    this.panelTab.set(null);
+    this.pendingIssue = null;
+    this.closeDocument();
   }
 
   /** The element a focus points at: its row, else its section. */

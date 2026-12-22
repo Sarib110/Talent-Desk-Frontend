@@ -550,28 +550,28 @@ export class OracleDecisionComponent implements OnInit {
 
   // The screener's card.
   readonly choice = signal<Verdict | null>(null);
-  protected readonly reason = signal('');
-  protected readonly comment = signal('');
-  protected readonly preview = signal<OraclePreview | null>(null);
-  protected readonly previewError = signal('');
+  readonly reason = signal('');
+  readonly comment = signal('');
+  readonly preview = signal<OraclePreview | null>(null);
+  readonly previewError = signal('');
   protected readonly previewLoading = signal(false);
   private previewRead = 0;
   /** "Screen again" after a verdict of More information needed was approved. */
   protected readonly rescreen = signal(false);
 
   // The reviewer's card.
-  protected readonly reviewComment = signal('');
+  readonly reviewComment = signal('');
   protected readonly reviewPreview = signal<OraclePreview | null>(null);
   protected readonly reviewPreviewError = signal('');
   protected readonly reviewPreviewLoading = signal(false);
   private reviewRead = 0;
 
-  protected readonly sending = signal(false);
-  protected readonly confirming = signal<'screen' | ReviewAction | null>(null);
+  readonly sending = signal(false);
+  readonly confirming = signal<'screen' | ReviewAction | null>(null);
   protected readonly history = signal<OracleRequestRow[]>([]);
   protected readonly historyOpen = signal(false);
 
-  protected readonly state = computed<ReviewState | null>(() => this.record().reviewState || null);
+  readonly state = computed<ReviewState | null>(() => this.record().reviewState || null);
   protected readonly oracleStatus = computed(() => oracleStatusOf(this.record()));
 
   /** Where the applicant stands, with what it means (utils/status-info.ts). */
@@ -606,7 +606,7 @@ export class OracleDecisionComponent implements OnInit {
     return card;
   });
 
-  protected gateText(role: TeamRole): string {
+  gateText(role: TeamRole): string {
     const names = role === 'screener' ? this.screenerNames() : this.reviewerNames();
     const kind = role === 'screener' ? 'screen' : 'review';
     return names.length
@@ -698,7 +698,7 @@ export class OracleDecisionComponent implements OnInit {
     return [steps['ai'], steps['screener'], steps['review'], steps['result']];
   });
 
-  protected readonly reasons = computed(() => {
+  readonly reasons = computed(() => {
     const seen = new Set<string>();
     return (this.lookups()?.unsuitable_reasons || []).filter((r) => {
       if (!r.english || seen.has(r.english)) return false;
@@ -828,7 +828,7 @@ export class OracleDecisionComponent implements OnInit {
     return lines;
   });
 
-  protected readonly canSend = computed(
+  readonly canSend = computed(
     () =>
       !!this.choice() &&
       !this.sending() &&
@@ -841,15 +841,15 @@ export class OracleDecisionComponent implements OnInit {
       (this.choice() !== 'Unsuitable' || !!this.reason()),
   );
 
-  protected readonly canReview = computed(
+  readonly canReview = computed(
     () => !this.sending() && !!this.reviewComment().trim() && !this.reviewCommentNotEnglish(),
   );
 
   /** Oracle refuses a comment with Arabic letters (the backend's writeback check): the panel says so before Send. */
-  protected readonly commentNotEnglish = computed(() => ARABIC_LETTERS.test(this.comment()));
-  protected readonly reviewCommentNotEnglish = computed(() => ARABIC_LETTERS.test(this.reviewComment()));
+  readonly commentNotEnglish = computed(() => ARABIC_LETTERS.test(this.comment()));
+  readonly reviewCommentNotEnglish = computed(() => ARABIC_LETTERS.test(this.reviewComment()));
 
-  protected englishOnly(): string {
+  englishOnly(): string {
     return this.tx(
       'Oracle takes comments in English only: write this comment in English.',
       'يقبل Oracle التعليقات بالإنجليزية فقط: اكتب هذا التعليق بالإنجليزية.',
@@ -933,7 +933,7 @@ export class OracleDecisionComponent implements OnInit {
     return this.tx('Sent back to screening', 'أُعيد إلى الفرز') + (parts ? ` ${parts}` : '');
   });
 
-  protected readonly sentByLine = computed(() => {
+  readonly sentByLine = computed(() => {
     const screening = this.state()?.screening;
     const who = this.who(screening?.by);
     const at = this.when(screening?.at);
@@ -1095,7 +1095,7 @@ export class OracleDecisionComponent implements OnInit {
   }
 
   /** A screening verdict in the pages' words ("Correct Personal Data" is "More information needed"). */
-  protected verdictName(status: string | null | undefined): string {
+  verdictName(status: string | null | undefined): string {
     return verdictInfo(status, this.i18n.language()).label;
   }
 
@@ -1170,12 +1170,12 @@ export class OracleDecisionComponent implements OnInit {
     void this.readPreview();
   }
 
-  protected setReason(value: string) {
+  setReason(value: string) {
     this.reason.set(value);
     void this.readPreview();
   }
 
-  protected clear() {
+  clear() {
     this.choice.set(null);
     this.reason.set('');
     this.comment.set('');
@@ -1226,7 +1226,7 @@ export class OracleDecisionComponent implements OnInit {
     }
   }
 
-  protected async openReview(action: ReviewAction) {
+  async openReview(action: ReviewAction) {
     if (!this.reviewComment().trim()) return;
     this.confirming.set(action);
     const read = ++this.reviewRead;

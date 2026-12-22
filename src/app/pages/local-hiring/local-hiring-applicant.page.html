@@ -1,26 +1,37 @@
 <div class="min-h-screen flex flex-col bg-[var(--bg-app)] text-[var(--text-primary)] w-full max-w-full overflow-x-clip min-w-0">
   <app-top-band [overlap]="true">
-    <!-- On the band: who the applicant is, the applicants before and after, the advert, the conversations. -->
-    <app-person-head class="talk-keep" [name]="applicant?.name || ''" [subtitle]="subtitle()" [crumbs]="crumbs()">
-      @if (record() && !mayEdit()) {
-        <app-view-only-tag />
-      }
-      @if (pager(); as pg) {
-        <span class="inline-flex gap-2" [attr.title]="'applicantPage.pager.hint' | translate" data-pager>
-          <button type="button" class="td-btn td-btn--glass td-btn--icon" (click)="goTo(pg.prev)" [disabled]="!pg.prev" [attr.aria-label]="'applicantPage.pager.prev' | translate"><app-icon name="back" /></button>
-          <button type="button" class="td-btn td-btn--glass td-btn--icon" (click)="goTo(pg.next)" [disabled]="!pg.next" [attr.aria-label]="'applicantPage.pager.next' | translate"><app-icon name="next" /></button>
-        </span>
-      }
-      <button type="button" class="td-btn td-btn--glass" [class.is-open]="talk.tab() === 'chats'" [attr.aria-pressed]="talk.tab() === 'chats'" (click)="talk.openChats()" [title]="'talk.conversations' | translate">
-        <app-icon name="chat" /><span class="hidden sm:inline">{{ 'talk.conversations' | translate }}</span>
-      </button>
-      @if (job()?.hasAnnouncement) {
-        <button type="button" class="td-btn td-btn--glass" (click)="advertExpanded.set(true)" data-open-advert><app-icon name="file" />{{ 'applicantPage.advertLink' | translate }}</button>
-      }
-    </app-person-head>
+    <!-- On the band: where the applicant sits, who they are in a line, and the applicants before and after. -->
+    <div class="head talk-keep">
+      <div class="min-w-0">
+        <app-page-crumbs [items]="crumbs()" data-crumbs />
+        <h1 dir="auto">{{ applicant?.name || '…' }}</h1>
+      </div>
+      <dl class="strip">
+        @if (facts().spec) { <div><dt>{{ 'applicantPage.facts.field' | translate }}</dt><dd dir="auto">{{ facts().spec }}</dd></div> }
+        @if (facts().gpa) { <div><dt>{{ 'applicantPage.facts.gpa' | translate }}</dt><dd dir="auto">{{ facts().gpa }}</dd></div> }
+        @if (appliedLabel()) { <div><dt>{{ 'applicantPage.chips.applied' | translate }}</dt><dd>{{ appliedLabel() }}</dd></div> }
+        @if (record()) {
+          <div [title]="verdictOf().hint" data-verdict><dt>{{ 'applicantPage.match.title' | translate }}</dt>
+            <dd>{{ evaluated() ? num(record()!.aiMatchPercent) : verdictOf().label }}</dd></div>
+        }
+      </dl>
+      <div class="actions">
+        @if (record() && !mayEdit()) { <app-view-only-tag /> }
+        <app-talk-actions [context]="null" />
+        @if (job()?.hasAnnouncement) {
+          <button type="button" class="td-btn td-btn--glass" (click)="advertExpanded.set(true)" data-open-advert><app-icon name="file" />{{ 'applicantPage.advertLink' | translate }}</button>
+        }
+        @if (pager(); as pg) {
+          <span class="inline-flex gap-2" [attr.title]="'applicantPage.pager.hint' | translate" data-pager>
+            <button type="button" class="td-btn td-btn--glass td-btn--icon" (click)="goTo(pg.prev)" [disabled]="!pg.prev" [attr.aria-label]="'applicantPage.pager.prev' | translate"><app-icon name="back" /></button>
+            <button type="button" class="td-btn td-btn--glass td-btn--icon" (click)="goTo(pg.next)" [disabled]="!pg.next" [attr.aria-label]="'applicantPage.pager.next' | translate"><app-icon name="next" /></button>
+          </span>
+        }
+      </div>
+    </div>
   </app-top-band>
 
-  <div class="app-content relative -mt-[76px] flex-1 px-4 sm:px-6 lg:px-8 pb-24 max-w-full">
+  <div class="app-content relative -mt-[76px] flex-1 px-4 sm:px-6 lg:px-8 max-w-full">
   <div class="layout" [class.is-expanded]="talk.panelExpanded()">
     @if (showsPanel()) {
       <app-talk-panel class="panel" />
@@ -36,364 +47,267 @@
 
     <!-- Hidden rather than removed behind the conversations, so the open document stays open. -->
     <div class="detail-wrap" [hidden]="talk.tab() !== 'results' || !found()">
-    <div class="detail">
-      <!-- How well the applicant fits: the AI match, the advert's requirements, and the application itself. -->
-      <div class="fit td-stack">
-        <section class="td-panel td-pad talk-keep">
-          <div class="td-head">
-            <h2 class="td-title">{{ 'applicantPage.match.title' | translate }}</h2>
-            @if (record()) {
-              <span class="td-chip cursor-help" [attr.data-tone]="verdictOf().tone" [attr.title]="verdictOf().hint" data-verdict>{{ verdictOf().label }}</span>
-            }
-          </div>
-          @let match = rings();
-          <app-rings class="my-4" [rings]="match.rings" [text]="match.text" data-ring />
-          <div class="td-facts">
-            @for (part of match.parts; track part.c) {
-              <div>
-                <span class="part"><span class="td-dot" [attr.data-c]="part.c"></span>{{ part.label | translate }}</span>
-                <span class="td-note"><b class="part-count">{{ num(part.intact) }}</b> {{ 'applicantPage.match.of' | translate: { n: num(part.total) } }}</span>
-              </div>
-            }
-          </div>
-          @if (counts().total) {
-            <div class="counts" role="group" [attr.aria-label]="'applicantPage.filter.title' | translate">
-              @for (s of filterStatuses; track s) {
-                <button type="button" class="count" [class.is-on]="filter() === s" [attr.aria-pressed]="filter() === s"
-                  [title]="(filter() === s ? 'applicantPage.filter.clear' : 'applicantPage.filter.only') | translate: { name: ('applicantPage.count.' + s | translate) }"
-                  [disabled]="!countOf(s) && filter() !== s" (click)="toggleFilter(s)" [attr.data-count]="s">
-                  <span [class]="'count-word td-ink-' + toneOf(s)"><app-icon [name]="iconOf(s)" [size]="14" />{{ 'applicantPage.count.' + s | translate }}</span>
-                  <b>{{ num(countOf(s)) }}</b>
-                </button>
-              }
-            </div>
+    <div class="td-panel desk">
+      <!-- What to look at. -->
+      <nav class="rail talk-keep" data-section="attachments" [class.talk-focused]="focuses('attachments')" [attr.aria-label]="'applicantPage.sections.documents' | translate">
+        @if (!sections()) {
+          @for (n of [1, 2, 3, 4]; track n) { <div class="sk" aria-hidden="true"></div> }
+        } @else {
+          @if (toCheck().length) { <h2>{{ 'applicantPage.rail.toCheck' | translate: { n: num(toCheck().length) } }}</h2> }
+          @for (f of toCheck(); track f.key) {
+            <ng-container *ngTemplateOutlet="item; context: { $implicit: f }" />
           }
-          @if (uncheckedOracleFiles() > 0 || checkingFiles()) {
-            <button type="button" class="td-btn td-btn--sm td-btn--block mt-3" [disabled]="checkingFiles() || uploadingDocId() !== null"
-              [title]="'applicantPage.checkFilesHint' | translate" (click)="checkOracleFiles()" data-check-oracle-files>
-              @if (checkingFiles()) {
-                <app-icon name="sync" class="animate-spin" />{{ 'applicantPage.checking' | translate }}
-              } @else {
-                <img [src]="aiIcon" alt="" class="w-4 h-4" />{{ 'applicantPage.checkFiles' | translate: { n: num(uncheckedOracleFiles()) } }}
-              }
+          <h2>{{ 'applicantPage.rail.inOrder' | translate }}</h2>
+          @for (f of inOrder(); track f.key) {
+            <ng-container *ngTemplateOutlet="item; context: { $implicit: f }" />
+          }
+          @if (requirementsMet(); as r) {
+            <button type="button" class="item" [class.is-on]="pageTab() === 'matching' && selectedKey() === 'requirements'" (click)="showRequirements()" data-requirements-item>
+              <app-icon [name]="r.met === r.total ? 'check' : 'warn'" [class]="r.met === r.total ? 'td-ink-good' : 'td-ink-wait'" />
+              <span><b>{{ 'applicantPage.sections.requirements' | translate }}</b>
+                <span class="why">{{ (!r.total ? 'applicantPage.rail.none' : r.met === r.total ? 'applicantPage.rail.allMet' : 'applicantPage.rail.someMet') | translate: { n: num(r.total), met: num(r.met) } }}</span></span>
             </button>
           }
-        </section>
-
-        <!-- The specializations the vacancy's description lists; the applicant's own one is ticked. -->
-        @if (record()?.specializations; as sp) {
-          <section data-section="specialization" class="td-panel td-pad">
-            <div class="td-head">
-              <h2 class="td-title">{{ 'applicantPage.specialization.title' | translate }}</h2>
-              <span class="td-note">{{ 'applicantPage.specialization.accepted' | translate: { n: num(sp.items.length) } }}</span>
-            </div>
-            <div class="flex flex-wrap gap-1.5 mt-3">
-              @for (item of sp.items; track $index) {
-                <span class="td-chip spec" [attr.data-tone]="sp.match === $index ? 'good' : null" dir="auto" data-spec-chip>
-                  @if (sp.match === $index) { <app-icon name="check" [size]="14" /> }{{ item }}
-                </span>
-              }
-            </div>
-            <!-- The applicant's major in Oracle, and whether it is on the list. -->
-            <p class="td-note mt-3" [class.td-ink-bad]="sp.match !== null && sp.match < 0" data-spec-line>
-              @if (!sp.major) {
-                {{ 'applicantPage.specialization.noMajor' | translate }}
-              } @else if (sp.match === null) {
-                {{ 'applicantPage.specialization.notCompared' | translate: { major: sp.major } }}
-              } @else if (sp.match >= 0) {
-                {{ 'applicantPage.specialization.matches' | translate: { major: sp.major } }}
-              } @else {
-                {{ 'applicantPage.specialization.notListed' | translate: { major: sp.major } }}
-              }
-            </p>
-          </section>
+          @for (tab of otherFiles(); track tab.ref) {
+            <button type="button" class="item" [class.is-on]="pageTab() === 'matching' && selectedKey() === 'file:' + tab.ref" (click)="openFile(tab)" data-other-file>
+              <app-icon name="file" />
+              <span><b>{{ tab.title }}</b><span class="why">{{ (applicant?.fromHr ? 'applicantPage.sections.moreFromOracle' : 'applicantPage.sections.moreFiles') | translate }}</span></span>
+            </button>
+          }
         }
-
-        <section data-section="requirements" class="td-panel td-pad" [class.talk-focused]="focuses('requirements')">
-          <div class="td-head">
-            <h2 class="td-title">{{ 'applicantPage.sections.requirements' | translate }}</h2>
-            @if (!focuses('requirements')) {
-              <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askRequirements()"
-                [attr.aria-label]="'talk.askAbout' | translate: { name: ('applicantPage.sections.requirements' | translate) }"
-                [title]="'talk.askAbout' | translate: { name: ('applicantPage.sections.requirements' | translate) }"></button>
-            }
-          </div>
-          @if (sections(); as s) {
-            @if (!s.requirements.length) {
-              <p class="td-note mt-2" data-no-requirements>{{ 'applicantPage.sections.noRequirements' | translate }} {{ (applicant?.fromHr ? 'applicantPage.sections.noRequirementsHr' : 'applicantPage.sections.noRequirementsApp') | translate }}</p>
-            } @else if (!shownIn('requirements').length) {
-              <p class="td-note mt-2">{{ 'applicantPage.filter.none' | translate: { name: filterLabel() } }}</p>
+        <button type="button" class="item" [class.is-on]="pageTab() === 'form'" (click)="pageTab.set('form')" data-page-tab="form">
+          <app-icon name="edit" />
+          <span><b>{{ (applicant?.fromHr ? 'applicantPage.tabs.formHr' : 'applicantPage.tabs.form') | translate }}</b></span>
+        </button>
+        @if (uncheckedOracleFiles() > 0 || checkingFiles()) {
+          <button type="button" class="td-btn td-btn--sm check-files" [disabled]="checkingFiles() || uploadingDocId() !== null"
+            [title]="'applicantPage.checkFilesHint' | translate" (click)="checkOracleFiles()" data-check-oracle-files>
+            @if (checkingFiles()) {
+              <app-icon name="sync" class="animate-spin" />{{ 'applicantPage.checking' | translate }}
             } @else {
-              <div class="reqs">
-              @for (f of shownIn('requirements'); track f.key) {
-                @let t = reqTile(f);
-                @let ref = tileRowRef(t);
-                <div class="req" [attr.data-status]="f.status" [attr.data-finding]="f.key" [attr.data-row]="ref"
-                  [class.is-on]="selectedKey() === f.key" [class.talk-row-focused]="focusedRow('requirements') === ref"
-                  role="button" tabindex="0" (click)="open(f)" (keydown.enter)="$event.target === $event.currentTarget && open(f)">
-                  <span class="td-mark round" [attr.data-tone]="toneOf(f.status)"
-                    [attr.data-edit-target]="t.row ? requirementTargetId(t.row, t.rowIndex, 'requirement_status') : null"
-                    [class.report-spotlit]="t.row && isSpotlit(requirementTargetId(t.row, t.rowIndex, 'requirement_status'))"
-                    [class.talk-applied]="t.row && isApplied(requirementTargetId(t.row, t.rowIndex, 'requirement_status'))"
-                    [attr.title]="requirementWord(t)"><app-icon [name]="iconOf(f.status)" [size]="14" /></span>
-                  <div class="min-w-0 flex-1">
-                    <div class="req-name" dir="auto">{{ tileLabel(t) }}</div>
-                    <div class="td-note rounded" dir="auto"
-                      [attr.data-edit-target]="t.row ? requirementTargetId(t.row, t.rowIndex, 'requirement_result') : null"
-                      [class.report-spotlit]="t.row && isSpotlit(requirementTargetId(t.row, t.rowIndex, 'requirement_result'))"
-                      [class.talk-applied]="t.row && isApplied(requirementTargetId(t.row, t.rowIndex, 'requirement_result'))">{{ aiLine(f) }}</div>
-                    @if (f.verified) {
-                      <div class="verified"><app-icon name="check" [size]="13" />{{ 'applicantPage.verify.by' | translate: { name: f.verified.by } }}</div>
-                    }
-                  </div>
-                  @if (f.comments.length) {
-                    <span class="notes-count" [title]="'applicantPage.comments.count' | translate: { n: num(f.comments.length) }"><app-icon name="chat" [size]="14" />{{ num(f.comments.length) }}</span>
-                  }
-                </div>
-              }
-              </div>
+              <img [src]="aiIcon" alt="" class="w-4 h-4" />{{ 'applicantPage.checkFiles' | translate: { n: num(uncheckedOracleFiles()) } }}
             }
-          } @else {
-            @for (n of [1, 2, 3]; track n) {
-              <div class="sk" aria-hidden="true"></div>
-            }
-          }
-        </section>
-
-        <!-- The application: when it came, its number, and when Oracle was last read. -->
-        @if (applicant) {
-          <section class="td-panel td-pad">
-            <h2 class="td-title">{{ 'applicantPage.application.title' | translate }}</h2>
-            <dl class="td-facts mt-2">
-              <div><dt>{{ 'applicantPage.chips.applied' | translate }}</dt><dd>{{ appliedLabel() || '–' }}</dd></div>
-              @if (applicant.applicantNumber) {
-                <div [attr.title]="kindOf().label"><dt>{{ 'applicantDetail.form.applicantNumber' | translate }}</dt><dd>{{ applicant.applicantNumber }}</dd></div>
-              }
-              @if (syncChip(); as sc) {
-                <div [attr.title]="record()?.oracleNote || null" data-sync-chip>
-                  <dt>{{ 'applicantPage.chips.oracleSync' | translate }}</dt>
-                  <dd>{{ sc.time }}@if (sc.label) { <span [class]="'block ' + (sc.tone === 'good' ? 'td-ink-good' : sc.tone === 'bad' ? 'td-ink-bad' : sc.tone === 'check' ? 'td-ink-wait' : '')">{{ sc.label }}</span> }</dd>
-                </div>
-              }
-            </dl>
-          </section>
+          </button>
         }
-      </div>
+      </nav>
 
-      <!-- The documents as small sheets, and the open one with what the AI read marked on it. -->
-      <div class="paper talk-keep" data-side>
-        <section class="td-panel paper-top" data-section="attachments" [class.talk-focused]="focuses('attachments')">
-          <div class="td-thumbs">
-            @if (sections()) {
-              @for (f of shownIn('documents'); track f.key) {
-                @let t = docTile(f);
-                @let ref = docTileRef(t);
-                <button type="button" class="td-thumb" [attr.data-finding]="f.key" [attr.data-row]="ref" [attr.data-status]="f.status"
-                  [class.is-on]="pageTab() === 'matching' && selectedKey() === f.key" [class.talk-row-focused]="focusedRow('attachments') === ref"
-                  [title]="tileLabel(t) + ' · ' + documentWord(t)" (click)="open(f)">
-                  <span class="td-thumb-sheet">
-                    <app-doc-thumb [kind]="kindOfDocument(t.att, t.doc.title, !!(t.att && fileState(t.att) !== 'none'))" />
-                    <span class="td-mark" [attr.data-tone]="toneOf(f.status)"><app-icon [name]="iconOf(f.status)" [size]="13" /></span>
-                  </span>
-                  <span class="td-thumb-label">{{ tileLabel(t) }}</span>
-                </button>
+      <!-- The open document, the requirements, or the form. -->
+      <section class="viewer talk-keep" data-side>
+        <div class="viewer-bar">
+          <b>{{ pageTab() === 'form' ? ('applicantDetail.form.title' | translate) : showsTable() ? ('applicantPage.sections.requirements' | translate) : panelTab()?.title || (selected() ? tileLabel(selected()!.tile) : '') }}</b>
+          @if (pageTab() === 'matching' && panelTab(); as tab) {
+            <div class="viewer-tools">
+              @if (viewerPdf() && !viewerPlain()) {
+                <button type="button" class="tool" (click)="zoomOutViewer()" [attr.aria-label]="'applicantPage.viewer.zoomOut' | translate" [title]="'applicantPage.viewer.zoomOut' | translate"><app-icon name="minus" /></button>
+                <span class="zoom">{{ num(viewerZoom()) }}%</span>
+                <button type="button" class="tool" (click)="zoomInViewer()" [attr.aria-label]="'applicantPage.viewer.zoomIn' | translate" [title]="'applicantPage.viewer.zoomIn' | translate"><app-icon name="add" /></button>
               }
-              <!-- The applicant's files that are no item of the advert (more files from Oracle, extra copies). -->
-              @if (!filter()) {
-                @for (tab of otherFiles(); track tab.ref) {
-                  <button type="button" class="td-thumb" [class.is-on]="pageTab() === 'matching' && selectedKey() === 'file:' + tab.ref" (click)="openFile(tab)"
-                    [title]="(applicant?.fromHr ? 'applicantPage.sections.moreFromOracle' : 'applicantPage.sections.moreFiles') | translate" data-other-file>
-                    <app-doc-thumb [kind]="kindOfDocument(tab.att, tab.att.title, true)" />
-                    <span class="td-thumb-label">{{ tab.title }}</span>
-                  </button>
-                }
-              }
-            }
-            <button type="button" class="td-thumb" [class.is-on]="pageTab() === 'form'" (click)="pageTab.set('form')" data-page-tab="form">
-              <app-doc-thumb kind="form" />
-              <span class="td-thumb-label">{{ (applicant?.fromHr ? 'applicantPage.tabs.formHr' : 'applicantPage.tabs.form') | translate }}</span>
-            </button>
-          </div>
-        </section>
-
-        <div class="td-tray paper-body" [hidden]="pageTab() !== 'matching'" data-doc-pane>
-          @if (panelTab(); as tab) {
-            <div class="doc-bar">
-              <span class="doc-name" [title]="tab.att.fileName || tab.title">{{ tab.att.fileName || tab.title }}</span>
-              <div class="doc-tools">
-                @if (viewerPdf() && !viewerPlain()) {
-                  <button type="button" class="tool" (click)="zoomOutViewer()" [attr.aria-label]="'applicantPage.viewer.zoomOut' | translate" [title]="'applicantPage.viewer.zoomOut' | translate"><app-icon name="minus" /></button>
-                  <span class="zoom">{{ num(viewerZoom()) }}%</span>
-                  <button type="button" class="tool" (click)="zoomInViewer()" [attr.aria-label]="'applicantPage.viewer.zoomIn' | translate" [title]="'applicantPage.viewer.zoomIn' | translate"><app-icon name="add" /></button>
-                }
-                <button type="button" class="tool" (click)="viewerExpanded.set(true)" [attr.aria-label]="'applicantPage.viewer.open' | translate" [title]="'applicantPage.viewer.open' | translate" data-viewer-open><app-icon name="search" /></button>
-                <button type="button" class="tool" [disabled]="downloading()" (click)="downloadDocument(viewerUrls().download, tab.att.fileName || tab.title)" [attr.aria-label]="'fileViewer.download' | translate" [title]="'fileViewer.download' | translate"><app-icon name="download" /></button>
-                <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askDocument(tab.att, tab.index, tab.extra)"
-                  [attr.aria-label]="'talk.askAbout' | translate: { name: tab.title }" [title]="'talk.askAbout' | translate: { name: tab.title }"></button>
-              </div>
-            </div>
-            <div class="doc-body">
-              @if (viewerLoading()) {
-                <div class="doc-state"><span class="spinner"></span>{{ 'applicantPage.viewer.loading' | translate }}</div>
-              } @else if (viewerPlain() || !viewerPdf()) {
-                <div class="doc-state">
-                  <span>{{ 'applicantPage.viewer.plain' | translate }}</span>
-                  <button type="button" class="td-btn td-btn--sm" (click)="viewerExpanded.set(true)">{{ 'applicantPage.viewer.open' | translate }}</button>
-                </div>
-              } @else {
-                <app-pdf-highlight-viewer
-                  class="w-full min-w-0"
-                  [src]="viewerPdf()"
-                  [zoom]="viewerZoom()"
-                  [page]="viewerPage()"
-                  [highlights]="activeHighlights()"
-                  [otherHighlights]="otherHighlights()"
-                  (zoomRequest)="setViewerZoom($event)"
-                  (maxZoomChange)="viewerMaxZoom.set($event)" />
-              }
-            </div>
-          } @else {
-            <div class="doc-state">
-              @if (selected(); as f) {
-                <app-doc-thumb kind="none" />
-                <span>{{ (isRequirementTile(f.tile) ? 'applicantPage.panel.noEvidence' : 'applicantPage.panel.noFile') | translate }}</span>
-                @if (selectedDocument()) { <ng-container *ngTemplateOutlet="upload" /> }
-              } @else if (sections() && !counts().total) {
-                <span>{{ 'applicantPage.sections.noDocuments' | translate }}</span>
-              } @else {
-                <span>{{ 'applicantPage.panel.pick' | translate }}</span>
-              }
+              <button type="button" class="tool" (click)="viewerExpanded.set(true)" [attr.aria-label]="'applicantPage.viewer.open' | translate" [title]="'applicantPage.viewer.open' | translate" data-viewer-open><app-icon name="search" /></button>
+              <button type="button" class="tool" [disabled]="downloading()" (click)="downloadDocument(viewerUrls().download, tab.att.fileName || tab.title)" [attr.aria-label]="'fileViewer.download' | translate" [title]="'fileViewer.download' | translate"><app-icon name="download" /></button>
             </div>
           }
         </div>
 
-        <!-- The application form, as the applicant filled it in (and Oracle's own details for an applicant from Oracle). -->
-        @if (pageTab() === 'form') {
-          <section class="td-panel td-pad form-card" data-section="form" [class.talk-focused]="focuses('form')">
-            <div class="td-head">
-              <div>
-                <h2 class="td-title">{{ 'applicantDetail.form.title' | translate }}</h2>
-                @if (hrReadAt()) {
-                  <p class="td-note">{{ 'applicantPage.form.readAt' | translate: { when: hrReadAt() } }}</p>
+        <div class="viewer-body" data-doc-pane>
+          @if (pageTab() === 'form') {
+            <div class="sheet form-card" data-section="form" [class.talk-focused]="focuses('form')">
+              <dl class="td-facts form-grid">
+                @if (applicant?.applicantNumber) { <div [attr.title]="kindOf().label"><dt>{{ 'applicantDetail.form.applicantNumber' | translate }}</dt><dd>{{ applicant!.applicantNumber }}</dd></div> }
+                @if (syncChip(); as sc) {
+                  <div [attr.title]="record()?.oracleNote || null" data-sync-chip><dt>{{ 'applicantPage.chips.oracleSync' | translate }}</dt><dd>{{ sc.time }} {{ sc.label }}</dd></div>
+                }
+              </dl>
+              @if (hrReadAt()) { <p class="td-note mb-2">{{ 'applicantPage.form.readAt' | translate: { when: hrReadAt() } }}</p> }
+              <div class="form-grid">
+                @for (rows of [applicant?.leftFormFields || [], applicant?.rightFormFields || []]; track $index) {
+                  <dl class="td-facts">
+                    @for (row of rows; track $index) {
+                      <div>
+                        <dt>{{ row.labelKey | translate }}</dt>
+                        <dd class="rounded" [attr.data-edit-target]="formTargetId(row)" [class.report-spotlit]="isSpotlit(formTargetId(row))" [class.talk-applied]="isApplied(formTargetId(row))">{{ pick(row.value, row.valueAr) }}</dd>
+                      </div>
+                    }
+                  </dl>
                 }
               </div>
-              @if (!focuses('form')) {
-                <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askForm()"
-                  [attr.aria-label]="'talk.askAbout' | translate: { name: ('applicantDetail.form.title' | translate) }"
-                  [title]="'talk.askAbout' | translate: { name: ('applicantDetail.form.title' | translate) }"></button>
-              }
-            </div>
-            <div class="form-grid mt-3">
-              @for (rows of [applicant?.leftFormFields || [], applicant?.rightFormFields || []]; track $index) {
-                <dl class="td-facts">
-                  @for (row of rows; track $index) {
-                    <div>
-                      <dt>{{ row.labelKey | translate }}</dt>
-                      <dd class="rounded" [attr.data-edit-target]="formTargetId(row)" [class.report-spotlit]="isSpotlit(formTargetId(row))" [class.talk-applied]="isApplied(formTargetId(row))">{{ pick(row.value, row.valueAr) }}</dd>
-                    </div>
+              <!-- Oracle's own details the form rows leave out (applicants from Oracle) -->
+              @if (applicant?.oracleFormFields?.length) {
+                <h3 class="form-group" data-oracle-form>{{ 'applicantPage.form.fromOracle' | translate }}</h3>
+                <dl class="td-facts form-grid">
+                  @for (row of applicant!.oracleFormFields; track row.labelKey) {
+                    <div><dt>{{ row.labelKey | translate }}</dt><dd>{{ formValue(row) }}</dd></div>
                   }
                 </dl>
               }
             </div>
-            <!-- Oracle's own details the form rows leave out (applicants from Oracle) -->
-            @if (applicant?.oracleFormFields?.length) {
-              <h3 class="form-group" data-oracle-form>{{ 'applicantPage.form.fromOracle' | translate }}</h3>
-              <dl class="td-facts form-grid">
-                @for (row of applicant!.oracleFormFields; track row.labelKey) {
-                  <div><dt>{{ row.labelKey | translate }}</dt><dd>{{ formValue(row) }}</dd></div>
-                }
-              </dl>
+          } @else if (showsTable()) {
+            <div class="sheet" data-section="requirements" [class.talk-focused]="focuses('requirements')">
+              @if (!requirementFindings().length) {
+                <p class="td-note" data-no-requirements>{{ 'applicantPage.sections.noRequirements' | translate }} {{ (applicant?.fromHr ? 'applicantPage.sections.noRequirementsHr' : 'applicantPage.sections.noRequirementsApp') | translate }}</p>
+              } @else {
+                <div class="reqs">
+                  <div class="req head-row"><span>{{ 'applicantPage.table.requirement' | translate }}</span><span>{{ 'applicantPage.table.needed' | translate }}</span><span>{{ 'applicantPage.table.applicant' | translate }}</span></div>
+                  @for (f of requirementFindings(); track f.key) {
+                    @let t = reqTile(f);
+                    @let ref = tileRowRef(t);
+                    <button type="button" class="req" [attr.data-status]="f.status" [attr.data-finding]="f.key" [attr.data-row]="ref"
+                      [class.is-on]="selectedKey() === f.key" [class.talk-row-focused]="focusedRow('requirements') === ref" (click)="open(f)">
+                      <b dir="auto">{{ tileLabel(t) }}</b>
+                      <span class="needed" dir="auto">{{ pick(t.rule.rule, t.rule.ruleAr) }}</span>
+                      <span class="got">
+                        <span [class]="'td-ink-' + toneOf(f.status)" [title]="requirementWord(t)"
+                          [attr.data-edit-target]="t.row ? requirementTargetId(t.row, t.rowIndex, 'requirement_status') : null"
+                          [class.report-spotlit]="t.row && isSpotlit(requirementTargetId(t.row, t.rowIndex, 'requirement_status'))"
+                          [class.talk-applied]="t.row && isApplied(requirementTargetId(t.row, t.rowIndex, 'requirement_status'))"><app-icon [name]="iconOf(f.status)" [size]="16" /></span>
+                        <span dir="auto"
+                          [attr.data-edit-target]="t.row ? requirementTargetId(t.row, t.rowIndex, 'requirement_result') : null"
+                          [class.report-spotlit]="t.row && isSpotlit(requirementTargetId(t.row, t.rowIndex, 'requirement_result'))"
+                          [class.talk-applied]="t.row && isApplied(requirementTargetId(t.row, t.rowIndex, 'requirement_result'))">{{ aiLine(f) }}</span>
+                      </span>
+                    </button>
+                  }
+                </div>
+              }
+              <!-- The specializations the vacancy's description lists; the applicant's own one is ticked. -->
+              @if (record()?.specializations; as sp) {
+                <div class="spec-block" data-section="specialization">
+                  <b>{{ 'applicantPage.specialization.title' | translate }}</b>
+                  <div class="flex flex-wrap gap-1.5 mt-2">
+                    @for (item of sp.items; track $index) {
+                      <span class="td-chip spec" [attr.data-tone]="sp.match === $index ? 'good' : null" dir="auto" data-spec-chip>
+                        @if (sp.match === $index) { <app-icon name="check" [size]="14" /> }{{ item }}
+                      </span>
+                    }
+                  </div>
+                  <p class="td-note mt-2" [class.td-ink-bad]="sp.match !== null && sp.match < 0" data-spec-line>
+                    @if (!sp.major) {
+                      {{ 'applicantPage.specialization.noMajor' | translate }}
+                    } @else if (sp.match === null) {
+                      {{ 'applicantPage.specialization.notCompared' | translate: { major: sp.major } }}
+                    } @else if (sp.match >= 0) {
+                      {{ 'applicantPage.specialization.matches' | translate: { major: sp.major } }}
+                    } @else {
+                      {{ 'applicantPage.specialization.notListed' | translate: { major: sp.major } }}
+                    }
+                  </p>
+                </div>
+              }
+            </div>
+          } @else if (panelTab()) {
+            @if (viewerLoading()) {
+              <div class="doc-state"><span class="spinner"></span>{{ 'applicantPage.viewer.loading' | translate }}</div>
+            } @else if (viewerPlain() || !viewerPdf()) {
+              <div class="doc-state">
+                <span>{{ 'applicantPage.viewer.plain' | translate }}</span>
+                <button type="button" class="td-btn td-btn--glass" (click)="viewerExpanded.set(true)">{{ 'applicantPage.viewer.open' | translate }}</button>
+              </div>
+            } @else {
+              <app-pdf-highlight-viewer
+                class="w-full min-w-0"
+                [src]="viewerPdf()"
+                [zoom]="viewerZoom()"
+                [page]="viewerPage()"
+                [highlights]="activeHighlights()"
+                [otherHighlights]="otherHighlights()"
+                (zoomRequest)="setViewerZoom($event)"
+                (maxZoomChange)="viewerMaxZoom.set($event)" />
             }
-          </section>
-        }
-      </div>
+          } @else {
+            <div class="doc-state">
+              @if (selected(); as f) {
+                <span class="no-file"><app-icon name="file" [size]="36" /></span>
+                <span>{{ 'applicantPage.panel.noFile' | translate }}</span>
+                @if (selectedDocument()) { <ng-container *ngTemplateOutlet="upload" /> }
+              } @else {
+                <span>{{ (sections() && !counts().total ? 'applicantPage.sections.noDocuments' : 'applicantPage.panel.pick') | translate }}</span>
+              }
+            </div>
+          }
+        </div>
+      </section>
 
-      <!-- What a person decides: the open finding, the team's notes on it, and the verdict. -->
-      <div class="decide td-stack talk-keep">
+      <!-- What was found in it, and the team's notes. -->
+      <section class="found talk-keep">
         @if (identityConflict(); as conflict) {
-          <section class="td-panel td-pad" data-conflict>
-            <h2 class="td-title card-line"><app-icon name="warn" [size]="18" class="td-ink-wait" />{{ pick(conflict.label, conflict.labelAr) }}</h2>
-            <p class="td-note mt-2">{{ pick(conflict.value, conflict.valueAr) }}</p>
-          </section>
+          <div class="conflict" data-conflict>
+            <b><app-icon name="warn" [size]="16" />{{ pick(conflict.label, conflict.labelAr) }}</b>
+            <p>{{ pick(conflict.value, conflict.valueAr) }}</p>
+          </div>
         }
 
         @if (selected(); as f) {
-          @let nav = navigator();
-          <section class="td-panel td-pad" [attr.data-status]="f.status" data-finding-card>
-            <div class="flex items-start justify-between gap-3">
-              <h2 class="td-title card-line"><app-icon [name]="iconOf(f.status)" [size]="18" [class]="'td-ink-' + toneOf(f.status)" />{{ tileLabel(f.tile) }}</h2>
-              <div class="nav" [attr.title]="'applicantPage.nav.hint' | translate" data-navigator>
-                <button type="button" class="tool" (click)="step(-1)" [disabled]="nav.index <= 0" [attr.aria-label]="'applicantPage.nav.prev' | translate"><app-icon name="back" /></button>
-                <span>{{ num(nav.position) }} / {{ num(nav.total) }}</span>
-                <button type="button" class="tool" (click)="step(1)" [disabled]="nav.index >= nav.total - 1" [attr.aria-label]="'applicantPage.nav.next' | translate"><app-icon name="next" /></button>
-              </div>
-            </div>
-            @let doc = selectedDocument();
-            <p class="finding-line rounded" dir="auto"
-              [attr.data-edit-target]="doc ? documentTargetId(doc.att, doc.index, 'document_note') : null"
-              [class.report-spotlit]="doc && isSpotlit(documentTargetId(doc.att, doc.index, 'document_note'))"
-              [class.talk-applied]="doc && isApplied(documentTargetId(doc.att, doc.index, 'document_note'))">{{ aiLine(f) }}</p>
-            <div class="finding-foot">
-              <span class="td-chip" [attr.data-tone]="toneOf(f.status)"
-                [attr.data-edit-target]="doc ? documentTargetId(doc.att, doc.index, 'document_status') : null"
-                [class.report-spotlit]="doc && isSpotlit(documentTargetId(doc.att, doc.index, 'document_status'))"
-                [class.talk-applied]="doc && isApplied(documentTargetId(doc.att, doc.index, 'document_status'))">{{ isRequirementTile(f.tile) ? requirementWord(f.tile) : statusWord(f) }}</span>
-              @if (!isRequirementTile(f.tile) && !f.tile.required) {
-                <span class="td-chip" data-tone="line">{{ 'applicantPage.tile.optional' | translate }}</span>
-              }
-              @if (f.verified) {
-                <span class="verified"><app-icon name="check" [size]="13" />{{ 'applicantPage.verify.byAt' | translate: { name: f.verified.by, when: when(f.verified.at) } }}</span>
-              }
-            </div>
-            <div class="flex flex-wrap items-center gap-2 mt-4">
-              @if (mayEdit()) {
-                <button type="button" class="td-btn td-btn--sm" [class.is-on]="!!f.verified" [disabled]="verifying()"
-                  [title]="(f.verified ? 'applicantPage.verify.undoHint' : 'applicantPage.verify.hint') | translate" (click)="toggleVerify()" data-verify>
-                  <app-icon name="check" />{{ (f.verified ? 'applicantPage.verify.done' : 'applicantPage.verify.action') | translate }}
-                </button>
-              }
-              @if (doc && panelTab()) { <ng-container *ngTemplateOutlet="upload" /> }
+          @let doc = selectedDocument();
+          <div [attr.data-status]="f.status" data-finding-card>
+            <div class="title">
+              <h2>{{ tileLabel(f.tile) }}</h2>
               <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askSelected(f)"
                 [attr.aria-label]="'talk.askAbout' | translate: { name: tileLabel(f.tile) }" [title]="'talk.askAbout' | translate: { name: tileLabel(f.tile) }"></button>
             </div>
-          </section>
-        } @else if (panelTab(); as tab) {
-          <section class="td-panel td-pad" data-finding-card>
-            <h2 class="td-title card-line"><app-icon name="file" [size]="18" />{{ tab.title }}</h2>
+            <span class="td-chip mt-2" [attr.data-tone]="toneOf(f.status)"
+              [attr.data-edit-target]="doc ? documentTargetId(doc.att, doc.index, 'document_status') : null"
+              [class.report-spotlit]="doc && isSpotlit(documentTargetId(doc.att, doc.index, 'document_status'))"
+              [class.talk-applied]="doc && isApplied(documentTargetId(doc.att, doc.index, 'document_status'))">{{ isRequirementTile(f.tile) ? requirementWord(f.tile) : documentWord(f.tile) }}</span>
+            <p class="finding-line" dir="auto"
+              [attr.data-edit-target]="doc ? documentTargetId(doc.att, doc.index, 'document_note') : null"
+              [class.report-spotlit]="doc && isSpotlit(documentTargetId(doc.att, doc.index, 'document_note'))"
+              [class.talk-applied]="doc && isApplied(documentTargetId(doc.att, doc.index, 'document_note'))">{{ aiLine(f) }}</p>
+
+            @if (panelTab() && viewerIssues().length) {
+              <h3>{{ 'applicantPage.find.read' | translate }}</h3>
+              <ul class="read">
+                @for (issue of viewerIssues(); track $index) {
+                  <li><button type="button" [class.is-on]="activeIssue() === $index" [disabled]="!locatedIssues().has($index)" (click)="selectIssue($index)">
+                    <span dir="auto">{{ issue.label }}</span>
+                    <app-icon [name]="issue.severity === 'ok' ? 'check' : 'warn'" [size]="16" [class]="issue.severity === 'ok' ? 'td-ink-good' : issue.severity === 'critical' ? 'td-ink-bad' : 'td-ink-wait'" />
+                  </button></li>
+                }
+              </ul>
+            }
+
+            <div class="acts">
+              @if (asked().has(f.key)) {
+                <div class="done"><b>{{ 'applicantPage.rail.asked' | translate }}</b><button type="button" class="td-btn td-btn--sm" (click)="dontAskFor(f)">{{ 'applicantPage.find.undo' | translate }}</button></div>
+              } @else if (f.verified) {
+                <div class="done"><b>{{ 'applicantPage.verify.byAt' | translate: { name: f.verified.by, when: when(f.verified.at) } }}</b>
+                  @if (mayEdit()) { <button type="button" class="td-btn td-btn--sm" [disabled]="verifying()" [title]="'applicantPage.verify.undoHint' | translate" (click)="toggleVerify()" data-verify>{{ 'applicantPage.find.undo' | translate }}</button> }
+                </div>
+              } @else if (mayEdit()) {
+                @if (!isRequirementTile(f.tile) && (f.status === 'missing' || f.status === 'review') && barCard() === 'screen') {
+                  <button type="button" class="td-btn ask" (click)="askFor(f)" data-ask-for>{{ (panelTab() ? 'applicantPage.find.ask' : 'applicantPage.find.askMissing') | translate }}</button>
+                }
+                <button type="button" class="td-btn" [disabled]="verifying()" [title]="'applicantPage.verify.hint' | translate" (click)="toggleVerify()" data-verify>
+                  {{ (f.status === 'intact' ? 'applicantPage.verify.action' : f.status === 'none' || !panelTab() ? 'applicantPage.find.acceptMissing' : 'applicantPage.find.accept') | translate }}
+                </button>
+              }
+              @if (doc && panelTab()) { <ng-container *ngTemplateOutlet="upload" /> }
+            </div>
+          </div>
+        } @else if (pageTab() === 'matching' && panelTab(); as tab) {
+          <div data-finding-card>
+            <h2>{{ tab.title }}</h2>
             <p class="td-note mt-2">{{ 'applicantPage.panel.notAdvertItem' | translate }}</p>
-          </section>
+            <button reportAskIcon type="button" class="mt-2" [disabled]="talk.working()" (click)="askDocument(tab.att, tab.index, tab.extra)"
+              [attr.aria-label]="'talk.askAbout' | translate: { name: tab.title }" [title]="'talk.askAbout' | translate: { name: tab.title }"></button>
+          </div>
         }
 
-        <!-- Notes: what the AI wrote of the applicant, then the hiring team's comments on the open finding. -->
-        <section class="td-panel td-pad" data-comments>
-          <div class="td-head">
-            <h2 class="td-title">{{ 'applicantPage.notes.title' | translate }}</h2>
-            <span class="td-note">{{ 'applicantPage.comments.visible' | translate }}</span>
-          </div>
+        <div class="notes" data-comments>
           @let noSummary = missingSummaryReason();
           <div class="note" data-section="summary" [attr.data-summary]="noSummary ? 'none' : 'ai'" [attr.data-edit-target]="summaryTarget"
             [class.talk-focused]="focuses('summary')" [class.report-spotlit]="isSpotlit(summaryTarget)" [class.talk-applied]="isApplied(summaryTarget)">
-            <span class="note-ai"><img [src]="aiIcon" alt="" class="w-4 h-4" /></span>
-            <div class="note-text">
-              <div class="note-head">
-                <b>{{ (noSummary ? 'applicantPage.ai.none' : 'applicantPage.ai.summary') | translate }}</b>
-                @if (!focuses('summary')) {
-                  <button reportAskIcon type="button" class="note-ask" [disabled]="talk.working()" (click)="askSummary()"
-                    [attr.aria-label]="'talk.askAbout' | translate: { name: ('applicantPage.ai.summary' | translate) }"
-                    [title]="'talk.askAbout' | translate: { name: ('applicantPage.ai.summary' | translate) }"></button>
-                }
-              </div>
-              <p dir="auto">{{ noSummary || summaryText() }}</p>
+            <div class="note-head">
+              <b><img [src]="aiIcon" alt="" class="w-4 h-4" />{{ (noSummary ? 'applicantPage.ai.none' : 'applicantPage.ai.summary') | translate }}</b>
+              <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askSummary()"
+                [attr.aria-label]="'talk.askAbout' | translate: { name: ('applicantPage.ai.summary' | translate) }"
+                [title]="'talk.askAbout' | translate: { name: ('applicantPage.ai.summary' | translate) }"></button>
             </div>
+            <p dir="auto">{{ noSummary || summaryText() }}</p>
           </div>
           @if (selected(); as f) {
-            @for (c of f.comments; track c.id) {
+            @for (comment of f.comments; track comment.id) {
               <div class="note">
-                <app-avatar [name]="c.by" [size]="32" />
-                <div class="note-text">
-                  <div class="note-head"><b [title]="c.email">{{ c.by }}</b><span>{{ when(c.at) }}</span></div>
-                  <p dir="auto">{{ c.text }}</p>
-                </div>
+                <div class="note-head"><b [title]="comment.email">{{ comment.by }}</b><span>{{ when(comment.at) }}</span></div>
+                <p dir="auto">{{ comment.text }}</p>
               </div>
             }
             @if (mayEdit()) {
@@ -409,43 +323,83 @@
                   <button type="button" class="quick" (click)="useQuickComment(q)">{{ q | translate }}</button>
                 }
               </div>
-            } @else if (!f.comments.length) {
-              <p class="td-note mt-3">{{ 'applicantPage.comments.none' | translate }}</p>
             }
           }
-        </section>
+        </div>
+      </section>
+    </div>
 
-        <!-- The verdict: the step the applicant is at, and the button that takes it (approve for one added in the app). -->
-        @if (primary(); as p) {
-          <section class="td-deep td-pad" data-verdict-card>
-            <h2 class="td-title">{{ (verdictChoices().length ? 'applicantPage.verdict.yours' : 'applicantPage.drawer.title') | translate }}</h2>
-            @if (stage(); as st) {
-              <p class="verdict-line" data-decision-chip><b>{{ st.label }}.</b> {{ st.hint }}</p>
+    <!-- The verdict, always in reach: the step the applicant is at. -->
+    @if (primary(); as p) {
+      <section class="vbar talk-keep" [attr.aria-label]="'applicantPage.verdict.yours' | translate" data-verdict-card>
+        @if (p.approve) {
+          <div class="lead"><b>{{ kindOf().label }}</b><span>{{ kindOf().hint }}</span></div>
+          <button type="button" class="td-btn td-btn--brand ms-auto" [disabled]="isApproved() || !mayEdit()" (click)="onPrimary()" data-primary-action>{{ p.key | translate }}</button>
+        } @else {
+          @let d = decision();
+          @switch (barCard()) {
+            @case ('screen') {
+              <div class="lead"><b>{{ 'applicantPage.verdict.yours' | translate }}</b><span [class.td-ink-bad]="verdictHint().bad">{{ verdictHint().text }}</span></div>
+              @for (v of d!.verdicts; track v.value) {
+                <button type="button" class="choice" [class.is-on]="d!.choice() === v.value" [attr.aria-pressed]="d!.choice() === v.value"
+                  [title]="translationService.isRtl() ? v.hintAr : v.hintEn" [attr.data-verdict-choice]="v.value" (click)="d!.choose(v.value)">{{ translationService.isRtl() ? v.ar : v.en }}</button>
+              }
+              @if (d!.choice() === 'Unsuitable') {
+                <select class="td-field reason" [attr.aria-label]="'applicantPage.bar.reason' | translate" (change)="d!.setReason($any($event.target).value)">
+                  <option value="" [selected]="!d!.reason()">{{ 'applicantPage.bar.reason' | translate }}</option>
+                  @for (r of d!.reasons(); track r.english) {
+                    <option [value]="r.english" [selected]="r.english === d!.reason()">{{ translationService.isRtl() && r.arabic ? r.arabic : r.english }}</option>
+                  }
+                </select>
+              }
+              <input type="text" class="td-field note-field" maxlength="2000" [placeholder]="'applicantPage.bar.note' | translate" [attr.aria-label]="'applicantPage.bar.note' | translate"
+                [value]="d!.comment()" (input)="d!.comment.set($any($event.target).value)" data-verdict-note />
+              <button type="button" class="td-btn td-btn--quiet" (click)="decisionOpen.set(true)" data-primary-action>{{ 'applicantPage.bar.steps' | translate }}</button>
+              <button type="button" class="td-btn td-btn--brand" [disabled]="!d!.canSend()" (click)="send()" data-verdict-send>{{ 'applicantPage.bar.send' | translate }}</button>
             }
-            @if (verdictChoices().length) {
-              <div class="choices">
-                @for (v of verdictChoices(); track v.value) {
-                  <button type="button" class="choice" [class.is-on]="v.on" [attr.aria-pressed]="v.on" [title]="v.hint" (click)="chooseVerdict(v.value)"><app-icon [name]="v.icon" [size]="18" />{{ v.label }}</button>
+            @case ('review') {
+              <div class="lead">
+                <b>{{ 'applicantPage.bar.screenedAs' | translate: { verdict: d!.verdictName(d!.state()?.verdict) } }}</b>
+                <span [class.td-ink-bad]="d!.reviewCommentNotEnglish()">{{ d!.reviewCommentNotEnglish() ? d!.englishOnly() : (d!.state()?.screening?.comment || d!.sentByLine()) }}</span>
+              </div>
+              <input type="text" class="td-field note-field" maxlength="2000" [placeholder]="'applicantPage.bar.reviewNote' | translate" [attr.aria-label]="'applicantPage.bar.reviewNote' | translate"
+                [value]="d!.reviewComment()" (input)="d!.reviewComment.set($any($event.target).value)" data-verdict-note />
+              <button type="button" class="td-btn td-btn--quiet" (click)="decisionOpen.set(true)" data-primary-action>{{ 'applicantPage.bar.steps' | translate }}</button>
+              <button type="button" class="td-btn" [disabled]="!d!.canReview()" (click)="review('SB')">{{ 'applicantPage.bar.sendBack' | translate }}</button>
+              <button type="button" class="td-btn td-btn--brand" [disabled]="!d!.canReview()" (click)="review('A')">{{ 'applicantPage.bar.approve' | translate }}</button>
+            }
+            @default {
+              <div class="lead grow" data-decision-chip>
+                @if (stage(); as st) {
+                  <b>{{ st.label }}</b>
+                  <span>{{ barCard() === 'screenGate' ? d!.gateText('screener') : barCard() === 'reviewGate' ? d!.gateText('reviewer') : st.hint }}</span>
                 }
               </div>
+              <button type="button" class="td-btn ms-auto" (click)="decisionOpen.set(true)" data-primary-action>{{ 'applicantPage.bar.steps' | translate }}</button>
+              @if (pager()?.next; as nextId) {
+                <button type="button" class="td-btn td-btn--brand" (click)="goTo(nextId)">{{ 'applicantPage.bar.next' | translate }}<app-icon name="next" /></button>
+              }
             }
-            @if (mayEdit() || !p.approve) {
-              <button type="button" class="td-btn td-btn--block" [class.td-btn--brand]="p.strong" [class.td-btn--glass]="!p.strong" [disabled]="p.approve && isApproved()"
-                [attr.title]="p.approve ? kindOf().hint : ('applicantPage.action.hint' | translate)" (click)="onPrimary()" data-primary-action>{{ p.key | translate }}</button>
-            }
-          </section>
+          }
         }
-      </div>
-    </div>
-    </div>
-
-    <!-- Ask Gemini, floating at the bottom of the screen as the page scrolls. -->
-    @if (talk.tab() === 'results') {
-      <app-ask-bar placeholderKey="talk.askAnything" />
+      </section>
     }
     </div>
+    </div>
   </div>
   </div>
+
+  <!-- A name in the list beside the document. -->
+  <ng-template #item let-f>
+    <button type="button" class="item" [attr.data-finding]="f.key" [attr.data-row]="isRequirementTile(f.tile) ? null : docTileRef(docTile(f))" [attr.data-status]="f.status"
+      [class.is-on]="pageTab() === 'matching' && selectedKey() === f.key" [class.talk-row-focused]="!isRequirementTile(f.tile) && focusedRow('attachments') === docTileRef(docTile(f))" (click)="open(f)">
+      <app-icon [name]="railMark(f).icon" [class]="'td-ink-' + railMark(f).tone" />
+      <span><b>{{ tileLabel(f.tile) }}</b><span [class]="'why td-ink-' + railMark(f).tone">{{ railWord(f) }}</span></span>
+      @if (f.comments.length) {
+        <span class="notes-count" [title]="'applicantPage.comments.count' | translate: { n: num(f.comments.length) }"><app-icon name="chat" [size]="14" />{{ num(f.comments.length) }}</span>
+      }
+    </button>
+  </ng-template>
 
   <!-- Upload the open document, or another file in its place: the AI reads it at once. -->
   <ng-template #upload>
@@ -472,8 +426,8 @@
        the applicant is at, and every step with who did it. Made anew for each applicant, and kept while closed, so
        a verdict being written stays until it is sent or the page shows another applicant. -->
   @if (decisionRecords().length) {
-    <div class="drawer" [class.is-open]="decisionOpen()" role="dialog" [attr.aria-label]="'applicantPage.drawer.title' | translate"
-      [attr.aria-hidden]="decisionOpen() ? null : 'true'" data-decision-drawer>
+    <div class="drawer" [class.is-open]="decisionOpen()" [class.is-asking]="asking() && !decisionOpen()" role="dialog" [attr.aria-label]="'applicantPage.drawer.title' | translate"
+      [attr.aria-hidden]="decisionOpen() || asking() ? null : 'true'" data-decision-drawer>
       <div class="drawer-head">
         <div class="min-w-0">
           <h2>{{ 'applicantPage.drawer.title' | translate }}</h2>
@@ -587,5 +541,4 @@
   }
 
   <app-talk-dialogs />
-  <app-scroll-to-top></app-scroll-to-top>
 </div>

@@ -14,11 +14,7 @@
           [syncedAt]="job()?.hrSyncedAt || job()?.applicantStats?.lastReadAt" />
       }
       <app-talk-actions [context]="applicantsContext()" />
-      <button type="button" class="td-btn td-btn--glass" (click)="openAnnouncementModal()" data-view-job><app-icon name="file" />{{ 'localHiringDetail.announcement.open' | translate }}</button>
       @if (mayEdit()) {
-        @if (next(); as step) {
-          <button type="button" class="td-btn td-btn--brand" [disabled]="starting()" (click)="startNext()" data-start-next>{{ step.label }}<app-icon name="next" /></button>
-        }
         @if (jobFromHr()) {
           <!-- A Oracle vacancy's applicants come from Oracle: adding one by hand is kept in a menu. -->
           <span class="relative">
@@ -35,199 +31,216 @@
         } @else {
           <button type="button" class="td-btn" [class.td-btn--brand]="!next()" [class.td-btn--glass]="next()" (click)="openAddApplicantModal()"><app-icon name="add" />{{ 'localHiringDetail.add.title' | translate }}</button>
         }
+        <!-- On a wide screen the applicant's panel has the button; on a narrow one it is here. -->
+        @if (next(); as step) {
+          <button type="button" class="td-btn td-btn--brand start" [disabled]="starting()" (click)="startNext()" data-start-next>{{ step.label }}<app-icon name="next" /></button>
+        }
       }
+    }
+  </ng-template>
+
+  <!-- The list's steps as folder tabs on the band; the job's details and insights on the other side. -->
+  <ng-template appBandTabs>
+    @if (job() && found()) {
+      <div class="band-tabs talk-keep">
+        <div class="set" role="tablist" [attr.aria-label]="'localHiring.where.title' | translate" data-stage-tabs>
+          @for (tab of stageTabs(); track tab.label) {
+            @let on = view() === 'people' && activeStage() === tab.key;
+            <button type="button" role="tab" class="band-tab" [class.is-on]="on" [attr.aria-selected]="on" [attr.data-stage]="tab.key || 'all'" (click)="setStage(tab.key)">
+              {{ tab.label }} <b>{{ num(tab.count) }}</b>
+            </button>
+          }
+        </div>
+        <div class="set" role="tablist">
+          <button type="button" role="tab" class="band-tab" [class.is-on]="view() === 'job'" [attr.aria-selected]="view() === 'job'" (click)="show('job')" data-view="job">{{ 'localHiringDetail.tabs.job' | translate }}</button>
+          <button type="button" role="tab" class="band-tab" [class.is-on]="view() === 'stats'" [attr.aria-selected]="view() === 'stats'" (click)="show('stats')" data-view="stats">{{ 'localHiringDetail.tabs.insights' | translate }}</button>
+        </div>
+      </div>
     }
   </ng-template>
 
   @if (!found()) {
     <p class="td-panel td-empty">{{ 'localHiringDetail.notFound' | translate }}</p>
   } @else {
-  <div class="tops">
-    <!-- Everyone's AI match; a verdict below it filters the list. -->
-    <section class="td-panel td-pad spread">
-      <div class="td-head">
-        <h2 class="td-title">{{ 'localHiringDetail.spread.title' | translate }}</h2>
-        @if (spread().length) {
-          <span class="td-note">{{ (perDot() === 1 ? 'localHiringDetail.spread.one' : 'localHiringDetail.spread.many') | translate: { n: num(perDot()) } }}</span>
-        }
-      </div>
-      @if (noneEvaluated()) {
-        <!-- No requirements, so no AI match. -->
-        <div class="none" role="note" data-match-none>
-          <b>{{ 'localHiringDetail.spread.noneTitle' | translate }}</b>
-          <p class="td-note">{{ 'localHiringDetail.spread.none' | translate }}</p>
-        </div>
-      } @else {
-        <app-match-spread [points]="spread()" [label]="'localHiringDetail.spread.title' | translate" />
-      }
-      <div class="verdicts">
-        @for (v of verdicts(); track v.status) {
-          <button type="button" [class.is-on]="activeMatchFilter() === v.status" [attr.aria-pressed]="activeMatchFilter() === v.status" [title]="v.hint" (click)="toggleMatchFilter(v.status)">
-            <span class="td-dot" [attr.data-c]="v.c"></span>{{ v.label }}
-          </button>
-        }
-      </div>
-    </section>
-
-    <section class="td-panel td-pad">
-      <h2 class="td-title">{{ 'localHiring.where.title' | translate }}</h2>
-      <app-stage-bars [of]="stages()" [total]="totalCount()" />
-    </section>
-
-    <section class="td-panel td-pad">
-      <h2 class="td-title">{{ 'localHiringDetail.missed.title' | translate }}</h2>
-      @if (missed().length) {
-        <div class="missed">
-          @for (row of missed(); track row.label) {
-            <div><span>{{ row.label }}</span><b>{{ num(row.people) }}</b><span class="td-bar"><span data-c="4" [style.width.%]="row.share"></span></span></div>
-          }
-        </div>
-      } @else {
-        <p class="td-note mt-2">{{ (noneEvaluated() || !totalCount() ? 'localHiringDetail.missed.nothingRead' : 'localHiringDetail.missed.none') | translate }}</p>
-      }
-    </section>
-  </div>
-
-  <!-- The job's details by name, those it has only, and its team. -->
-  <section data-section="jobPost" class="td-panel facts" [class.talk-focused]="focusesSection('jobPost')">
-    <dl data-job-facts>
-      @for (f of jobFacts(); track f.label) {
-        <div><dt>{{ f.label }}</dt><dd dir="auto" [title]="f.value">{{ f.value }}</dd></div>
-      }
-      <div data-job-team><dt>{{ 'team.cell.cardJob' | translate }}</dt><dd><app-team-cell [seats]="jobTeamSeats()" kind="job" [canManage]="isAdmin()" (manage)="openJobTeam($event)" /></dd></div>
-    </dl>
-    <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askAbout(jobPostContext())" [title]="'talk.askGemini' | translate" [attr.aria-label]="'talk.askGemini' | translate"></button>
-  </section>
-
   @if (talk.tab() === 'chats') {
     <app-chats-tab />
   }
 
-  <!-- Hidden rather than removed on the Conversations tab, so the table keeps its filter and page. -->
-  <section data-section="applicants" class="td-panel" [hidden]="talk.tab() !== 'results'" [class.talk-focused]="focusesSection('applicants')">
-    <div class="td-tools td-tools--in talk-keep">
-      @if (jobFromHr()) {
-        <!-- The screening steps, counted over all the job's applicants ("To review" leaves out your own verdicts). -->
-        <div class="td-tabs" role="tablist" [attr.aria-label]="'localHiring.where.title' | translate" data-stage-tabs>
-          @for (tab of stageTabs(); track tab.label) {
-            <button type="button" role="tab" class="td-tab" [class.is-on]="activeStage() === tab.key" [attr.aria-selected]="activeStage() === tab.key" [title]="tab.hint"
-              [attr.data-stage]="tab.key || 'all'" (click)="setStage(tab.key)">{{ tab.label }} <b>{{ num(tab.count) }}</b></button>
+  <!-- Hidden rather than removed, so the list keeps its search and page, and a reopened chat finds its section. -->
+  <div class="td-panel card" [hidden]="talk.tab() !== 'results'">
+    <section data-section="applicants" class="split" [hidden]="view() !== 'people'" [class.talk-focused]="focusesSection('applicants')">
+      <div class="list">
+        <div class="find talk-keep">
+          <label class="find-box">
+            <app-icon name="search" />
+            <input type="search" [ngModel]="searchQuery()" (ngModelChange)="onSearchChange($event)"
+              [placeholder]="'localHiringDetail.searchShort' | translate" [attr.aria-label]="'localHiring.search.applicants' | translate" />
+          </label>
+          @if (activeMatchFilter(); as filter) {
+            <button type="button" class="td-btn td-btn--sm is-on" (click)="toggleMatchFilter(filter)" data-match-filter>{{ verdict(filter).label }}<app-icon name="close" [size]="14" /></button>
           }
         </div>
-      } @else {
-        <h2 class="td-title px-2">{{ 'localHiringDetail.applicants.title' | translate }}</h2>
-      }
-      <div class="td-tools-end">
-        @if (activeMatchFilter(); as filter) {
-          <button type="button" class="td-btn td-btn--sm is-on" (click)="toggleMatchFilter(filter)" data-match-filter>{{ verdict(filter).label }}<app-icon name="close" [size]="14" /></button>
-        }
-        <!-- By name, applicant number, assignment or person ID, civil ID; the server searches every page. -->
-        <label class="td-search">
-          <app-icon name="search" />
-          <input type="search" class="td-field" [ngModel]="searchQuery()" (ngModelChange)="onSearchChange($event)"
-            [placeholder]="'localHiringDetail.searchShort' | translate" [attr.aria-label]="'localHiring.search.applicants' | translate" />
-        </label>
-      </div>
-    </div>
 
-    <div class="td-rows-box">
-      <div class="td-rows people">
-        <div class="td-rows-head">
-          <span>{{ 'localHiringDetail.table.applicant' | translate }}</span>
-          <span>{{ 'localHiringDetail.table.requirements' | translate }}</span>
-          <span>{{ 'localHiringDetail.table.attachments' | translate }}</span>
-          <span>{{ 'localHiringDetail.table.gpa' | translate }}</span>
-          <span class="td-hide-md">{{ 'localHiringDetail.table.civilId' | translate }}</span>
-          <span>{{ 'team.column' | translate }}</span>
-          <span>{{ 'localHiringDetail.table.stage' | translate }}</span>
-          <span></span>
-        </div>
-        @for (app of pagedApplicants(); track app.id; let i = $index) {
-          @let v = verdict(app.aiMatchStatus);
-          @let chip = chipOf(app);
-          <div class="td-row is-link" (click)="openApplicant(app.id)" [attr.data-row]="app.id" [class.talk-row-focused]="isFocusedRow('applicants', app.id)">
-            <div class="td-who">
-              <app-score-ring class="cursor-help" [value]="aiEvaluated(app.aiMatchStatus) ? app.aiMatchPercent : null" [tone]="v.tone" [size]="44" [label]="v.label" tabindex="0" aria-describedby="row-card"
-                (mouseenter)="showMatchCard($event, app)" (mouseleave)="hideRowCard()" (focus)="showMatchCard($event, app)" (blur)="hideRowCard(0)" data-ai-match />
-              <div class="td-who-text">
-                <b class="td-name" dir="auto" [title]="app.name">{{ app.name }}</b>
-                <span class="td-sub" [title]="pick(app.specialization, app.specializationAr)">{{ pick(app.specialization, app.specializationAr) }}</span>
-              </div>
-            </div>
-            <div data-cell>
-              <span class="td-cell-label">{{ 'localHiringDetail.table.requirements' | translate }}</span>
-              <div class="td-marks">
-                @for (mark of marksOf(app); track $index) {
-                  <span class="td-mark" [attr.data-tone]="mark.tone" [title]="mark.title"><app-icon [name]="mark.icon" [size]="13" /></span>
-                } @empty { <span class="td-muted">–</span> }
-              </div>
-            </div>
-            <div data-cell>
-              <span class="td-cell-label">{{ 'localHiringDetail.table.attachments' | translate }}</span>
-              <div class="td-docs" role="img" [title]="docsLabel(app)" [attr.aria-label]="docsLabel(app)">
-                @for (slot of app.attachmentSlots; track $index) { <span [attr.data-c]="slot === 'ok' ? '1' : slot === 'warn' ? '2' : 'none'"></span> } @empty { <b class="td-muted">–</b> }
-              </div>
-            </div>
-            <div data-cell><span class="td-cell-label">{{ 'localHiringDetail.table.gpa' | translate }}</span><b class="font-semibold tabular-nums truncate" [title]="pick(app.gpa, app.gpaAr)">{{ pick(app.gpa, app.gpaAr) || '–' }}</b></div>
-            <div data-cell class="td-hide-md"><span class="td-cell-label">{{ 'localHiringDetail.table.civilId' | translate }}</span>
-              <div class="td-who-text"><span class="block truncate tabular-nums">{{ pick(app.civilId, app.civilIdAr) || '–' }}</span><span class="td-sub">{{ 'localHiringDetail.table.appliedOn' | translate: { day: appliedLabel(app) } }}</span></div>
-            </div>
-            <div data-cell><span class="td-cell-label">{{ 'team.column' | translate }}</span><app-team-cell [seats]="seatsOfApplicant(app)" kind="applicant" [canManage]="isAdmin()" (manage)="openApplicantTeam(app, $event)" /></div>
-            <!-- Its card on hover or focus says what it means, who did the step and Oracle's reason. -->
-            <div data-cell>
-              <span class="td-cell-label">{{ 'localHiringDetail.table.stage' | translate }}</span>
-              <span class="flex items-center gap-1.5 min-w-0 cursor-help" tabindex="0" aria-describedby="row-card" (mouseenter)="showStatusCard($event, app)" (mouseleave)="hideRowCard()"
-                (focus)="showStatusCard($event, app)" (blur)="hideRowCard(0)">
-                <span class="td-chip min-w-0" [attr.data-tone]="chip.tone" data-status><app-icon [name]="chip.icon" [size]="14" /><span class="truncate">{{ chip.label }}</span></span>
-                @if (statusLine(app)?.bad) { <app-icon name="warn" class="text-[var(--td-bad)]" data-status-problem /> }
-              </span>
-            </div>
-            <div class="td-actions relative" (click)="$event.stopPropagation()">
-              <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askAbout(applicantContext(app))"
-                [attr.aria-label]="'talk.askAbout' | translate: { name: app.name }" [title]="'talk.askAbout' | translate: { name: app.name }"></button>
-              <button type="button" class="td-btn td-btn--sm step" (click)="openApplicant(app.id)">{{ stepKey(app) | translate }}</button>
+        @for (group of settled() ? groups() : []; track group.key) {
+          <h2 class="group" [attr.data-standing]="group.key"><i></i>{{ group.title }} <span>{{ num(group.people.length) }}</span></h2>
+          @for (person of group.people; track person.app.id) {
+            <div class="row" [class.is-on]="picked()?.id === person.app.id" [attr.data-row]="person.app.id" [class.talk-row-focused]="isFocusedRow('applicants', person.app.id)">
+              <button type="button" class="line" (click)="pickRow(person.app)" (dblclick)="openApplicant(person.app.id)" [attr.aria-pressed]="picked()?.id === person.app.id">
+                <b class="score" [attr.data-standing]="person.standing">{{ aiEvaluated(person.app.aiMatchStatus) ? num(person.app.aiMatchPercent) : '–' }}</b>
+                <span class="who">
+                  <span class="name">
+                    <b dir="auto">{{ person.app.name }}</b>
+                    @if (person.tag; as tag) { <span class="tag" [attr.data-tone]="tag.tone" data-status>{{ tag.text }}</span> }
+                  </span>
+                  <span class="sub">{{ pick(person.app.specialization, person.app.specializationAr) }}@if (pick(person.app.gpa, person.app.gpaAr); as gpa) {<span>, {{ 'localHiringDetail.table.gpa' | translate }} {{ gpa }}</span>}</span>
+                </span>
+                <span class="why">{{ person.why }}</span>
+                <span class="date">{{ appliedLabel(person.app) }}</span>
+              </button>
               @if (access.isAdmin()) {
-                <button type="button" class="td-btn td-btn--sm td-btn--icon td-btn--quiet" (click)="onApplicantMenu($event, app.id)" [attr.aria-expanded]="openMenuApplicantId() === app.id" [attr.aria-label]="'localHiring.table.more' | translate"><app-icon name="dots" [size]="18" /></button>
-                @if (openMenuApplicantId() === app.id) {
-                  <div class="td-menu" [class.td-menu--up]="i >= pagedApplicants().length - 2 && pagedApplicants().length > 3" role="menu">
-                    <button type="button" role="menuitem" class="is-danger" (click)="onDeleteApplicant($event, app)"><app-icon name="trash" />{{ 'localHiringDetail.delete' | translate }}</button>
-                  </div>
-                }
+                <span class="row-menu" (click)="$event.stopPropagation()">
+                  <button type="button" class="td-btn td-btn--sm td-btn--icon td-btn--quiet" (click)="onApplicantMenu($event, person.app.id)" [attr.aria-expanded]="openMenuApplicantId() === person.app.id" [attr.aria-label]="'localHiring.table.more' | translate"><app-icon name="dots" [size]="18" /></button>
+                  @if (openMenuApplicantId() === person.app.id) {
+                    <span class="td-menu" role="menu">
+                      <button type="button" role="menuitem" class="is-danger" (click)="onDeleteApplicant($event, person.app)"><app-icon name="trash" />{{ 'localHiringDetail.delete' | translate }}</button>
+                    </span>
+                  }
+                </span>
               }
             </div>
-          </div>
+          }
         } @empty {
-          <p class="td-empty">{{ emptyKey() | translate }}</p>
+          <p class="td-empty">{{ (settled() ? emptyKey() : 'common.loading') | translate }}</p>
+        }
+        @if (settled() && filteredTotal() > pageSize) {
+          <app-pager [page]="currentPage()" [pages]="totalPages()" [total]="filteredTotal()" [size]="pageSize" (pageChange)="goToPage($event)" />
         }
       </div>
-    </div>
-    @if (filteredTotal() > pageSize) {
-      <app-pager [page]="currentPage()" [pages]="totalPages()" [total]="filteredTotal()" [size]="pageSize" (pageChange)="goToPage($event)" />
-    }
-  </section>
+
+      @if (settled() && peek(); as p) {
+        <aside class="peek" data-peek>
+          <div class="peek-head">
+            <div class="min-w-0">
+              <h2 dir="auto">{{ p.app.name }}</h2>
+              <p>{{ pick(p.app.specialization, p.app.specializationAr) }}, {{ 'localHiringDetail.table.appliedOn' | translate: { day: appliedLabel(p.app) } }}</p>
+            </div>
+            <div class="match" [attr.data-standing]="p.standing" [title]="verdict(p.app.aiMatchStatus).hint" data-ai-match>
+              <b>{{ p.match }}</b>
+              <span>{{ 'localHiringDetail.table.aiMatch' | translate }}</span>
+            </div>
+          </div>
+
+          @if (p.place) {
+            <div class="scale" aria-hidden="true" [attr.data-standing]="p.standing">
+              @for (percent of p.dots; track $index) { <i [style.inset-inline-start.%]="percent"></i> }
+              <b [style.inset-inline-start.%]="p.app.aiMatchPercent"></b>
+            </div>
+            <p class="place">{{ p.place }}</p>
+          }
+
+          <div class="found" [attr.data-standing]="p.standing">
+            <b>{{ p.title }}</b>
+            @for (note of p.notes; track note) { <span>{{ note }}</span> }
+          </div>
+
+          <dl>
+            <div><dt>{{ 'localHiringDetail.table.gpa' | translate }}</dt><dd dir="auto">{{ pick(p.app.gpa, p.app.gpaAr) || '–' }}</dd></div>
+            <div><dt>{{ 'localHiringDetail.table.civilId' | translate }}</dt><dd dir="auto">{{ pick(p.app.civilId, p.app.civilIdAr) || '–' }}</dd></div>
+            <div><dt>{{ 'localHiringDetail.table.attachments' | translate }}</dt><dd>{{ num(p.app.attachedCount) }} / {{ num(p.app.totalAttachments) }}</dd></div>
+            @if (jobFromHr()) {
+              <div><dt>{{ 'localHiringDetail.table.stage' | translate }}</dt>
+                <dd><span class="td-chip" [attr.data-tone]="status(p.app).tone" data-status>{{ status(p.app).label }}</span>
+                  @if (statusLine(p.app); as line) { <span class="by" [class.is-bad]="line.bad" [attr.data-status-problem]="line.bad || null">{{ line.text }}</span> }
+                </dd>
+              </div>
+            }
+            <div class="wide"><dt>{{ 'team.column' | translate }}</dt><dd><app-team-cell [seats]="seatsOfApplicant(p.app)" kind="applicant" [canManage]="isAdmin()" (manage)="openApplicantTeam(p.app, $event)" /></dd></div>
+          </dl>
+
+          <div class="peek-actions">
+            <button type="button" class="td-btn td-btn--brand go" (click)="openApplicant(p.app.id)" data-open-picked>{{ p.action }} {{ p.app.name.split(' ')[0] }}<app-icon name="next" /></button>
+            <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askAbout(applicantContext(p.app))"
+              [attr.aria-label]="'talk.askAbout' | translate: { name: p.app.name }" [title]="'talk.askAbout' | translate: { name: p.app.name }"></button>
+          </div>
+        </aside>
+      }
+    </section>
+
+    <!-- The job's details by name, those it has only, its team, and what it asks for. -->
+    <section data-section="jobPost" class="details" [hidden]="view() !== 'job'" [class.talk-focused]="focusesSection('jobPost')">
+      <div>
+        <dl class="rows" data-job-facts>
+          @for (f of jobFacts(); track f.label) {
+            <div><dt>{{ f.label }}</dt><dd dir="auto">{{ f.value }}</dd></div>
+          }
+          <div data-job-team><dt>{{ 'team.cell.cardJob' | translate }}</dt><dd><app-team-cell [seats]="jobTeamSeats()" kind="job" [canManage]="isAdmin()" (manage)="openJobTeam($event)" /></dd></div>
+        </dl>
+        <div class="flex items-center gap-2 mt-5">
+          <button type="button" class="td-btn" (click)="openAnnouncementModal()" data-view-job><app-icon name="file" />{{ 'localHiringDetail.announcement.open' | translate }}</button>
+          <button reportAskIcon type="button" [disabled]="talk.working()" (click)="askAbout(jobPostContext())" [title]="'talk.askGemini' | translate" [attr.aria-label]="'talk.askGemini' | translate"></button>
+        </div>
+      </div>
+      @if (wanted(); as list) {
+        @if (list.length) {
+          <div>
+            <h2 class="td-title">{{ 'localHiringDetail.table.requirements' | translate }}</h2>
+            <dl class="rows">
+              @for (row of list; track row.label) {
+                <div><dt>{{ row.label }}</dt><dd dir="auto">{{ row.value }}</dd></div>
+              }
+            </dl>
+          </div>
+        }
+      }
+    </section>
+
+    <section class="insights" [hidden]="view() !== 'stats'" data-insights>
+      <div class="spread">
+        <div class="td-head">
+          <h2 class="td-title">{{ 'localHiringDetail.spread.title' | translate }}</h2>
+          @if (spread().length) {
+            <span class="td-note">{{ (perDot() === 1 ? 'localHiringDetail.spread.one' : 'localHiringDetail.spread.many') | translate: { n: num(perDot()) } }}</span>
+          }
+        </div>
+        @if (noneEvaluated()) {
+          <!-- No requirements, so no AI match. -->
+          <div role="note" data-match-none>
+            <b>{{ 'localHiringDetail.spread.noneTitle' | translate }}</b>
+            <p class="td-note">{{ 'localHiringDetail.spread.none' | translate }}</p>
+          </div>
+        } @else {
+          <app-match-spread [points]="spread()" [label]="'localHiringDetail.spread.title' | translate" />
+        }
+        <div class="verdicts">
+          @for (v of verdicts(); track v.status) {
+            <button type="button" [class.is-on]="activeMatchFilter() === v.status" [attr.aria-pressed]="activeMatchFilter() === v.status" [title]="v.hint" (click)="toggleMatchFilter(v.status)">
+              <span class="td-dot" [attr.data-c]="v.c"></span>{{ v.label }}
+            </button>
+          }
+        </div>
+      </div>
+      <div>
+        <h2 class="td-title">{{ 'localHiring.where.title' | translate }}</h2>
+        <app-stage-bars [of]="stages()" [total]="totalCount()" />
+      </div>
+      <div>
+        <h2 class="td-title">{{ 'localHiringDetail.missed.title' | translate }}</h2>
+        @if (missed().length) {
+          <div class="missed">
+            @for (row of missed(); track row.label) {
+              <div><span>{{ row.label }}</span><b>{{ num(row.people) }}</b><span class="td-bar"><span data-c="4" [style.width.%]="row.share"></span></span></div>
+            }
+          </div>
+        } @else {
+          <p class="td-note mt-2">{{ (noneEvaluated() || !totalCount() ? 'localHiringDetail.missed.nothingRead' : 'localHiringDetail.missed.none') | translate }}</p>
+        }
+      </div>
+    </section>
+  </div>
   }
   </div>
 </div>
 
-<!-- A status badge's or AI match's card, styled as the Sync from Oracle preview: fixed to the screen so the table's scroll box never
-     clips it, narrow, and scrolling inside (no scroll bar) when the text is long. The pointer may move onto it. -->
-@if (rowCard(); as c) {
-  <div class="row-card" id="row-card" role="tooltip" [class.is-above]="c.above" [style.top.px]="c.top" [style.left.px]="c.left"
-    (mouseenter)="keepRowCard()" (mouseleave)="hideRowCard()" data-row-card>
-    <div class="sc-head"><span class="sc-dot" [attr.data-tone]="c.tone"></span><span class="sc-title">{{ c.label }}</span></div>
-    @if (c.lines.length) {
-      <div class="sc-lines" [class.sc-bad]="c.bad">
-        @for (l of c.lines; track $index) {
-          <span [class.sc-main]="$first" [class.sc-sub]="!$first">{{ l }}</span>
-        }
-      </div>
-    }
-    <p class="sc-hint" [class.sc-divided]="c.lines.length">{{ c.hint }}</p>
-  </div>
-}
-
-<!-- "Ask me about this job post", anchored to the bottom of the screen as the page scrolls. -->
-<app-ask-bar [hidden]="talk.tab() !== 'results'" />
 
   <app-file-viewer
     *ngIf="isAnnouncementModalOpen()"

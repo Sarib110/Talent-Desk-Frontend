@@ -61,7 +61,9 @@
       "review": "To review",
       "onboarding": "Onboarding",
       "more": "{n} more",
-      "viewAll": "View all"
+      "viewAll": "View all",
+      "hires": "New hires",
+      "seeAll": "See all {n}"
     },
     "card": {
       "matches": "Everything matches",
@@ -77,7 +79,10 @@
       "documentsAll": "Every document is in",
       "matchOf": "AI match {n} of 100",
       "fieldsOf": "{n} of {total} fields found",
-      "documentsOf": "{n} of {total} documents received"
+      "documentsOf": "{n} of {total} documents received",
+      "sentBackYou": "Sent back to you",
+      "overdueSince": "Overdue since {day}",
+      "starts": "Starts {day}"
     },
     "weeks": {
       "title": "Next two weeks",
@@ -112,7 +117,28 @@
       "wasVerdict": "Sent back by the reviewer; the verdict was {verdict}"
     },
     "retry": "Try again",
-    "notLoaded": "Not loaded"
+    "notLoaded": "Not loaded",
+    "urgent": {
+      "late": "new hires are overdue",
+      "lateOne": "new hire is overdue",
+      "back": "people were sent back to you",
+      "backOne": "person was sent back to you",
+      "close": "days until {name} closes",
+      "closeOne": "day until {name} closes"
+    },
+    "parts": {
+      "confirmed": "{n} confirmed",
+      "toCheck": "{n} to check",
+      "processing": "{n} being read",
+      "failed": "{n} failed",
+      "sentBack": "{n} sent back",
+      "new": "{n} new",
+      "suitable": "{n} suitable",
+      "notSuitable": "{n} not suitable",
+      "moreNeeded": "{n} need more information",
+      "overdue": "{n} overdue",
+      "inProgress": "{n} in progress"
+    }
   },
   "workspace": {
     "tabs": {
@@ -748,7 +774,33 @@
     "closesIn": "Closes {day}, in {n} days.",
     "closesTomorrow": "Closes tomorrow, {day}.",
     "closesToday": "Closes today, {day}.",
-    "closedOn": "Closed {day}."
+    "closedOn": "Closed {day}.",
+    "tabs": {
+      "screen": "To screen",
+      "review": "With the reviewer",
+      "done": "Decided",
+      "everyone": "Everyone",
+      "job": "Job details",
+      "insights": "Insights"
+    },
+    "standing": {
+      "ok": "Everything in order",
+      "docs": "Documents to check",
+      "no": "Does not meet a requirement",
+      "unread": "Not read by the AI yet"
+    },
+    "why": {
+      "documents": "{n} documents to check"
+    },
+    "peek": {
+      "missing": "not sent",
+      "review": "needs a check",
+      "missed": "Not met: {label}",
+      "allMet": "Meets every requirement",
+      "allDocuments": "All documents are in and readable",
+      "best": "Best match of all {total} applicants",
+      "place": "Number {n} of {total} applicants"
+    }
   },
   "applicantDetail": {
     "matching": "Matching",
@@ -968,6 +1020,49 @@
     },
     "verdict": {
       "yours": "Your verdict"
+    },
+    "facts": {
+      "field": "Field",
+      "gpa": "GPA"
+    },
+    "rail": {
+      "toCheck": "{n} to check",
+      "inOrder": "In order",
+      "allMet": "All {n} are met",
+      "someMet": "{met} of {n} are met",
+      "none": "None listed",
+      "asked": "Will be asked for",
+      "accepted": "Accepted"
+    },
+    "find": {
+      "read": "Read from the file",
+      "ask": "Ask for a new one",
+      "askMissing": "Ask for it",
+      "accept": "Accept it anyway",
+      "acceptMissing": "Accept without it",
+      "undo": "Undo"
+    },
+    "table": {
+      "requirement": "Requirement",
+      "needed": "Needed",
+      "applicant": "Applicant"
+    },
+    "bar": {
+      "note": "Note for the reviewer, in English",
+      "reviewNote": "Your comment, in English",
+      "reason": "Choose a reason",
+      "send": "Send to the reviewer",
+      "approve": "Approve verdict",
+      "sendBack": "Send back",
+      "screenedAs": "Screened as {verdict}",
+      "steps": "See the steps",
+      "next": "Next person",
+      "off": "Sending to Oracle is switched off here.",
+      "writeNote": "Write a note for the reviewer to send.",
+      "sentBack": "Sent back: {comment}",
+      "asks": "{n} to ask for",
+      "left": "{n} still to check",
+      "checked": "Everything is checked"
     }
   },
   "onboarding": {

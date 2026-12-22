@@ -42,4 +42,7 @@
       }
     </div>
   </div>
+  @if (headerService.tabs(); as tabs) {
+    <ng-container [ngTemplateOutlet]="tabs" />
+  }
 </app-top-band>

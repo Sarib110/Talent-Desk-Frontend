@@ -15,8 +15,9 @@ import { errorDetailAsync } from '../../services/http-error';
 import { extensionFor, saveBlob } from '../../services/file-save';
 import { FileViewerComponent } from '../../components/file-viewer/file-viewer.component';
 import type { Crumb } from '../../components/page-crumbs/page-crumbs.component';
-import { IconName, TONE_ICON, UI } from '../../components/ui';
+import { UI } from '../../components/ui';
 import { BandActionsDirective } from '../../layout/workspace-header/band-actions.directive';
+import { BandTabsDirective } from '../../layout/workspace-header/band-tabs.directive';
 import { countOf } from './advert-words';
 import { timeLeft } from './adverts';
 import { kuwaitToday } from '../../utils/day';
@@ -32,23 +33,21 @@ import {
   LocalHiringApplicantRecord,
   LocalHiringJobRecord,
 } from '../../services/recruitment-data.service';
+import { advertSections } from '../../utils/advert-sections';
+import { isInternalRow } from '../../utils/advert-sections';
 import { jobScope } from '../../services/talk.service';
 import {
-  StageTab,
-  ScreeningStatus,
   StatusInfo,
-  StatusTone,
+  verdictInfo,
   aiEvaluated,
   aiVerdictInfo,
   samePerson,
   screeningInfo,
-  stageTabInfo,
 } from '../../utils/status-info';
 import { TalkState } from '../../components/talk/talk.state';
 import { TalkContext, pageWords } from '../../components/talk/talk.models';
 import {
   PAGE_TALK_IMPORTS,
-  PAGE_TALK_STYLES,
   PageTalkHost,
   pageContext,
   rowText,
@@ -59,127 +58,24 @@ import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 export type { AttachmentSlotStatus };
 export type JobApplicantItem = LocalHiringApplicantRecord;
 
+/** A tab of the list: a screening step ("waiting" is to screen and sent back together) or everyone (null). */
+type ListStage = 'waiting' | 'review' | 'done' | null;
+
+/** How an applicant stands: what the list groups them by. */
+type Standing = 'ok' | 'docs' | 'no' | 'unread';
+
+const STANDINGS: Standing[] = ['ok', 'docs', 'no', 'unread'];
+
 @Component({
   selector: 'app-local-hiring-job-page',
   standalone: true,
   imports: [
     ViewOnlyTagComponent, CommonModule, FormsModule, TranslatePipe, PagerComponent, HrSyncComponent, FileViewerComponent,
-    BandActionsDirective, MatchSpreadComponent, StageBarsComponent, ...UI, TeamCellComponent, TeamEditorComponent, ...PAGE_TALK_IMPORTS,
+    BandActionsDirective, BandTabsDirective, MatchSpreadComponent, StageBarsComponent, ...UI, TeamCellComponent, TeamEditorComponent, ...PAGE_TALK_IMPORTS,
   ],
   providers: [TalkState],
   templateUrl: './local-hiring-job.page.html',
-  styles: [PAGE_TALK_STYLES, `
-    .tops { display: grid; gap: 16px; }
-    @media (min-width: 760px) { .tops { grid-template-columns: repeat(2, minmax(0, 1fr)); } .spread { grid-column: 1 / -1; } }
-    @media (min-width: 1200px) { .tops { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } .spread { grid-column: auto; } }
-    .none { padding: 14px 0; font-size: 15px; color: var(--td-ink); }
-    .none b { font-weight: 600; }
-    .verdicts { display: flex; flex-wrap: wrap; gap: 2px 4px; margin: 8px -8px -8px; }
-    .verdicts button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 8px; border-radius: 6px; font-size: 13px; color: var(--td-t2); cursor: pointer; }
-    .verdicts button:hover { background: var(--bg-hover); color: var(--td-ink); }
-    .verdicts button.is-on { background: var(--td-selected); color: var(--td-ink); font-weight: 600; }
-    .missed { display: grid; gap: 11px; margin-top: 12px; font-size: 14px; color: var(--td-t2); }
-    .missed > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; }
-    .missed .td-bar { grid-column: 1 / -1; }
-    .missed b { font-weight: 600; color: var(--td-ink); text-align: end; font-variant-numeric: tabular-nums; }
-
-    .facts { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 20px; }
-    dl { display: flex; flex-wrap: wrap; gap: 12px 32px; min-width: 0; margin: 0; }
-    dl > div { min-width: 0; max-width: 300px; }
-    dt { font-size: 13px; color: var(--td-t3); }
-    dd { margin: 2px 0 0; min-height: 22px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: var(--td-ink); }
-
-    .add-menu { display: block; width: 260px; }
-    .people { --cols: minmax(0, 2.1fr) 160px minmax(0, 1fr) 60px minmax(0, 1.15fr) 100px minmax(0, 1.25fr) 172px; }
-    @media (max-width: 1199.98px) { .people { --cols: minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 56px 96px minmax(0, 1.25fr) 172px; } }
-    .people .td-mark { width: 20px; height: 20px; }
-    .step { min-width: 84px; }
-
-    .row-card {
-      position: fixed;
-      z-index: 80;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      width: 248px;
-      max-height: 184px;
-      overflow-y: auto;
-      overscroll-behavior: contain;
-      scrollbar-width: none;
-      padding: 12px 14px;
-      border-radius: 12px;
-      border: 1px solid var(--border-card);
-      background: var(--bg-card);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-      text-align: start;
-      animation: row-card-in 0.15s ease;
-    }
-    .row-card::-webkit-scrollbar {
-      display: none;
-    }
-    .row-card.is-above {
-      transform: translateY(-100%);
-    }
-    :host-context(.light) .row-card {
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
-    }
-    @keyframes row-card-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    .sc-head {
-      display: flex;
-      align-items: center;
-      gap: 7px;
-    }
-    .sc-dot {
-      flex-shrink: 0;
-      width: 7px;
-      height: 7px;
-      border-radius: 999px;
-      background: var(--text-muted);
-    }
-    .sc-dot[data-tone='good'] { background: var(--td-ok); }
-    .sc-dot[data-tone='wait'] { background: var(--td-warn); }
-    .sc-dot[data-tone='bad'] { background: var(--td-bad); }
-    .sc-dot[data-tone='info'] { background: var(--td-accent); }
-    .sc-title {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-primary);
-    }
-    .sc-lines {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .sc-main {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--text-secondary);
-    }
-    .sc-sub {
-      font-size: 11px;
-      line-height: 1.45;
-      color: var(--text-secondary);
-    }
-    .sc-bad .sc-main {
-      color: var(--td-bad);
-    }
-    :host-context(.light) .sc-bad .sc-main {
-      color: var(--td-bad);
-    }
-    .sc-hint {
-      font-size: 11px;
-      line-height: 1.45;
-      color: var(--text-muted);
-    }
-    .sc-hint.sc-divided {
-      padding-top: 8px;
-      border-top: 1px solid var(--border-divider);
-    }
-
-  `],
+  styleUrl: './local-hiring-job.page.css',
 })
 export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
@@ -281,28 +177,43 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   /** The email the person logged in sends under: their own verdicts wait for another person's review. */
   readonly me = signal<string | null>(null);
 
-  /** The screening step the table shows (null: all), each tab with its count over all the job's applicants. */
-  readonly activeStage = signal<StageTab | null>(null);
+  /** What the page shows: the people, the job's details, or the insights. */
+  protected readonly view = signal<'people' | 'job' | 'stats'>('people');
+
+  protected show(view: 'people' | 'job' | 'stats') {
+    this.view.set(view);
+  }
+
+  /** A chat brought back to a section shows the view it is on. */
+  private readonly followFocus = effect(() => {
+    const section = this.talk.context()?.section;
+    if (section === 'jobPost') untracked(() => this.view.set('job'));
+    else if (section === 'applicants') untracked(() => this.view.set('people'));
+  });
+
+  /** What the job asks for, by name. */
+  protected readonly wanted = computed(() => {
+    const ar = this.translationService.language() === 'ar';
+    return (this.job()?.requirements ?? []).map((rule) => ({ label: (ar && rule.labelAr) || rule.label, value: (ar && rule.ruleAr) || rule.rule }));
+  });
+
+  /** The step the list shows (null: everyone). */
+  readonly activeStage = signal<ListStage>(null);
+  /** False until the list on screen is the step the page opens on: the first read is of everyone. */
+  protected readonly settled = signal(false);
   readonly stageTabs = computed(() => {
-    const lang = this.translationService.language();
+    const t = this.translationService;
+    t.language();
     const stats = this.stats();
-    const all = {
-      key: null as StageTab | null,
-      label: lang === 'ar' ? 'الكل' : 'All',
-      hint: lang === 'ar' ? 'كل المتقدمين لهذه الوظيفة.' : "All of this job's applicants.",
-      count: stats?.total ?? this.applicants().length,
-    };
-    const counts: Record<StageTab, number> = {
-      screening: stats?.toScreen ?? 0,
-      review: stats?.toReview ?? 0,
-      sentBack: stats?.sentBack ?? 0,
-      done: stats?.reviewed ?? 0,
-    };
-    const tabs = (['screening', 'review', 'sentBack', 'done'] as StageTab[]).map((key) => {
-      const info = stageTabInfo(key, lang);
-      return { key: key as StageTab | null, label: info.label, hint: info.hint, count: counts[key] };
-    });
-    return [all, ...tabs];
+    const tab = (key: ListStage, word: string, count: number) => ({ key, label: t.translate(`localHiringDetail.tabs.${word}`), count });
+    const everyone = tab(null, 'everyone', stats?.total ?? this.applicants().length);
+    if (!this.jobFromHr()) return [everyone];
+    return [
+      tab('waiting', 'screen', (stats?.toScreen ?? 0) + (stats?.sentBack ?? 0)),
+      tab('review', 'review', stats?.toReview ?? 0),
+      tab('done', 'done', stats?.reviewed ?? 0),
+      everyone,
+    ];
   });
 
   protected num(value: number): string {
@@ -340,12 +251,13 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     ].filter((v) => v.count || (v.status !== 'Not evaluated' && !this.noneEvaluated()));
   });
 
-  /** The step with people waiting for you: the band's orange button opens the first of them. */
+  /** The step with people waiting for you: on a narrow screen, the band's button opens the first of them. */
   protected readonly next = computed(() => {
-    const step = (stage: StageTab, key: string, count: number) => ({
+    const step = (stage: ListStage, key: string, count: number) => ({
       stage, label: this.translationService.translate(`localHiringDetail.next.${key}${count === 1 ? 'One' : ''}`, { n: this.num(count) }),
     });
-    if (this.toScreenCount()) return step('screening', 'screen', this.toScreenCount());
+    const waiting = this.toScreenCount() + (this.stats()?.sentBack ?? 0);
+    if (waiting) return step('waiting', 'screen', waiting);
     if (this.toReviewCount()) return step('review', 'review', this.toReviewCount());
     return null;
   });
@@ -367,27 +279,113 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     }
   }
 
-  /** Whether an applicant meets each requirement, in the job's order. */
-  protected marksOf(app: JobApplicantItem): { tone: string; icon: IconName; title: string }[] {
+  private standingOf(app: JobApplicantItem): Standing {
+    switch (app.aiMatchStatus) {
+      case 'Matching': return this.documentsToCheck(app).length ? 'docs' : 'ok';
+      case 'Matching pending documents': return 'docs';
+      case 'Not matching': return 'no';
+      default: return 'unread';
+    }
+  }
+
+  /** The documents a person has to look at, by the same rule as the applicant's page: missing, in conflict, or not
+   *  yet found in order. */
+  private documentsToCheck(app: JobApplicantItem): { name: string; missing: boolean }[] {
+    const job = this.job();
+    if (!job) return [];
     const ar = this.translationService.language() === 'ar';
-    return app.requirements.map((r) => {
-      const tone = r.passed ? 'good' : r.severity === 'warning' ? 'wait' : 'bad';
-      const value = (ar && r.valueAr) || r.value;
-      return { tone, icon: TONE_ICON[tone], title: `${(ar && r.labelAr) || r.label}${value ? ': ' + value : ''}` };
-    });
+    const checked = new Set(Object.keys(app.extractedDocsData || {}));
+    return advertSections(job.requirements || [], job.requiredDocuments || [], app.requirements || [], app.attachments || [], checked)
+      .documents.filter((d) => d.tone === 'bad' || d.tone === 'check')
+      .map((d) => ({ name: (ar && d.doc.titleAr) || d.doc.title, missing: d.state === 'missing' }));
   }
 
-  protected docsLabel(app: JobApplicantItem): string {
-    return this.translationService.translate('home.card.documentsOf', { n: this.num(app.attachedCount), total: this.num(app.totalAttachments) });
+  private requirementsMissed(app: JobApplicantItem): string[] {
+    const ar = this.translationService.language() === 'ar';
+    return (app.requirements || [])
+      .filter((r) => !r.passed && r.severity !== 'warning' && !isInternalRow(r))
+      .map((r) => (ar && r.labelAr) || r.label);
   }
 
-  /** The step an applicant is at, short: the AI's match is already in the ring beside the name. */
-  protected chipOf(app: JobApplicantItem): { label: string; tone: StatusTone; icon: IconName } {
-    const info = this.status(app);
-    const waits = this.jobFromHr() && (app.reviewState?.stage ?? 'screening') === 'screening' && app.source === 'hr';
-    const tone = waits ? 'plain' : info.tone;
-    return { label: waits ? this.translationService.translate('localHiring.table.toScreen') : info.label, tone, icon: TONE_ICON[tone] };
+  /** The line beside a name: only what stands out. */
+  private whyOf(app: JobApplicantItem): string {
+    const standing = this.standingOf(app);
+    const t = this.translationService;
+    if (standing === 'no') return this.requirementsMissed(app).join(' · ');
+    if (standing !== 'docs') return '';
+    const names = this.documentsToCheck(app).map((d) => d.name);
+    return names.length > 2 ? t.translate('localHiringDetail.why.documents', { n: this.num(names.length) }) : names.join(' · ');
   }
+
+  private tagOf(app: JobApplicantItem): { text: string; tone: string } | null {
+    const stage = app.reviewState?.stage;
+    if (stage === 'sentBack') return { text: this.translationService.translate('home.tasks.sentBack'), tone: 'wait' };
+    if (this.status(app).label && stage === 'review' && app.reviewState?.verdict) {
+      const verdict = verdictInfo(app.reviewState.verdict, this.translationService.language());
+      return { text: verdict.label, tone: verdict.tone };
+    }
+    if (stage === 'done') return { text: this.status(app).label, tone: this.status(app).tone };
+    return null;
+  }
+
+  /** The page's applicants under how they stand, the best match first in each. */
+  protected readonly groups = computed(() => {
+    this.translationService.language();
+    const rows = this.pagedApplicants();
+    return STANDINGS.map((key) => ({
+      key,
+      title: this.translationService.translate(`localHiringDetail.standing.${key}`),
+      people: rows
+        .filter((app) => this.standingOf(app) === key)
+        .sort((a, b) => b.aiMatchPercent - a.aiMatchPercent)
+        .map((app) => ({ app, why: this.whyOf(app), tag: this.tagOf(app), standing: key })),
+    })).filter((group) => group.people.length);
+  });
+
+  /** The applicant the side panel shows: the one picked, else the first listed. */
+  private readonly pickedId = signal<string | null>(null);
+  protected readonly picked = computed(() => {
+    const listed = this.groups().flatMap((g) => g.people);
+    return (listed.find((p) => p.app.id === this.pickedId()) ?? listed.at(0))?.app ?? null;
+  });
+
+  /** On a wide screen a row shows the applicant beside the list; on a narrow one it opens them. */
+  protected pickRow(app: JobApplicantItem) {
+    if (window.matchMedia('(max-width: 1099.98px)').matches) this.openApplicant(app.id);
+    else this.pickedId.set(app.id);
+  }
+
+  /** The panel's summary of the applicant picked: the match, where it places them, and what to check. */
+  protected readonly peek = computed(() => {
+    const app = this.picked();
+    if (!app) return null;
+    const t = this.translationService;
+    const standing = this.standingOf(app);
+    const evaluated = aiEvaluated(app.aiMatchStatus);
+    const spread = this.spread();
+    const people = spread.reduce((sum, p) => sum + p.people, 0);
+    const place = spread.filter((p) => p.percent > app.aiMatchPercent).reduce((sum, p) => sum + p.people, 0) + 1;
+    const documents = this.documentsToCheck(app)
+      .map((d) => `${d.name}: ${t.translate(d.missing ? 'localHiringDetail.peek.missing' : 'localHiringDetail.peek.review')}`);
+    const missed = this.requirementsMissed(app);
+    const notes = [...missed.map((label) => t.translate('localHiringDetail.peek.missed', { label })), ...documents];
+    if (!notes.length && standing === 'ok') notes.push(t.translate('localHiringDetail.peek.allMet'), t.translate('localHiringDetail.peek.allDocuments'));
+    return {
+      app,
+      standing,
+      evaluated,
+      match: evaluated ? this.num(app.aiMatchPercent) : '–',
+      place: evaluated && people > 1
+        ? place === 1
+          ? t.translate('localHiringDetail.peek.best', { total: this.num(people) })
+          : t.translate('localHiringDetail.peek.place', { n: this.num(place), total: this.num(people) })
+        : '',
+      dots: evaluated ? spread.map((p) => p.percent) : [],
+      title: t.translate(`localHiringDetail.standing.${standing}`),
+      notes,
+      action: t.translate(this.stepKey(app)),
+    };
+  });
 
   /** What opening an applicant is for, for this person. */
   protected stepKey(app: JobApplicantItem): string {
@@ -415,7 +413,7 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   searchQuery = signal('');
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
   currentPage = signal(1);
-  readonly pageSize = 10;
+  readonly pageSize = 50;
   isAnnouncementModalOpen = signal(false);
 
   /** The applicants the table pages through: all of them, or those of the AI match chosen (counted by the server). */
@@ -439,7 +437,8 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
   }
 
   /** Shows one screening step (or all), from the first page. */
-  setStage(stage: StageTab | null) {
+  setStage(stage: ListStage) {
+    this.view.set('people');
     this.activeStage.set(stage);
     this.currentPage.set(1);
     void this.readPage();
@@ -458,9 +457,9 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
 
   async ngOnInit() {
     // The lists' "Screen 12" and "Review 3" open the job on that step (?stage=).
-    const stage = this.route.snapshot.queryParamMap.get('stage');
-    if (stage && ['screening', 'review', 'sentBack', 'done'].includes(stage)) this.activeStage.set(stage as StageTab);
-    document.addEventListener('scroll', this.closeRowCardOnScroll, true);
+    const asked = this.route.snapshot.queryParamMap.get('stage');
+    if (asked === 'screening' || asked === 'sentBack') this.activeStage.set('waiting');
+    else if (asked === 'review' || asked === 'done') this.activeStage.set(asked);
     this.jobId = this.route.snapshot.paramMap.get('id') || '';
     // Ask Gemini about this job post: the backend reads it and its applicants itself (page_talk.py).
     this.talk.openPage(jobScope(this.jobId), 'job', pageWords('job'));
@@ -469,7 +468,17 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
         this.me.set((status.oracleUser || '').trim() || null);
       })
       .catch(() => undefined);
-    const job = await this.readPage();
+    let job = await this.readPage();
+    // With no step asked for, a vacancy from Oracle opens on the people waiting for a verdict.
+    if (job && !asked && job.source === 'hr') {
+      const stats = job.applicantStats;
+      const first: ListStage = (stats?.toScreen ?? 0) + (stats?.sentBack ?? 0) ? 'waiting' : stats?.toReview ? 'review' : null;
+      if (first) {
+        this.activeStage.set(first);
+        job = await this.readPage();
+      }
+    }
+    this.settled.set(true);
     if (!job) {
       this.found.set(false);
       this.headerService.setOverride({
@@ -594,8 +603,6 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
 
   ngOnDestroy() {
     if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.keepRowCard();
-    document.removeEventListener('scroll', this.closeRowCardOnScroll, true);
     this.headerService.clearOverride();
   }
 
@@ -667,62 +674,11 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
     return aiVerdictInfo(status, this.translationService.language());
   }
 
-  // ── A row's card on hover, for the status badge and the AI match: what it is, the step's details (who did it,
-  //    Oracle's reason, Oracle's refusal), then what it means ──
-
-  readonly rowCard = signal<{
-    label: string; tone: StatusTone; lines: string[]; bad: boolean; hint: string; top: number; left: number; above: boolean;
-  } | null>(null);
-  private rowCardTimer: ReturnType<typeof setTimeout> | null = null;
-  private static readonly ROW_CARD_WIDTH = 248;
-
-  showStatusCard(event: Event, app: JobApplicantItem) {
-    const info: ScreeningStatus = this.status(app);
-    const line = this.statusLine(app);
-    // Each part once: a part the status's own sentence already says (Oracle's reason, "Approved in Oracle") is left out.
-    const said = info.hint.toLowerCase();
-    const lines = line ? line.text.split(' · ').map((part) => part.trim()).filter((part) => part && !said.includes(part.toLowerCase())) : [];
-    if (line?.bad && info.problem?.hint && !lines.includes(info.problem.hint)) lines.push(info.problem.hint);
-    this.openRowCard(event, { label: info.label, tone: info.tone, lines, bad: !!line?.bad, hint: info.hint });
-  }
-
-  /** The AI match's card: the verdict in full (the cell shows it short) and what it means. */
-  showMatchCard(event: Event, app: JobApplicantItem) {
-    const v = this.verdict(app.aiMatchStatus);
-    this.openRowCard(event, { label: v.label, tone: v.tone, lines: [], bad: false, hint: v.hint });
-  }
-
-  /** Puts the card under the hovered cell, or over it when the screen has less room below than the card's height. */
-  private openRowCard(event: Event, content: { label: string; tone: StatusTone; lines: string[]; bad: boolean; hint: string }) {
-    this.keepRowCard();
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    const width = LocalHiringJobPage.ROW_CARD_WIDTH;
-    const ar = this.translationService.language() === 'ar';
-    const left = Math.max(8, Math.min(ar ? box.right - width : box.left, window.innerWidth - width - 8));
-    const above = window.innerHeight - box.bottom < 200 && box.top > window.innerHeight - box.bottom;
-    this.rowCard.set({ ...content, top: above ? box.top - 8 : box.bottom + 8, left, above });
-  }
-
-  /** Closes the card a moment after the pointer leaves, so it can move from the badge onto the card. */
-  hideRowCard(delay = 140) {
-    this.keepRowCard();
-    this.rowCardTimer = setTimeout(() => this.rowCard.set(null), delay);
-  }
-
-  keepRowCard() {
-    if (this.rowCardTimer) clearTimeout(this.rowCardTimer);
-    this.rowCardTimer = null;
-  }
-
-  /** The page scrolling moves the badge away from its card: the card closes (scrolling inside the card does not). */
-  private readonly closeRowCardOnScroll = (event: Event) => {
-    const target = event.target as Element | null;
-    if (this.rowCard() && !(target instanceof Element && target.closest('[data-row-card]'))) this.rowCard.set(null);
-  };
-
   readonly aiEvaluated = aiEvaluated;
 
   toggleMatchFilter(status: JobApplicantItem['aiMatchStatus']) {
+    this.view.set('people');
+    this.activeStage.set(null);
     this.activeMatchFilter.update(current => (current === status ? null : status));
     this.currentPage.set(1);
     void this.readPage();

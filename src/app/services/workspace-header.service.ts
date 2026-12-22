@@ -14,6 +14,8 @@ export class WorkspaceHeaderService {
   readonly override = signal<WorkspaceHeaderOverride | null>(null);
   /** The page's own buttons on the band (BandActionsDirective). */
   readonly actions = signal<TemplateRef<unknown> | null>(null);
+  /** A page's own tabs, at the foot of the band. */
+  readonly tabs = signal<TemplateRef<unknown> | null>(null);
   /** The header's "Add CVs" on a batch page: the page opens its file picker when this moves. */
   readonly addFilesRequest = signal(0);
   readonly isCreateJobModalOpen = signal(false);
