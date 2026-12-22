@@ -14,7 +14,7 @@ import { TranslationService } from '../../services/translation.service';
 import { WorkspaceHeaderService } from '../../services/workspace-header.service';
 import { errorDetail } from '../../services/http-error';
 import { advertKeyOf } from '../../utils/advert-key';
-import { HiringTeam, TeamMember, TeamRole, TeamScope, avatarHue, initials, sameEmail } from '../../utils/team';
+import { TEAM_ROLES, HiringTeam, TeamMember, TeamRole, TeamScope, avatarHue, initials, sameEmail } from '../../utils/team';
 import { AdvertGroup, advertName, groupAdverts, searchWords } from './adverts';
 import { LOCAL_HIRING_LIST_STYLES } from './local-hiring.page';
 
@@ -395,6 +395,13 @@ interface RoleColumn {
         --rc: 56, 189, 248;
         --rc-ink: #38bdf8;
       }
+      .rm [data-role-col='viewer'] {
+        --rc: 148, 163, 184;
+        --rc-ink: #cbd5e1;
+      }
+      :host-context(.light) .rm [data-role-col='viewer'] {
+        --rc-ink: #475569;
+      }
       :host-context(.light) .rm [data-role-col='admin'] {
         --rc-ink: #6d28d9;
       }
@@ -740,6 +747,17 @@ interface RoleColumn {
         --rc: 56, 189, 248;
         --rc-ink: #38bdf8;
       }
+      .seg button[data-role='viewer'],
+      .picker[data-role='viewer'],
+      .place[data-role='viewer'] {
+        --rc: 148, 163, 184;
+        --rc-ink: #cbd5e1;
+      }
+      :host-context(.light) .seg button[data-role='viewer'],
+      :host-context(.light) .picker[data-role='viewer'],
+      :host-context(.light) .place[data-role='viewer'] {
+        --rc-ink: #475569;
+      }
       :host-context(.light) .seg button[data-role='screener'],
       :host-context(.light) .picker[data-role='screener'],
       :host-context(.light) .place[data-role='screener'] {
@@ -875,9 +893,9 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
   private readonly headerService = inject(WorkspaceHeaderService);
   private readonly route = inject(ActivatedRoute);
 
-  protected readonly filters = ['all', 'admin', 'screener', 'reviewer'] as const;
-  protected readonly roleKeys = ['admin', 'screener', 'reviewer'] as const;
-  protected readonly teamRoles: TeamRole[] = ['screener', 'reviewer'];
+  protected readonly filters = ['all', 'admin', 'screener', 'reviewer', 'viewer'] as const;
+  protected readonly roleKeys = ['admin', 'screener', 'reviewer', 'viewer'] as const;
+  protected readonly teamRoles = TEAM_ROLES;
 
   protected readonly tab = signal<'members' | 'roles'>('members');
   protected readonly query = signal('');
@@ -988,8 +1006,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
         .map((a) => this.place(a.role, a.scope, a.scopeId, a.label || '', a.jobId || null));
       const roles: MemberRow['roles'] = [];
       if (member.isAdmin) roles.push('admin');
-      if (places.some((p) => p.role === 'screener')) roles.push('screener');
-      if (places.some((p) => p.role === 'reviewer')) roles.push('reviewer');
+      roles.push(...TEAM_ROLES.filter((role) => places.some((p) => p.role === role)));
       const counts = this.counts(places);
       return {
         member, me: sameEmail(member.email, team.me.email), roles, places, counts,
@@ -1022,6 +1039,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
       { key: 'admins', label: this.tr('team.tiles.admins'), value: this.num(rows.filter((r) => r.roles.includes('admin')).length) },
       { key: 'screeners', label: this.tr('team.tiles.screeners'), value: this.num(rows.filter((r) => r.roles.includes('screener')).length) },
       { key: 'reviewers', label: this.tr('team.tiles.reviewers'), value: this.num(rows.filter((r) => r.roles.includes('reviewer')).length) },
+      { key: 'viewers', label: this.tr('team.tiles.viewers'), value: this.num(rows.filter((r) => r.roles.includes('viewer')).length) },
       { key: 'covered', label: this.tr('team.tiles.covered'), value: this.tr('team.tiles.coveredOf', { n: this.num(covered), total: this.num(adverts.length) }) },
     ];
   });
@@ -1098,7 +1116,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
       return node;
     };
     const give = (node: WorkNode, role: TeamRole) => {
-      if (!node.roles.includes(role)) node.roles = [...node.roles, role].sort((a, b) => (a === b ? 0 : a === 'screener' ? -1 : 1));
+      if (!node.roles.includes(role)) node.roles = [...node.roles, role].sort((a, b) => TEAM_ROLES.indexOf(a) - TEAM_ROLES.indexOf(b));
     };
     for (const p of row.places) {
       if (p.scope === 'advert') give(advertNode(p.scopeId), p.role);
@@ -1224,15 +1242,17 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
     const all = { kind: 'text' as const, text: t('team.matrix.all') };
     const assigned = { kind: 'text' as const, text: t('team.matrix.assigned') };
     const rows: Array<[string, MatrixRow['cells']]> = [
-      ['see', [all, assigned, assigned]],
-      ['files', [yes, yes, yes]],
-      ['ask', [yes, yes, yes]],
-      ['comment', [yes, yes, yes]],
-      ['screen', [yes, yes, no]],
-      ['review', [yes, no, yes]],
-      ['sync', [yes, yes, yes]],
-      ['export', [yes, yes, yes]],
-      ['manage', [yes, no, no]],
+      ['see', [all, assigned, assigned, assigned]],
+      ['files', [yes, yes, yes, yes]],
+      ['ask', [yes, yes, yes, yes]],
+      ['export', [yes, yes, yes, yes]],
+      ['comment', [yes, yes, yes, no]],
+      ['screen', [yes, yes, no, no]],
+      ['review', [yes, no, yes, no]],
+      ['sync', [yes, yes, yes, no]],
+      ['batches', [yes, yes, yes, no]],
+      ['jobs', [yes, no, no, no]],
+      ['manage', [yes, no, no, no]],
     ];
     return rows.map(([key, cells]) => ({ key, label: t(`team.matrix.${key}`), cells }));
   });
@@ -1344,7 +1364,7 @@ export class LocalHiringTeamPage implements OnInit, OnDestroy {
     const d = this.draft();
     if (!d || this.saving() || !this.draftValid()) return;
     this.saving.set(true);
-    // An admin works on every advert, job and applicant: they hold no screener or reviewer role.
+    // An admin works on every advert, job and applicant: they hold no other role.
     const assignments = d.isAdmin ? [] : d.places.map((p) => ({ role: p.role, scope: p.scope, scopeId: p.scopeId }));
     try {
       const team: HiringTeam =

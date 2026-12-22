@@ -115,7 +115,11 @@
             </button>
           }
         </div>
+        @if (record() && !mayEdit()) {
+          <app-view-only-tag />
+        }
         @if (primary(); as p) {
+          @if (mayEdit() || !p.approve) {
           <button type="button" class="primary-btn" [disabled]="p.approve && isApproved()"
             [attr.title]="p.approve ? kindOf().hint : ('applicantPage.action.hint' | translate)" (click)="onPrimary()" data-primary-action>
             @if (p.approve) {
@@ -125,6 +129,7 @@
             }
             <span>{{ p.key | translate }}</span>
           </button>
+          }
         }
         @if (stage(); as st) {
           <div class="stage-line cursor-help" [attr.title]="st.hint" data-decision-chip>
@@ -185,11 +190,13 @@
           <button type="button" class="nav-arrow" (click)="step(1)" [disabled]="nav.index >= nav.total - 1" [attr.aria-label]="'applicantPage.nav.next' | translate">
             <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 6l6 6-6 6" /></svg>
           </button>
+          @if (mayEdit()) {
           <button type="button" class="verify-btn" [class.is-on]="!!selected()?.verified" [disabled]="!selected() || verifying()"
             [title]="(selected()?.verified ? 'applicantPage.verify.undoHint' : 'applicantPage.verify.hint') | translate" (click)="toggleVerify()" data-verify>
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M9 12l2 2 4-4m5.6-4.02A11.96 11.96 0 0112 2.94a11.96 11.96 0 01-8.6 3.04A12 12 0 003 9c0 5.6 3.82 10.3 9 11.62 5.18-1.33 9-6.03 9-11.62 0-1.04-.13-2.05-.38-3.02z" /></svg>
             {{ (selected()?.verified ? 'applicantPage.verify.done' : 'applicantPage.verify.action') | translate }}
           </button>
+          }
         </div>
       }
     </div>
@@ -443,7 +450,7 @@
                             [class.talk-applied]="t.att && isApplied(documentTargetId(t.att, t.attIndex, 'document_status'))">{{ statusWord(f) }}</span>
                         </div>
                         <div class="doc-file">
-                          @if (t.att) {
+                          @if (t.att && mayEdit()) {
                             <label class="upload" [class.is-busy]="uploadingDocId() === uploadId"
                               [title]="(t.att.fileUri ? 'applicantPage.doc.replace' : 'applicantPage.doc.uploadHint') | translate"
                               (click)="$event.stopPropagation()" data-upload>
@@ -543,7 +550,7 @@
                 @if (f.comments.length) {
                   <span class="cc-count" data-comments-count>{{ num(f.comments.length) }}</span>
                 }
-                <span class="cc-note">{{ (commentsOpen() ? 'applicantPage.comments.hide' : f.comments.length ? 'applicantPage.comments.show' : 'applicantPage.comments.add') | translate }}</span>
+                <span class="cc-note">{{ (commentsOpen() ? 'applicantPage.comments.hide' : f.comments.length || !mayEdit() ? 'applicantPage.comments.show' : 'applicantPage.comments.add') | translate }}</span>
                 <svg class="cc-chevron" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9l6 6 6-6" /></svg>
               </button>
               @if (commentsOpen()) {
@@ -561,6 +568,7 @@
                       <p class="comment-text" dir="auto">{{ c.text }}</p>
                     </div>
                   }
+                  @if (mayEdit()) {
                   <div class="quick-label">{{ 'applicantPage.comments.quick' | translate }}</div>
                   <div class="quick">
                     @for (q of quickComments; track q) {
@@ -578,6 +586,7 @@
                       <svg class="w-3.5 h-3.5 rtl:-scale-x-100" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12l14-7-4 7 4 7-14-7z" /></svg>
                     </button>
                   </div>
+                  }
                 </div>
               }
             </div>

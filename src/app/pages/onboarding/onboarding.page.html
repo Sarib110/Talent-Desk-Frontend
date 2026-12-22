@@ -210,6 +210,7 @@
                         <span>{{ 'onboarding.table.view' | translate }}</span>
                       </button>
                       <button
+                        *ngIf="access.isAdmin()"
                         type="button"
                         (click)="onDeleteCandidate($event, cand)"
                         class="w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer">

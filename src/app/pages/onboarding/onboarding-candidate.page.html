@@ -17,7 +17,10 @@
         </svg>
         <span>{{ 'workspace.tabs.onboarding' | translate }}</span>
       </button>
-      <app-talk-actions />
+      <div class="flex flex-wrap items-center gap-3">
+        <app-view-only-tag *ngIf="found() && !mayEdit()" />
+        <app-talk-actions />
+      </div>
     </div>
 
     <div *ngIf="!found()" class="surface-card rounded-xl p-5 text-sm text-[var(--text-secondary)]">
@@ -74,7 +77,7 @@
             <span>{{ 'onboardingDetail.startDate' | translate }}</span>
             <input type="date" class="date-input"
               [value]="startDateValue()"
-              [disabled]="isPushed() || savingStartDate()"
+              [disabled]="isPushed() || savingStartDate() || !mayEdit()"
               (change)="setStartDate($any($event.target).value)"
               [attr.aria-label]="'onboardingDetail.startDate' | translate" />
           </label>
@@ -220,7 +223,7 @@
                   </svg>
                 </button>
                 <button
-                  *ngIf="doc.aiCheckFailed && !isPushed()"
+                  *ngIf="doc.aiCheckFailed && !isPushed() && mayEdit()"
                   type="button"
                   (click)="readAgain(doc.id)"
                   class="px-2.5 py-1 rounded-md text-[11px] font-medium border border-[var(--border-card)] bg-white/5 hover:bg-[var(--bg-hover)] text-[var(--text-primary)] transition-colors cursor-pointer">
@@ -307,12 +310,14 @@
                       {{ 'onboardingDetail.inOracle' | translate }} {{ f.discrepancy.oracleValue }}
                     </span>
                     <button
+                      *ngIf="mayEdit()"
                       type="button"
                       (click)="resolveDiscrepancy(doc.id, f.labelKey, 'oracle')"
                       class="text-sky-400 hover:underline font-medium cursor-pointer">
                       {{ 'onboardingDetail.useOracleValue' | translate }}
                     </button>
                     <button
+                      *ngIf="mayEdit()"
                       type="button"
                       (click)="resolveDiscrepancy(doc.id, f.labelKey, 'document')"
                       class="text-sky-400 hover:underline font-medium cursor-pointer">

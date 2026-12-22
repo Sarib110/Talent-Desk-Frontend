@@ -87,6 +87,8 @@ import {
   evidenceLabel,
   isInternalRow,
 } from '../../utils/advert-sections';
+import { AccessService } from '../../services/access.service';
+import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 
 export type { RequirementMatchRow, AttachmentCheckRow, FormFieldPair };
 
@@ -178,7 +180,7 @@ const SEVERITY_COLOR: Record<IssueSeverity, string> = { critical: '#f43f5e', war
   selector: 'app-local-hiring-applicant-page',
   standalone: true,
   imports: [
-    CommonModule,
+    ViewOnlyTagComponent, CommonModule,
     RouterLink,
     TranslatePipe,
     ScrollToTopComponent,
@@ -435,6 +437,10 @@ export class LocalHiringApplicantPage {
   });
   /** The roles the person holds on the applicant, or null when nothing limits them. */
   readonly teamRoles = computed(() => actingRoles(this.dataService.hiringTeam(), this.teamJob(), this.routeIds().applicantId));
+  private readonly access = inject(AccessService);
+  /** Verifies, comments, uploads and applies edits: not for someone who only views the applicant. */
+  readonly mayEdit = computed(() => this.access.mayEditJob(this.teamJob(), this.routeIds().applicantId));
+  private readonly readOnlyTalk = effect(() => this.talk.readOnly.set(!this.mayEdit()));
   private readonly teamSeats = computed(() => applicantSeats(this.dataService.hiringTeam(), this.teamJob(), this.routeIds().applicantId));
   readonly screenerNames = computed(() => this.teamSeats().filter((s) => s.role === 'screener').map((s) => s.name));
   readonly reviewerNames = computed(() => this.teamSeats().filter((s) => s.role === 'reviewer').map((s) => s.name));

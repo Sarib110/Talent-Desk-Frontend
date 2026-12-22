@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
@@ -14,6 +14,7 @@ import {
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
 
+import { AccessService } from '../../services/access.service';
 @Component({
   selector: 'app-local-hiring-create-page',
   standalone: true,
@@ -42,6 +43,12 @@ export class LocalHiringCreatePage implements OnInit, OnDestroy {
   private router = inject(Router);
   private api = inject(TalentDeskApiService);
   private dataService = inject(RecruitmentDataService);
+  private readonly access = inject(AccessService);
+
+  /** Only an admin creates jobs: anyone else who opens this address goes back to the list. */
+  private readonly adminsOnly = effect(() => {
+    if (this.access.known() && !this.access.isAdmin()) void this.router.navigate(['/local-hiring']);
+  });
   private toastService = inject(ToastService);
   private sanitizer = inject(DomSanitizer);
   translationService = inject(TranslationService);

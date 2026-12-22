@@ -12,6 +12,7 @@ import { errorDetail, errorDetailAsync } from '../../services/http-error';
 import { CsvRow, saveBlob, saveCsv } from '../../services/file-save';
 import { TalentDeskApiService } from '../../services/talentdesk-api.service';
 import { firstValueFrom } from 'rxjs';
+import { AccessService } from '../../services/access.service';
 
 @Component({
   selector: 'app-workspace-header',
@@ -108,6 +109,14 @@ export class WorkspaceHeaderComponent implements OnInit {
     const parts = this.router.url.split(/[?#]/)[0].split('/').filter(Boolean);
     const at = parts.indexOf('cv-extraction');
     return at >= 0 && parts[at + 1] ? decodeURIComponent(parts[at + 1]) : '';
+  }
+
+  protected readonly access = inject(AccessService);
+
+  /** Adds and re-reads CVs on the batch shown. */
+  mayEditBatch(): boolean {
+    const id = this.batchIdFromUrl;
+    return this.access.mayEditBatch(this.dataService.cvBatches().find((b) => b.id === id));
   }
 
   rerunning = signal(false);

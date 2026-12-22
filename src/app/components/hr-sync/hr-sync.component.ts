@@ -12,9 +12,9 @@ const POLL_MS = 4000;
 /**
  * "Sync from Oracle": brings Oracle's jobs, applicants and files into the agent again (POST /oracle/sync in the background),
  * shows when the last sync ran and how fresh Oracle's data is in a preview card on hovering the button (nothing beside
- * it but a sync's progress while one runs), and reloads the lists when it ends. Anyone can
- * start one (no administrator check for now); one runs at a time, and the pages stay usable while it runs. Hidden
- * where reading Oracle data is off. Without a vacancy it syncs everything Oracle holds; with `vacancyId` (a job's page)
+ * it but a sync's progress while one runs), and reloads the lists when it ends. Anyone on
+ * the team but a viewer can start one; one runs at a time, and the pages stay usable while it runs. Hidden
+ * where reading Oracle data is off, and from viewers. Without a vacancy it syncs everything Oracle holds; with `vacancyId` (a job's page)
  * it syncs that vacancy only, with its `advertId`, or alone when its applications name no advert.
  */
 @Component({
@@ -209,7 +209,7 @@ export class HrSyncComponent implements OnInit {
 
   protected readonly shown = computed(() => {
     const s = this.status();
-    return !!s && s.sourceEnabled && s.sourceReady;
+    return !!s && s.sourceEnabled && s.sourceReady && s.canSync;
   });
   protected readonly lastFailed = computed(() => this.last()?.state === 'failed');
   /** While a sync of everything runs: how many of Oracle's adverts it has done. */

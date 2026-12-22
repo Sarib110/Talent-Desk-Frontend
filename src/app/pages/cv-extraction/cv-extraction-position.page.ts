@@ -37,6 +37,8 @@ import {
   verdictTone,
 } from './general-hiring';
 import { GENERAL_HIRING_STYLES } from './general-hiring.styles';
+import { AccessService } from '../../services/access.service';
+import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 
 /**
  * General Hiring: one position of a batch (its minimums and how its candidates did) and its candidates' table; a
@@ -46,7 +48,7 @@ import { GENERAL_HIRING_STYLES } from './general-hiring.styles';
 @Component({
   selector: 'app-cv-extraction-position-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, PagerComponent, PageCrumbsComponent, ...PAGE_TALK_IMPORTS],
+  imports: [ViewOnlyTagComponent, CommonModule, FormsModule, TranslatePipe, PagerComponent, PageCrumbsComponent, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './cv-extraction-position.page.html',
   styles: [PAGE_TALK_STYLES, GENERAL_HIRING_STYLES, `
@@ -130,6 +132,9 @@ export class CvExtractionPositionPage extends PageTalkHost implements OnInit, On
   readonly found = signal(true);
 
   readonly batchRecord = computed(() => this.dataService.cvBatches().find((b) => b.id === this.batchIdSignal()));
+  private readonly access = inject(AccessService);
+  /** Not for someone the batch is shared with as a viewer. */
+  readonly mayEdit = computed(() => this.access.mayEditBatch(this.batchRecord()));
   readonly position = computed<GeneralPosition | null>(
     () => this.batchRecord()?.positions?.find((p) => p.id === this.positionId()) || null,
   );

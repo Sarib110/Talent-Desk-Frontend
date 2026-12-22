@@ -36,10 +36,13 @@
           } @else {
             <div class="flex items-center gap-2.5 flex-wrap">
               <h2 class="text-lg font-semibold text-[var(--text-primary)] leading-tight" data-batch-title>{{ batchRecord()?.batchName || batchTitle }}</h2>
-              @if (isGeneral()) {
+              @if (isGeneral() && mayEdit()) {
                 <button type="button" class="icon-btn" (click)="startRename()" [title]="'generalHiring.batch.rename' | translate" [attr.aria-label]="'generalHiring.batch.rename' | translate">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.232 5.232l3.536 3.536M4 20h4l10.5-10.5a2.5 2.5 0 00-3.536-3.536L4 16.5V20z" /></svg>
                 </button>
+              }
+              @if (batchRecord() && !mayEdit()) {
+                <app-view-only-tag />
               }
               @if (headState(); as state) {
               <span class="state-pill" [attr.data-tone]="state.tone" data-batch-state>
@@ -67,6 +70,12 @@
         </div>
       </div>
       <div class="flex items-center gap-2.5 flex-wrap shrink-0">
+        @if (access.ownsBatch(batchRecord())) {
+          <button type="button" class="gh-btn" (click)="sharing.set(true)" data-share-batch>
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 11a3 3 0 100-6 3 3 0 000 6zM8 12a3.5 3.5 0 100-7 3.5 3.5 0 000 7zm-6 7a6 6 0 0112 0m2.5-5a5 5 0 015.5 5" /></svg>
+            {{ 'batchShare.open' | translate }}
+          </button>
+        }
         @if (isGeneral()) {
           <button type="button" [disabled]="downloading()" (click)="downloadWorkbook()" data-download-workbook
             class="bg-[#0d7ecc] hover:bg-[#0b6cb3] disabled:opacity-60 text-white px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all shadow-sm">
@@ -141,10 +150,12 @@
       </div>
       <div class="flex flex-wrap items-center gap-3">
         <app-talk-actions [context]="cvsContext()" />
+        @if (mayEdit()) {
         <button type="button" class="gh-btn" (click)="addingPosition.set(true)" data-add-position>
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 4v16m8-8H4" /></svg>
           {{ 'generalHiring.positions.add' | translate }}
         </button>
+        }
       </div>
     </div>
 
@@ -453,6 +464,7 @@
                         <span>{{ translationService.language() === 'ar' ? 'مراجعة' : 'Review' }}</span>
                       </button>
                       <button
+                        *ngIf="mayEdit()"
                         type="button"
                         (click)="onDeleteCv($event, cv)"
                         class="w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer">
@@ -493,3 +505,7 @@
 <app-talk-dialogs />
 <!-- Words selected on the page: Ask Gemini by them; only its click opens the chat. -->
 <app-selection-ask [selection]="selection" />
+
+@if (sharing()) {
+  <app-batch-share [batchId]="batchId" (closed)="sharing.set(false)" />
+}

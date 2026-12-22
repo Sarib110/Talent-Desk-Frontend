@@ -36,6 +36,9 @@ import {
   rowText,
 } from '../../components/talk/page-talk';
 import { cvStatusHint } from '../../utils/status-info';
+import { AccessService } from '../../services/access.service';
+import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
+import { BatchShareComponent } from '../../components/batch-share/batch-share.component';
 
 /** A CV of the batch (General Hiring candidates carry their workbook row, filled columns and check too). */
 export type BatchCvItem = BatchCvRecord;
@@ -47,7 +50,7 @@ const MEDIUM_CONFIDENCE = 85;
 @Component({
   selector: 'app-cv-extraction-batch-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, TranslatePipe, PagerComponent, CompareCandidatesModalComponent, ...PAGE_TALK_IMPORTS],
+  imports: [ViewOnlyTagComponent, BatchShareComponent, CommonModule, FormsModule, RouterLink, TranslatePipe, PagerComponent, CompareCandidatesModalComponent, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './cv-extraction-batch.page.html',
   styles: [PAGE_TALK_STYLES, GENERAL_HIRING_STYLES, `
@@ -241,6 +244,10 @@ export class CvExtractionBatchPage extends PageTalkHost implements OnInit, OnDes
   @ViewChild('filePicker') private filePicker?: ElementRef<HTMLInputElement>;
 
   readonly batchRecord = computed(() => this.dataService.cvBatches().find((b) => b.id === this.batchIdSignal()));
+  protected readonly access = inject(AccessService);
+  /** Not for someone the batch is shared with as a viewer. */
+  readonly mayEdit = computed(() => this.access.mayEditBatch(this.batchRecord()));
+  protected readonly sharing = signal(false);
   /** A batch made from dropped files (General Hiring); batches made the old way keep their old page. */
   readonly isGeneral = computed(() => !!this.batchRecord()?.source);
   readonly columns = computed<GeneralColumn[]>(() => tableColumns(this.batchRecord()?.columns));

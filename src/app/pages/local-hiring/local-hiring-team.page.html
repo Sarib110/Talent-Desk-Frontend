@@ -371,8 +371,9 @@
                   }
                 </span>
                 <span class="seg" role="group">
-                  <button type="button" data-role="screener" [class.is-on]="p.role === 'screener'" (click)="setPlaceRole(i, 'screener')">{{ 'team.role.screener' | translate }}</button>
-                  <button type="button" data-role="reviewer" [class.is-on]="p.role === 'reviewer'" (click)="setPlaceRole(i, 'reviewer')">{{ 'team.role.reviewer' | translate }}</button>
+                  @for (r of teamRoles; track r) {
+                    <button type="button" [attr.data-role]="r" [class.is-on]="p.role === r" (click)="setPlaceRole(i, r)">{{ roleLabel(r) }}</button>
+                  }
                 </span>
                 <button type="button" class="icon-btn is-danger" (click)="removePlace(i)" [attr.aria-label]="'team.actions.remove' | translate">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -391,8 +392,9 @@
             <div class="flex items-center gap-2">
               <span class="text-[11.5px] text-[var(--text-secondary)]">{{ 'team.drawer.addAs' | translate }}</span>
               <span class="seg" role="group">
-                <button type="button" data-role="screener" [class.is-on]="pickRole() === 'screener'" (click)="pickRole.set('screener')">{{ 'team.role.screener' | translate }}</button>
-                <button type="button" data-role="reviewer" [class.is-on]="pickRole() === 'reviewer'" (click)="pickRole.set('reviewer')">{{ 'team.role.reviewer' | translate }}</button>
+                @for (r of teamRoles; track r) {
+                  <button type="button" [attr.data-role]="r" [class.is-on]="pickRole() === r" (click)="pickRole.set(r)">{{ roleLabel(r) }}</button>
+                }
               </span>
             </div>
             <input type="search" class="md-input" [ngModel]="pickQuery()" (ngModelChange)="pickQuery.set($event ?? '')"

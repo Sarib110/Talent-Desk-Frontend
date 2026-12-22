@@ -52,11 +52,13 @@
       <div class="flex flex-wrap items-center gap-3">
         <app-talk-actions [context]="batchesContext()" />
         <!-- Add new: the upload box, in a dialog (no form: the files make the batch and its positions). -->
+        @if (access.canContribute()) {
         <button type="button" (click)="openUpload()" data-add-new
           class="bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white px-4 py-2 rounded-lg text-xs font-medium flex items-center gap-1.5 cursor-pointer transition-all shadow-sm">
           <span class="text-sm leading-none">+</span>
           <span>{{ 'generalHiring.upload.addNew' | translate }}</span>
         </button>
+        }
       </div>
     </div>
 
@@ -265,6 +267,7 @@
                         <span>{{ 'cvExtraction.table.view' | translate }}</span>
                       </button>
                       <button
+                        *ngIf="access.ownsBatch(batch)"
                         type="button"
                         (click)="onDeleteBatch($event, batch)"
                         class="w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer">

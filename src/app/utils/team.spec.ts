@@ -1,4 +1,4 @@
-import { HiringTeam, TeamAssignment, TeamRole, TeamScope, aboveSeats, advertSeats, applicantSeats, jobSeats, myRoles, ownBelow } from './team';
+import { HiringTeam, TeamAssignment, TeamRole, TeamScope, aboveSeats, actingRoles, advertSeats, applicantSeats, jobSeats, mayEditIn, myRoles, ownBelow } from './team';
 
 /** The nearest level that names someone wins, role by role (backend hr/team.py does the same). */
 const ADVERT = '3761200';
@@ -49,7 +49,7 @@ describe('hiring team: the nearest level wins, role by role', () => {
 
   it('counts the jobs that use their own people and says it on the advert people', () => {
     const team = teamOf([...advertTeam, role('bader@x.com', 'screener', 'job', 'job-1')]);
-    expect(ownBelow(team, 'advert', ADVERT, ['job-1', 'job-2'])).toEqual({ screener: 1, reviewer: 0 });
+    expect(ownBelow(team, 'advert', ADVERT, ['job-1', 'job-2'])).toEqual({ screener: 1, reviewer: 0, viewer: 0 });
     const seats = advertSeats(team, ADVERT, ['job-1', 'job-2']);
     expect(seats.find((s) => s.email === 'sara@x.com')?.replacedOn).toBe(1);
     expect(seats.find((s) => s.email === 'omar@x.com')?.replacedOn).toBeUndefined();
@@ -58,7 +58,7 @@ describe('hiring team: the nearest level wins, role by role', () => {
 
   it('counts the applicants of a job that use their own people', () => {
     const team = teamOf([role('faisal@x.com', 'screener', 'applicant', 'a1', 'job-1'), role('nora@x.com', 'screener', 'applicant', 'a2', 'job-1')]);
-    expect(ownBelow(team, 'job', 'job-1')).toEqual({ screener: 2, reviewer: 0 });
+    expect(ownBelow(team, 'job', 'job-1')).toEqual({ screener: 2, reviewer: 0, viewer: 0 });
   });
 
   it('shows the popover what a job and an applicant follow', () => {
@@ -79,3 +79,17 @@ describe('hiring team: the nearest level wins, role by role', () => {
 function including(fields: Record<string, unknown>) {
   return expect.objectContaining(fields);
 }
+
+describe('hiring team: viewers', () => {
+  it('follows the advert viewer on its jobs and lists them after the reviewers', () => {
+    const team = teamOf([role('vera@x.com', 'viewer', 'advert', ADVERT), ...advertTeam], 'vera@x.com');
+    expect(who(jobSeats(team, job1))).toEqual(['screener:sara:advert', 'reviewer:omar:advert', 'viewer:vera:advert']);
+    expect(mayEditIn(actingRoles(team, job1, 'a1'))).toBe(false);
+  });
+
+  it('lets a viewer who also screens a job make changes there', () => {
+    const team = teamOf([role('vera@x.com', 'viewer', 'advert', ADVERT), role('vera@x.com', 'screener', 'job', 'job-1')], 'vera@x.com');
+    expect(mayEditIn(actingRoles(team, job1))).toBe(true);
+    expect(mayEditIn(actingRoles(team, job2))).toBe(false);
+  });
+});

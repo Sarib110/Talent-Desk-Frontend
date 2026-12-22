@@ -62,9 +62,11 @@ export const TEAM_STYLES = `
   .tm-role[data-role='admin'] { background: rgba(124, 110, 246, 0.14); border-color: rgba(124, 110, 246, 0.28); color: #a89cf8; }
   .tm-role[data-role='screener'] { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.26); color: #fbbf24; }
   .tm-role[data-role='reviewer'] { background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.26); color: #38bdf8; }
+  .tm-role[data-role='viewer'] { background: rgba(148, 163, 184, 0.14); border-color: rgba(148, 163, 184, 0.3); color: #cbd5e1; }
   :host-context(.light) .tm-role[data-role='admin'] { color: #6d28d9; }
   :host-context(.light) .tm-role[data-role='screener'] { color: #b45309; }
   :host-context(.light) .tm-role[data-role='reviewer'] { color: #0369a1; }
+  :host-context(.light) .tm-role[data-role='viewer'] { color: #475569; }
 
   .tm-you {
     display: inline-flex;

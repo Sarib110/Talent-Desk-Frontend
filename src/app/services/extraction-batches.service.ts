@@ -20,6 +20,7 @@ export interface ExtractionBatch {
   status: 'Completed' | 'Processing' | 'Needs Review';
   successRate: number | null;
   avgConfidence: number | null;
+  myRole?: CvBatchRecord['myRole'];
 }
 
 export interface CreateBatchInput {
@@ -62,6 +63,7 @@ export class ExtractionBatchesService {
       status: b.status,
       successRate: b.successRate,
       avgConfidence: b.avgConfidence,
+      myRole: b.myRole,
     }))
   );
 

@@ -2,15 +2,15 @@ import { advertKeyOf } from './advert-key';
 
 /**
  * Local Hiring's hiring team (backend hr/team.py): admins work on every advert, job and applicant and manage the
- * team; they hold no screener or reviewer role, so the pickers and the Team columns leave them out. Screeners and
- * reviewers see and work on what they are assigned. A role on an advert covers its jobs and their applicants, a role on
+ * team; they hold no other role, so the pickers and the Team columns leave them out. Screeners and reviewers see and
+ * work on what they are assigned; viewers see it and change nothing. A role on an advert covers its jobs and their applicants, a role on
  * a job its applicants, and a role on an applicant that applicant alone. The nearest level that names someone wins,
  * role by role: a job with a screener of its own is screened by them instead of the advert's screeners (its reviewers
  * still come from the advert unless it names some), and an applicant with people of their own likewise replaces the
  * job's. A role a job or applicant names no one in follows the level above, unless it was left vacant there on
  * purpose (its last person removed there): then no one holds it.
  */
-export type TeamRole = 'screener' | 'reviewer';
+export type TeamRole = 'screener' | 'reviewer' | 'viewer';
 export type TeamScope = 'advert' | 'job' | 'applicant';
 
 export interface TeamMember {
@@ -42,7 +42,16 @@ export interface TeamAssignment {
 export interface HiringTeam {
   /** Access by team is on: each person sees only what they are assigned (an admin sees everything). */
   enforced: boolean;
-  me: { email: string; name: string; isAdmin: boolean; member: boolean };
+  me: {
+    email: string;
+    name: string;
+    isAdmin: boolean;
+    member: boolean;
+    /** They hold the viewer role and no other. */
+    viewOnly?: boolean;
+    /** They may make batches and sync from Oracle. */
+    canContribute?: boolean;
+  };
   members: TeamMember[];
   /** Every role held, for an admin; for anyone else, those on what they may see. Never an admin's. */
   assignments: TeamAssignment[];
@@ -76,7 +85,7 @@ export interface TeamSeat {
 type JobLike = { id: string; hrAdvertId?: number | null; source?: string | null; campaignTitle?: string | null };
 
 const VIA_ORDER: Record<TeamScope, number> = { advert: 0, job: 1, applicant: 2 };
-const ROLES: TeamRole[] = ['screener', 'reviewer'];
+export const TEAM_ROLES: readonly TeamRole[] = ['screener', 'reviewer', 'viewer'];
 
 export function sameEmail(a: string | null | undefined, b: string | null | undefined): boolean {
   return !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -107,7 +116,8 @@ function seat(team: HiringTeam, a: TeamAssignment, via: TeamScope): TeamSeat {
   return { email: a.email, name: memberName(team, a.email), role: a.role, via, me: sameEmail(a.email, team.me.email) };
 }
 
-/** One seat per person and role, the widest place it is held in first; screeners before reviewers. */
+/** One seat per person and role, the widest place it is held in first; screeners, then reviewers, then
+ *  viewers. */
 function tidy(seats: TeamSeat[]): TeamSeat[] {
   const kept = new Map<string, TeamSeat>();
   for (const s of seats) {
@@ -117,7 +127,7 @@ function tidy(seats: TeamSeat[]): TeamSeat[] {
   }
   return [...kept.values()].sort(
     (a, b) =>
-      (a.role === b.role ? 0 : a.role === 'screener' ? -1 : 1) ||
+      TEAM_ROLES.indexOf(a.role) - TEAM_ROLES.indexOf(b.role) ||
       VIA_ORDER[a.via] - VIA_ORDER[b.via] ||
       a.name.localeCompare(b.name),
   );
@@ -165,7 +175,7 @@ function level(team: HiringTeam, scope: TeamScope, scopeId: string): Level {
  *  first). */
 function nearest(levels: Level[]): TeamSeat[] {
   const out: TeamSeat[] = [];
-  for (const role of ROLES) {
+  for (const role of TEAM_ROLES) {
     const found = levels.find((l) => l.vacant.has(role) || l.seats.some((s) => s.role === role));
     if (found) out.push(...found.seats.filter((s) => s.role === role));
   }
@@ -175,7 +185,7 @@ function nearest(levels: Level[]): TeamSeat[] {
 /** How many of the jobs `jobIds` (of an advert), or of the applicants of the job `jobId`, set their own people in each
  *  role (or no one): there the level above's people in that role do not work. */
 export function ownBelow(team: HiringTeam | null, scope: TeamScope, scopeId: string, jobIds: readonly string[] = []): Record<TeamRole, number> {
-  const count: Record<TeamRole, number> = { screener: 0, reviewer: 0 };
+  const count: Record<TeamRole, number> = { screener: 0, reviewer: 0, viewer: 0 };
   if (!team || scope === 'applicant') return count;
   const ids = new Set(jobIds);
   const below = new Set<string>();
@@ -247,9 +257,14 @@ export function myRoles(team: HiringTeam | null, job: JobLike | null | undefined
  * The roles that limit what the person may do on the applicant, or null when nothing limits it (access by team is
  * off, there is no team to read, or the person is an admin: admins screen and review anywhere).
  */
-export function actingRoles(team: HiringTeam | null, job: JobLike | null | undefined, applicantId: string): Set<TeamRole> | null {
+export function actingRoles(team: HiringTeam | null, job: JobLike | null | undefined, applicantId?: string): Set<TeamRole> | null {
   if (!team?.enforced || team.me.isAdmin) return null;
   return myRoles(team, job, applicantId);
+}
+
+/** Whether those roles let the person change anything there: a viewer only reads. */
+export function mayEditIn(roles: Set<TeamRole> | null): boolean {
+  return !roles || roles.has('screener') || roles.has('reviewer');
 }
 
 /** The person logged in is on the team but holds no role anywhere they could see (and is not an admin). */

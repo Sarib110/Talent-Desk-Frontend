@@ -18,6 +18,7 @@ import {
   rowText,
 } from '../../components/talk/page-talk';
 import { onboardingStatusHint } from '../../utils/status-info';
+import { AccessService } from '../../services/access.service';
 
 export interface OnboardingCandidateItem {
   id: string;
@@ -96,6 +97,7 @@ export class OnboardingPage extends PageTalkHost {
   }
   private toastService = inject(ToastService);
   dataService = inject(RecruitmentDataService);
+  protected readonly access = inject(AccessService);
   private router = inject(Router);
 
   constructor() {

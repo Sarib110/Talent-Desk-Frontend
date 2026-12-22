@@ -87,6 +87,8 @@ export interface CvBatchRecord {
   processing?: number;
   noCv?: number;
   failed?: number;
+  /** What the person logged in may do with it: an admin is an "owner" of every batch. */
+  myRole?: 'owner' | 'editor' | 'viewer';
 }
 
 export interface RequirementMatchRow {

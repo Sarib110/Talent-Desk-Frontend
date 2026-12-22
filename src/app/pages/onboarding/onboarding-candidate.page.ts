@@ -20,6 +20,8 @@ import {
   pageContext,
   rowText,
 } from '../../components/talk/page-talk';
+import { AccessService } from '../../services/access.service';
+import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 
 export interface OracleFieldRow {
   labelKey: string;
@@ -65,7 +67,7 @@ export interface OnboardingCandidateProfile {
 @Component({
   selector: 'app-onboarding-candidate-page',
   standalone: true,
-  imports: [CommonModule, TranslatePipe, ScrollToTopComponent, FileViewerComponent, ...PAGE_TALK_IMPORTS],
+  imports: [ViewOnlyTagComponent, CommonModule, TranslatePipe, ScrollToTopComponent, FileViewerComponent, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './onboarding-candidate.page.html',
   styles: [PAGE_TALK_STYLES, `
@@ -165,6 +167,7 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   });
   documents = signal<OnboardingDocumentCard[]>([]);
   oracleFields = signal<OracleFieldRow[]>([]);
+  private readonly access = inject(AccessService);
   isPushed = signal(false);
 
   /** Documents whose file came in (from Oracle, or with the application). */
@@ -330,8 +333,12 @@ export class OnboardingCandidatePage extends PageTalkHost implements OnInit {
   }
 
   /** Documents can be uploaded while the profile is open and the candidate's application is known. */
+  mayEdit(): boolean {
+    return this.access.mayEditCandidate(this.record);
+  }
+
   canUpload(): boolean {
-    return !this.isPushed() && !!this.record?.jobId && !!this.record?.applicantId;
+    return this.mayEdit() && !this.isPushed() && !!this.record?.jobId && !!this.record?.applicantId;
   }
 
   /**

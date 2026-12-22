@@ -45,7 +45,10 @@
                 @if (position()?.code) {
                   <span class="code-chip">{{ position()?.code }}</span>
                 }
-                @if (position()) {
+                @if (batchRecord() && !mayEdit()) {
+                  <app-view-only-tag />
+                }
+                @if (position() && mayEdit()) {
                   <button type="button" class="icon-btn" (click)="startEdit()" [title]="'generalHiring.positions.edit' | translate" [attr.aria-label]="'generalHiring.positions.edit' | translate">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.232 5.232l3.536 3.536M4 20h4l10.5-10.5a2.5 2.5 0 00-3.536-3.536L4 16.5V20z" /></svg>
                   </button>
@@ -201,7 +204,7 @@
                   </td>
                   <td class="col-actions" (click)="$event.stopPropagation()">
                     <div class="relative flex justify-end">
-                      <button type="button" class="icon-btn" (click)="toggleMenu(cv.id)" [attr.aria-expanded]="menuFor() === cv.id"
+                      <button type="button" class="icon-btn" [disabled]="!mayEdit() && !read" (click)="toggleMenu(cv.id)" [attr.aria-expanded]="menuFor() === cv.id"
                         [attr.aria-label]="'generalHiring.row.menu' | translate" [title]="'generalHiring.row.menu' | translate" data-row-menu>
                         <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
                       </button>
@@ -209,10 +212,10 @@
                         <div class="row-menu" [class.row-menu--up]="i >= pagedCandidates().length - 2 && pagedCandidates().length > 3" role="menu">
                           @if (read) {
                             <button type="button" role="menuitem" class="row-item" (click)="openCandidate(cv)">{{ 'generalHiring.row.open' | translate }}</button>
-                          } @else if (cv.status === 'No CV') {
+                          } @else if (cv.status === 'No CV' && mayEdit()) {
                             <button type="button" role="menuitem" class="row-item" (click)="menuFor.set(null); filePicker.click()">{{ 'generalHiring.row.addCv' | translate }}</button>
                           }
-                          @if (moveTargets().length) {
+                          @if (mayEdit() && moveTargets().length) {
                             <div class="row-label">{{ 'generalHiring.row.moveTo' | translate }}</div>
                             @for (p of moveTargets(); track p.id) {
                               <button type="button" role="menuitem" class="row-item" [title]="p.designation" (click)="moveCandidate(cv, p.id)">
@@ -220,8 +223,10 @@
                               </button>
                             }
                           }
-                          <div class="row-sep"></div>
-                          <button type="button" role="menuitem" class="row-item row-item--danger" (click)="removeCandidate(cv)">{{ 'generalHiring.panel.remove' | translate }}</button>
+                          @if (mayEdit()) {
+                            <div class="row-sep"></div>
+                            <button type="button" role="menuitem" class="row-item row-item--danger" (click)="removeCandidate(cv)">{{ 'generalHiring.panel.remove' | translate }}</button>
+                          }
                         </div>
                       }
                     </div>

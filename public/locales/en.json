@@ -1144,7 +1144,8 @@
       "screeners": "Screeners",
       "reviewers": "Reviewers",
       "covered": "Adverts with a team",
-      "coveredOf": "{n} of {total}"
+      "coveredOf": "{n} of {total}",
+      "viewers": "Viewers"
     },
     "tabs": {
       "members": "Members",
@@ -1155,7 +1156,8 @@
       "all": "All",
       "admin": "Admins",
       "screener": "Screeners",
-      "reviewer": "Reviewers"
+      "reviewer": "Reviewers",
+      "viewer": "Viewers"
     },
     "table": {
       "member": "Member",
@@ -1167,12 +1169,14 @@
     "role": {
       "admin": "Admin",
       "screener": "Screener",
-      "reviewer": "Reviewer"
+      "reviewer": "Reviewer",
+      "viewer": "Viewer"
     },
     "roleHint": {
       "admin": "Sees every advert, job and applicant, screens and reviews anywhere, and manages the hiring team.",
       "screener": "Sends the first verdict on the applicants they are assigned.",
-      "reviewer": "Approves the screener's verdict or sends it back, never their own."
+      "reviewer": "Approves the screener's verdict or sends it back, never their own.",
+      "viewer": "Reads the adverts, jobs and applicants they are assigned, and changes nothing."
     },
     "worksOn": {
       "all": "Every advert",
@@ -1224,7 +1228,7 @@
       "jobsIn": "{count} jobs",
       "addPlace": "Add an advert or job",
       "adminLocked": "An admin through the platform's settings, so this stays on.",
-      "adminEverywhere": "Admins work on every advert, job and applicant, so they hold no screener or reviewer role."
+      "adminEverywhere": "Admins work on every advert, job and applicant, so they hold no other role."
     },
     "editor": {
       "titleAdvert": "Advert team",
@@ -1302,7 +1306,16 @@
       "vacantApplicant": "No one for this applicant",
       "removedAdvert": "{name} removed from the advert.",
       "removedJob": "{name} removed from this job.",
-      "removedApplicant": "{name} removed from this applicant."
+      "removedApplicant": "{name} removed from this applicant.",
+      "viewers": "Viewers",
+      "viewersHint": "Read everything here and change nothing.",
+      "addViewer": "Add a viewer",
+      "pickViewer": "Pick a viewer",
+      "viewerHere": "Viewer here",
+      "jobOwnViewer": "1 job sets its own viewer.",
+      "jobsOwnViewer": "{count} jobs set their own viewer.",
+      "applicantOwnViewer": "1 applicant has their own viewer.",
+      "applicantsOwnViewer": "{count} applicants have their own viewer."
     },
     "cell": {
       "none": "Not assigned",
@@ -1320,7 +1333,7 @@
       "see": "See adverts, jobs and applicants",
       "files": "Read files, AI findings and the Oracle form",
       "ask": "Ask Gemini and Conversations",
-      "comment": "Comment on findings and verify them",
+      "comment": "Comment on findings, verify them and upload documents",
       "screen": "Screen applicants (the first verdict)",
       "review": "Review verdicts (approve or send back)",
       "sync": "Sync from Oracle",
@@ -1335,7 +1348,9 @@
       "peopleMany": "{count} people",
       "peopleNone": "No one yet",
       "showPeople": "Show them in Members",
-      "combine": "Admins work on every advert, job and applicant: they screen and review anywhere and hold no screener or reviewer role. A screener can also be a reviewer; no one reviews a verdict they sent themselves."
+      "combine": "Admins work on every advert, job and applicant: they screen and review anywhere and hold no other role. A screener can also be a reviewer; no one reviews a verdict they sent themselves. A viewer who is also a screener or reviewer somewhere can make changes there.",
+      "batches": "Create CV batches and share their own",
+      "jobs": "Create and delete jobs, remove applicants"
     },
     "gate": {
       "screen": "Only a screener of this applicant sends the verdict: {names}.",
@@ -1348,5 +1363,34 @@
       "settings": "Admin by setting",
       "hint": "An admin through the platform's settings: change it there, not here."
     }
+  },
+  "access": {
+    "viewOnly": "View only",
+    "viewOnlyHint": "You can read this but not change it."
+  },
+  "batchShare": {
+    "open": "Share",
+    "title": "Share this batch",
+    "hint": "Only the people here, and admins, can open it.",
+    "people": "People with access",
+    "owner": "Owner",
+    "noOwner": "No owner is recorded for this batch.",
+    "add": "Add someone from the team",
+    "addAs": "Add as",
+    "role": {
+      "editor": "Editor",
+      "viewer": "Viewer"
+    },
+    "roleHint": {
+      "editor": "Adds CVs, edits positions and confirms profiles. Cannot share or delete the batch.",
+      "viewer": "Reads everything in the batch and downloads it. Changes nothing."
+    },
+    "roleOf": "Role of {name}",
+    "remove": "Remove {name}",
+    "noOne": "Everyone on the team already has access.",
+    "loading": "Loading…",
+    "failed": "Who has access could not be loaded. Close this and try again.",
+    "admins": "Admins open every batch, so they are not listed.",
+    "close": "Close"
   }
 }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, computed, effect, inject, input, output, signal, untracked, viewChild, WritableSignal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -7,7 +7,7 @@ import { RecruitmentDataService } from '../../services/recruitment-data.service'
 import { ToastService } from '../../services/toast.service';
 import { TranslationService } from '../../services/translation.service';
 import { errorDetail } from '../../services/http-error';
-import { TeamRole, TeamScope, TeamSeat, avatarHue, initials, memberName, ownBelow, ownSeats, sameEmail, vacantRoles } from '../../utils/team';
+import { TeamRole, TeamScope, TeamSeat, avatarHue, initials, memberName, ownBelow, ownSeats, sameEmail, vacantRoles, TEAM_ROLES } from '../../utils/team';
 import { TEAM_STYLES } from './team-styles';
 
 /** What the popover changes: one advert, job or applicant, what it follows from the level above, and its cell. */
@@ -37,6 +37,7 @@ interface ScopeBody {
   scopeId: string;
   screeners: string[];
   reviewers: string[];
+  viewers: string[];
   vacant: TeamRole[];
 }
 
@@ -54,7 +55,8 @@ interface Undoable {
 /** The widest a member's hover text gets. */
 const TIP_WIDTH = 240;
 
-const ROLES: TeamRole[] = ['screener', 'reviewer'];
+/** How the text keys name each role (team.editor.addScreener). */
+const KEY: Record<TeamRole, string> = { screener: 'Screener', reviewer: 'Reviewer', viewer: 'Viewer' };
 
 const WIDTH = 352;
 /** Room kept between the popover and the screen's edges (scroll bars not counted as screen), and from its cell. */
@@ -65,8 +67,8 @@ const OPEN_MARK = 'data-team-open';
 
 /**
  * The team of one advert, job or applicant, opened from its Team cell (admins only): a popover by the cell. Its top
- * says where the people are assigned and what that covers; the screeners (step 1) and the reviewers (step 2) each have
- * their own coloured block. A chip's cross removes the person (with an undo), a click on it replaces them, "Add a
+ * says where the people are assigned and what that covers; the screeners (step 1), the reviewers (step 2) and the
+ * viewers (who only read, so no step) each have their own coloured block. A chip's cross removes the person (with an undo), a click on it replaces them, "Add a
  * screener" or "Add a reviewer" picks a member. The nearest level wins, role by role: on a job (or an applicant) a role
  * with no one set here shows the advert's (or the job's) people as followed, and a click on one of them, or "Change for
  * this job", sets people here in their place; once people are set here, the level above's show struck through with
@@ -111,10 +113,16 @@ const OPEN_MARK = 'data-team-open';
           </div>
 
           <div class="tp-body" (scroll)="hideTip()">
-            @for (g of groups(); track g.role; let last = $last) {
+            @for (g of groups(); track g.role) {
               <section class="tp-group" [attr.data-team-group]="g.role" [attr.aria-label]="g.label">
                 <div class="tp-group-head">
-                  <span class="tp-step" aria-hidden="true">{{ g.step }}</span>
+                  <span class="tp-step" aria-hidden="true">
+                    @if (g.step) {
+                      {{ g.step }}
+                    } @else {
+                      <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0zM2.5 12C3.7 7.9 7.5 5 12 5s8.3 2.9 9.5 7c-1.2 4.1-5 7-9.5 7s-8.3-2.9-9.5-7z" /></svg>
+                    }
+                  </span>
                   <span class="tp-group-title">
                     <span class="tp-role-name">{{ g.label }}</span>
                     <span class="tp-hint">{{ g.hint }}</span>
@@ -238,7 +246,7 @@ const OPEN_MARK = 'data-team-open';
                   </p>
                 }
               </section>
-              @if (!last) {
+              @if (g.role === 'screener') {
                 <div class="tp-flow" aria-hidden="true">
                   <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v15m0 0l-5.5-5.5M12 19l5.5-5.5" />
@@ -435,6 +443,14 @@ const OPEN_MARK = 'data-team-open';
       .tp-group[data-team-group='reviewer'] {
         --rc: 56, 189, 248;
         --rc-ink: #38bdf8;
+      }
+      .tp-group[data-team-group='viewer'] {
+        --rc: 148, 163, 184;
+        --rc-ink: #cbd5e1;
+        margin-top: 12px;
+      }
+      :host-context(.light) .tp-group[data-team-group='viewer'] {
+        --rc-ink: #475569;
       }
       :host-context(.light) .tp-group[data-team-group='screener'] {
         --rc-ink: #b45309;
@@ -968,8 +984,12 @@ export class TeamEditorComponent implements OnDestroy {
 
   private readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
 
-  protected readonly screeners = signal<string[]>([]);
-  protected readonly reviewers = signal<string[]>([]);
+  /** The people set right here, by role. */
+  private readonly lists: Record<TeamRole, WritableSignal<string[]>> = {
+    screener: signal<string[]>([]),
+    reviewer: signal<string[]>([]),
+    viewer: signal<string[]>([]),
+  };
   /** The role being added to, and the person a click on their chip replaces. */
   /** The picker: for a role, adding (replace null) or replacing someone set here, or one of the people followed
    *  from the level above (`above`). */
@@ -998,7 +1018,7 @@ export class TeamEditorComponent implements OnDestroy {
   private frame = 0;
 
   constructor() {
-    // A new target: its own screeners and reviewers as the team holds them, the popover by its cell.
+    // A new target: its own people as the team holds them, the popover by its cell.
     effect(() => {
       const t = this.target();
       untracked(() => this.open(t));
@@ -1043,9 +1063,9 @@ export class TeamEditorComponent implements OnDestroy {
     const t = this.target();
     const scope = t?.scope || 'job';
     const above = t?.inherited || [];
-    const below = t ? ownBelow(this.data.hiringTeam(), scope, t.scopeId, t.jobIds) : { screener: 0, reviewer: 0 };
-    return ROLES.map((role, i) => {
-      const own = role === 'screener' ? this.screeners() : this.reviewers();
+    const below = t ? ownBelow(this.data.hiringTeam(), scope, t.scopeId, t.jobIds) : { screener: 0, reviewer: 0, viewer: 0 };
+    return TEAM_ROLES.map((role, i) => {
+      const own = this.lists[role]();
       const vacant = !own.length && scope !== 'advert' && this.vacant().has(role);
       const held = above.filter((s) => s.role === role);
       const via: TeamScope | null = held[0]?.via ?? null;
@@ -1054,12 +1074,12 @@ export class TeamEditorComponent implements OnDestroy {
       const fromKey = via === 'advert' ? (replaced ? 'team.editor.replacedAdvert' : 'team.editor.fromAdvert') : replaced ? 'team.editor.replacedJob' : 'team.editor.fromJob';
       return {
         role,
-        step: this.i18n.translateNumbers(i + 1),
-        label: this.tr(role === 'screener' ? 'team.editor.screeners' : 'team.editor.reviewers'),
-        hint: this.tr(role === 'screener' ? 'team.editor.screenersHint' : 'team.editor.reviewersHint'),
+        step: role === 'viewer' ? '' : this.i18n.translateNumbers(i + 1),
+        label: this.tr(`team.editor.${role}s`),
+        hint: this.tr(`team.editor.${role}sHint`),
         addLabel: following
           ? this.tr(scope === 'applicant' ? 'team.editor.changeOnApplicant' : 'team.editor.changeOnJob')
-          : this.tr(role === 'screener' ? 'team.editor.addScreener' : 'team.editor.addReviewer'),
+          : this.tr(`team.editor.add${KEY[role]}`),
         own,
         /** The chips to click: the people set here, or the ones followed from the level above. */
         chips: following
@@ -1089,12 +1109,12 @@ export class TeamEditorComponent implements OnDestroy {
     }
     if (p.replace) return this.tr('team.editor.replaceWith', { name: this.name(p.replace) });
     const g = this.groups().find((x) => x.role === p.role);
-    if (!g?.following) return this.tr(p.role === 'screener' ? 'team.editor.pickScreener' : 'team.editor.pickReviewer');
+    if (!g?.following) return this.tr(`team.editor.pick${KEY[p.role]}`);
     if (t.scope === 'job') return this.tr('team.editor.changeHeadJob');
     return this.tr(g.via === 'advert' ? 'team.editor.changeHeadApplicantAdvert' : 'team.editor.changeHeadApplicantJob');
   });
 
-  /** The members to pick: not holding the role here yet, found by the search; who holds the other role is said. */
+  /** The members to pick: not holding the role here yet, found by the search; who holds another role is said. */
   protected readonly candidates = computed(() => {
     const p = this.picking();
     const team = this.data.hiringTeam();
@@ -1102,20 +1122,15 @@ export class TeamEditorComponent implements OnDestroy {
     if (!p || !team || !t) return [];
     const holding = (role: TeamRole) => new Set(this.effective(role).map((e) => e.toLowerCase()));
     const taken = holding(p.role);
-    const other: TeamRole = p.role === 'screener' ? 'reviewer' : 'screener';
-    const others = holding(other);
+    const others = TEAM_ROLES.filter((role) => role !== p.role).map((role) => ({ role, people: holding(role) }));
     const words = this.query().trim().toLowerCase().split(/\s+/).filter(Boolean);
     return team.members
       .filter((m) => !m.isAdmin && !m.builtIn) // admins work on every advert, job and applicant already
       .filter((m) => !taken.has(m.email.toLowerCase()))
       .filter((m) => words.every((w) => `${m.name} ${m.email}`.toLowerCase().includes(w)))
       .map((m) => {
-        const isOther = others.has(m.email.toLowerCase());
-        return {
-          ...m,
-          otherRole: isOther ? other : null,
-          other: isOther ? this.tr(other === 'screener' ? 'team.editor.screenerHere' : 'team.editor.reviewerHere') : '',
-        };
+        const other = others.find((o) => o.people.has(m.email.toLowerCase()))?.role ?? null;
+        return { ...m, otherRole: other, other: other ? this.tr(`team.editor.${other}Here`) : '' };
       });
   });
 
@@ -1158,7 +1173,7 @@ export class TeamEditorComponent implements OnDestroy {
   /** Who works in the role here: the people set here, else no one when left vacant, else those followed from the level
    *  above. */
   private effective(role: TeamRole): string[] {
-    const own = role === 'screener' ? this.screeners() : this.reviewers();
+    const own = this.lists[role]();
     if (own.length) return own;
     return this.vacant().has(role) ? [] : this.aboveOf(role);
   }
@@ -1242,8 +1257,8 @@ export class TeamEditorComponent implements OnDestroy {
     const many = count > 1 ? 's' : '';
     const key =
       scope === 'advert'
-        ? `team.editor.job${many}Own${role === 'screener' ? 'Screener' : 'Reviewer'}`
-        : `team.editor.applicant${many}Own${role === 'screener' ? 'Screener' : 'Reviewer'}`;
+        ? `team.editor.job${many}Own${KEY[role]}`
+        : `team.editor.applicant${many}Own${KEY[role]}`;
     return this.tr(key, { count: this.i18n.translateNumbers(count) });
   }
 
@@ -1295,7 +1310,7 @@ export class TeamEditorComponent implements OnDestroy {
   protected choose(email: string) {
     const p = this.picking();
     if (!p) return;
-    const list = p.role === 'screener' ? this.screeners : this.reviewers;
+    const list = this.lists[p.role];
     this.setVacant(p.role, false);
     if (p.replace && p.above) {
       // One of the people followed, replaced here: the others come along, set here too.
@@ -1317,7 +1332,7 @@ export class TeamEditorComponent implements OnDestroy {
   /** Takes someone set here off the role. The last one on a job or an applicant leaves the role with no one here (it
    *  does not fall back to the level above's people; "Use the advert's" does that). */
   protected remove(role: TeamRole, email: string) {
-    const list = role === 'screener' ? this.screeners : this.reviewers;
+    const list = this.lists[role];
     const before = list();
     if (!before.some((e) => sameEmail(e, email))) return;
     const wasVacant = this.vacant().has(role);
@@ -1332,7 +1347,7 @@ export class TeamEditorComponent implements OnDestroy {
   /** Takes one of the people followed from the level above off this job (or applicant) only: the others stay, set here;
    *  with no one left, the role is left with no one here. */
   private removeFollowed(role: TeamRole, email: string) {
-    const list = role === 'screener' ? this.screeners : this.reviewers;
+    const list = this.lists[role];
     const before = list();
     const wasVacant = this.vacant().has(role);
     const next = this.aboveOf(role).filter((e) => !sameEmail(e, email));
@@ -1344,7 +1359,7 @@ export class TeamEditorComponent implements OnDestroy {
 
   /** "Use the advert's" (or the job's): the people set here in the role go, and it follows the level above again. */
   protected useAbove(role: TeamRole) {
-    const list = role === 'screener' ? this.screeners : this.reviewers;
+    const list = this.lists[role];
     const before = list();
     const wasVacant = this.vacant().has(role);
     if (!before.length && !wasVacant) return;
@@ -1365,7 +1380,7 @@ export class TeamEditorComponent implements OnDestroy {
   protected undo() {
     const u = this.undoable();
     if (!u) return;
-    const list = u.role === 'screener' ? this.screeners : this.reviewers;
+    const list = this.lists[u.role];
     list.set([...u.before]);
     this.setVacant(u.role, u.wasVacant);
     this.undoable.set(null);
@@ -1382,10 +1397,15 @@ export class TeamEditorComponent implements OnDestroy {
   private queueSave() {
     const t = this.target();
     if (!t) return;
-    const screeners = [...this.screeners()];
-    const reviewers = [...this.reviewers()];
-    const vacant = [...this.vacant()].filter((r) => !(r === 'screener' ? screeners : reviewers).length);
-    this.pending.set(`${t.scope}|${t.scopeId}`, { scope: t.scope, scopeId: t.scopeId, screeners, reviewers, vacant });
+    const vacant = [...this.vacant()].filter((role) => !this.lists[role]().length);
+    this.pending.set(`${t.scope}|${t.scopeId}`, {
+      scope: t.scope,
+      scopeId: t.scopeId,
+      screeners: [...this.lists.screener()],
+      reviewers: [...this.lists.reviewer()],
+      viewers: [...this.lists.viewer()],
+      vacant,
+    });
     if (!this.inFlight) void this.flush();
   }
 
@@ -1417,8 +1437,7 @@ export class TeamEditorComponent implements OnDestroy {
     if (!t) return;
     const team = this.data.hiringTeam();
     const own = ownSeats(team, t.scope, t.scopeId);
-    this.screeners.set(own.filter((x) => x.role === 'screener').map((x) => x.email));
-    this.reviewers.set(own.filter((x) => x.role === 'reviewer').map((x) => x.email));
+    for (const role of TEAM_ROLES) this.lists[role].set(own.filter((x) => x.role === role).map((x) => x.email));
     this.vacant.set(t.scope === 'advert' ? new Set() : vacantRoles(team, t.scope, t.scopeId));
   }
 

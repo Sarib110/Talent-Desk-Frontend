@@ -28,7 +28,7 @@ TalentDesk is the web app recruiters work in every day. It talks to the [TalentD
 | **Home** | See open work at a glance: batches, jobs, applicants waiting for screening or review. |
 | **CV extraction** | Upload CV batches, define positions, compare candidates side by side and review AI scores with evidence. |
 | **Local hiring** | Browse jobs and adverts synced from Oracle, screen applicants, check documents with highlighted findings, and send decisions back to Oracle. |
-| **Hiring team** | Manage admins, screeners and reviewers and the jobs each one can see. |
+| **Hiring team** | Manage admins, screeners, reviewers and viewers and the jobs each one can see. Actions a person may not do are hidden. |
 | **Onboarding** | Track candidate documents and resolve differences between documents. |
 | **Assistant** | A floating copilot plus page chat that understands the current screen, answers questions, and proposes edits you can apply or discard. Voice input included. |
 | **Experience** | English and Arabic with full RTL, light and dark themes, PDF viewer with highlights, and session handling. |

@@ -20,6 +20,8 @@ import {
   pageContext,
   rowText,
 } from '../../components/talk/page-talk';
+import { AccessService } from '../../services/access.service';
+import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 
 export interface ReviewFieldItem {
   key: string;
@@ -88,7 +90,7 @@ export interface ActivityHistoryItem {
 @Component({
   selector: 'app-cv-review-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, TranslatePipe, ScrollToTopComponent, PdfHighlightViewerComponent, ...PAGE_TALK_IMPORTS],
+  imports: [ViewOnlyTagComponent, CommonModule, FormsModule, TranslatePipe, ScrollToTopComponent, PdfHighlightViewerComponent, ...PAGE_TALK_IMPORTS],
   providers: [TalkState],
   templateUrl: './cv-review.page.html',
   styles: [PAGE_TALK_STYLES, `
@@ -435,6 +437,12 @@ export class CvReviewPage extends PageTalkHost implements OnInit {
   private router = inject(Router);
   private toastService = inject(ToastService);
   private dataService = inject(RecruitmentDataService);
+  private readonly access = inject(AccessService);
+
+  /** Not for someone the batch is shared with as a viewer. */
+  protected mayEdit(): boolean {
+    return this.access.mayEditBatch(this.dataService.cvBatches().find((b) => b.id === this.batchId));
+  }
   private api = inject(TalentDeskApiService);
   private cdr = inject(ChangeDetectorRef);
   translationService = inject(TranslationService);

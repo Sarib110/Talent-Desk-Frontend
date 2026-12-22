@@ -16,7 +16,9 @@ import { TypingDotsComponent } from './typing-dots.component';
   imports: [TranslatePipe, TalkIconComponent, TypingDotsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (proposal(); as p) {
+    @if (state.readOnly()) {
+      <span class="note" data-read-only>{{ 'access.viewOnlyHint' | translate }}</span>
+    } @else if (proposal(); as p) {
       @switch (p.status) {
         @case ('pending') {
           @if (p.busy === 'apply') {

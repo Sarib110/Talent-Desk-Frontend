@@ -384,6 +384,9 @@ export class TalkState {
 
   // ── Suggested edits ──
 
+  /** The person may read this record but not change it: suggested edits show without Apply (the page sets it). */
+  readonly readOnly = signal(false);
+
   setMode(proposalId: string, mode: ProposalView['mode']): void {
     this.patchProposal(proposalId, () => ({ mode }));
   }

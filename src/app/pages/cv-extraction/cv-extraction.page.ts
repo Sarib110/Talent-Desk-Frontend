@@ -22,6 +22,7 @@ import {
   rowText,
 } from '../../components/talk/page-talk';
 import { batchStatusHint } from '../../utils/status-info';
+import { AccessService } from '../../services/access.service';
 
 @Component({
   selector: 'app-cv-extraction-page',
@@ -383,6 +384,7 @@ export class CvExtractionPage extends PageTalkHost {
   private router = inject(Router);
   private batchesService = inject(ExtractionBatchesService);
   dataService = inject(RecruitmentDataService);
+  protected readonly access = inject(AccessService);
   private api = inject(TalentDeskApiService);
 
   // ── General Hiring: New batch, or files dropped anywhere on the page, make a batch (no form) ──
@@ -421,14 +423,14 @@ export class CvExtractionPage extends PageTalkHost {
     if (!CvExtractionPage.carriesFiles(event)) return;
     event.preventDefault();
     this.dragDepth++;
-    if (!this.uploading()) this.dragOver.set(true);
+    if (!this.uploading() && this.access.canContribute()) this.dragOver.set(true);
   }
 
   @HostListener('window:dragover', ['$event'])
   onWindowDragOver(event: DragEvent) {
     if (!CvExtractionPage.carriesFiles(event)) return;
     event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = this.uploading() ? 'none' : 'copy';
+    if (event.dataTransfer) event.dataTransfer.dropEffect = this.uploading() || !this.access.canContribute() ? 'none' : 'copy';
   }
 
   @HostListener('window:dragleave', ['$event'])
@@ -456,7 +458,7 @@ export class CvExtractionPage extends PageTalkHost {
 
   /** Sends the files; the server makes the batch and its positions at once and reads the candidates after. */
   upload(files: File[]) {
-    if (this.uploading() || !files.length) return;
+    if (this.uploading() || !files.length || !this.access.canContribute()) return;
     const t = (key: string) => this.translationService.translate(key);
     const { accepted, rejected } = acceptedFiles(files);
     if (rejected.length) this.toastService.show(`${t('generalHiring.upload.skipped')}: ${rejected.join(', ')}`, 'info');

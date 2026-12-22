@@ -59,7 +59,7 @@
       <!-- General Hiring's list page has no button here: files dropped on the page make a batch. -->
 
       <!-- Action Buttons (CV Extraction Batch Detail) -->
-      <ng-container *ngIf="activeTab === 'cv-extraction' && actionMode === 'batch-detail'">
+      <ng-container *ngIf="activeTab === 'cv-extraction' && actionMode === 'batch-detail' && mayEditBatch()">
         <button
           type="button"
           (click)="headerService.requestAddFiles()"
@@ -84,6 +84,7 @@
       <!-- Action Buttons (Local Hiring) -->
       <ng-container *ngIf="activeTab === 'local-hiring' && actionMode === 'default' && isListPage">
         <button
+          *ngIf="access.isAdmin()"
           type="button"
           (click)="headerService.openCreateJobModal()"
           class="bg-[#0d7ecc] hover:bg-[#0b6cb3] text-white px-4 py-2 rounded-lg text-xs font-medium cursor-pointer transition-all flex items-center gap-1.5 shadow-sm whitespace-nowrap">

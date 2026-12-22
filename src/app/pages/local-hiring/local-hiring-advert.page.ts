@@ -40,6 +40,7 @@ import {
   workOf,
 } from './adverts';
 import { LOCAL_HIRING_LIST_STYLES } from './local-hiring.page';
+import { AccessService } from '../../services/access.service';
 
 /**
  * One advert of Local Hiring (/local-hiring/advert/:advertKey): its counts and application period, then its jobs, the
@@ -279,6 +280,7 @@ export class LocalHiringAdvertPage extends PageTalkHost implements OnDestroy {
 
   // ── The hiring team ──
 
+  protected readonly access = inject(AccessService);
   protected readonly isAdmin = computed(() => !!this.dataService.hiringTeam()?.me.isAdmin);
   protected readonly teamTarget = signal<TeamTarget | null>(null);
 

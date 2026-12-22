@@ -39,7 +39,9 @@
           {{ (isConfirmed() ? 'cvReview.confirmed' : 'cvReview.needsReview') | translate }}
         </span>
 
+        <app-view-only-tag *ngIf="found() && !mayEdit()" />
         <button
+          *ngIf="mayEdit()"
           type="button"
           (click)="confirmProfile()"
           [disabled]="isConfirmed()"
@@ -268,14 +270,15 @@
               <ng-template #displayMode>
                 <button
                   type="button"
+                  [disabled]="!mayEdit()"
                   (click)="startEditing(field); highlightSection(section.id, field.key)"
-                  class="group w-full flex items-center justify-between gap-2 text-start rounded-md py-0.5 px-1.5 -mx-1.5 hover:bg-[var(--bg-hover)] transition-colors cursor-pointer">
+                  class="group w-full flex items-center justify-between gap-2 text-start rounded-md py-0.5 px-1.5 -mx-1.5 hover:bg-[var(--bg-hover)] transition-colors enabled:cursor-pointer">
                   <span
                     class="leading-relaxed"
                     [ngClass]="field.value ? 'text-[var(--text-primary)]' : 'text-[var(--text-muted)] italic'">
                     {{ field.value || ((field.placeholderKey || 'cvReview.enterAfterChecking') | translate) }}
                   </span>
-                  <svg class="w-3.5 h-3.5 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg *ngIf="mayEdit()" class="w-3.5 h-3.5 text-[var(--text-muted)] opacity-0 group-hover:opacity-100 transition-opacity shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                   </svg>
                 </button>

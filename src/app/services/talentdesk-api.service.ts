@@ -568,8 +568,26 @@ export class TalentDeskApiService {
     return this.http.delete<HiringTeam>(`${this.apiRoot}/team/members/${encodeURIComponent(email)}`, quietly(true));
   }
 
-  setScopeTeam(body: { scope: TeamScope; scopeId: string; screeners: string[]; reviewers: string[]; vacant?: TeamRole[] }): Observable<HiringTeam> {
+  setScopeTeam(body: { scope: TeamScope; scopeId: string; screeners: string[]; reviewers: string[]; viewers: string[]; vacant?: TeamRole[] }): Observable<HiringTeam> {
     return this.http.put<HiringTeam>(`${this.apiRoot}/team/scope`, body, quietly(true));
+  }
+
+  // ── Who a General Hiring batch is shared with (its owner or an admin changes it) ──
+
+  getBatchShares(batchId: string): Observable<BatchShares> {
+    return this.http.get<BatchShares>(`${this.apiRoot}/batches/${encodeURIComponent(batchId)}/shares`, quietly(true));
+  }
+
+  shareBatch(batchId: string, email: string, role: BatchShareRole): Observable<BatchShares> {
+    return this.http.put<BatchShares>(
+      `${this.apiRoot}/batches/${encodeURIComponent(batchId)}/shares/${encodeURIComponent(email)}`, { role }, quietly(true)
+    );
+  }
+
+  unshareBatch(batchId: string, email: string): Observable<BatchShares> {
+    return this.http.delete<BatchShares>(
+      `${this.apiRoot}/batches/${encodeURIComponent(batchId)}/shares/${encodeURIComponent(email)}`, quietly(true)
+    );
   }
 
   getHrStatus(): Observable<HrStatus> {
@@ -676,6 +694,15 @@ export interface HrSyncRun {
     hrDataAsOf?: string | null;
     warnings: string[];
   } | null;
+}
+
+export type BatchShareRole = 'editor' | 'viewer';
+
+/** A batch's owner and the teammates it is shared with (GET /batches/{id}/shares). */
+export interface BatchShares {
+  /** Empty for a batch made before owners were recorded. */
+  owner: { email: string; name: string };
+  shares: Array<{ email: string; name: string; role: BatchShareRole; sharedAt: string | null }>;
 }
 
 /** What is switched on for Oracle, and what the user may do (GET /oracle/status). */

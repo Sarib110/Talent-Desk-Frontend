@@ -1,13 +1,13 @@
 import { Component, ElementRef, OnDestroy, computed, inject, input, output, signal } from '@angular/core';
 import { TranslationService } from '../../services/translation.service';
-import { TeamRole, TeamScope, TeamSeat, avatarHue, initials } from '../../utils/team';
+import { TEAM_ROLES, TeamRole, TeamScope, TeamSeat, avatarHue, initials } from '../../utils/team';
 import { TEAM_STYLES } from './team-styles';
 
 const CARD_WIDTH = 248;
 
 /**
  * The Team cell of the Local Hiring tables (adverts, jobs, applicants) and of the advert and job headers: the
- * people's avatars, a card on hover or focus with the screeners and reviewers and where each role is held, and for
+ * people's avatars, a card on hover or focus with the screeners, reviewers and viewers and where each role is held, and for
  * an admin a click that opens the team popover by the cell ("Assign" when no one is on it yet).
  */
 @Component({
@@ -185,11 +185,11 @@ export class TeamCellComponent implements OnDestroy {
   protected readonly more = computed(() => Math.max(0, this.people().length - 3));
 
   protected readonly groups = computed(() =>
-    (['screener', 'reviewer'] as TeamRole[]).map((role) => ({
+    TEAM_ROLES.map((role) => ({
       role,
-      label: this.i18n.translate(role === 'screener' ? 'team.editor.screeners' : 'team.editor.reviewers'),
+      label: this.i18n.translate(`team.editor.${role}s`),
       seats: this.seats().filter((s) => s.role === role),
-    })),
+    })).filter((g) => g.role !== 'viewer' || g.seats.length),
   );
 
   protected readonly title = computed(() => {

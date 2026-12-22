@@ -48,6 +48,8 @@ import {
   pageContext,
   rowText,
 } from '../../components/talk/page-talk';
+import { AccessService } from '../../services/access.service';
+import { ViewOnlyTagComponent } from '../../components/view-only-tag.component';
 
 export type { AttachmentSlotStatus };
 export type JobApplicantItem = LocalHiringApplicantRecord;
@@ -56,7 +58,7 @@ export type JobApplicantItem = LocalHiringApplicantRecord;
   selector: 'app-local-hiring-job-page',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, TranslatePipe, PagerComponent, HrSyncComponent, FileViewerComponent, PageCrumbsComponent,
+    ViewOnlyTagComponent, CommonModule, FormsModule, TranslatePipe, PagerComponent, HrSyncComponent, FileViewerComponent, PageCrumbsComponent,
     TeamCellComponent, TeamEditorComponent, ...PAGE_TALK_IMPORTS,
   ],
   providers: [TalkState],
@@ -456,6 +458,9 @@ export class LocalHiringJobPage extends PageTalkHost implements OnInit, OnDestro
 
   // ── The hiring team: the job's own team in its header, each applicant's in the table ──
 
+  protected readonly access = inject(AccessService);
+  /** Adds applicants to the job: not for someone who only views it. */
+  protected readonly mayEdit = computed(() => this.access.mayEditJob(this.job()));
   protected readonly isAdmin = computed(() => !!this.dataService.hiringTeam()?.me.isAdmin);
   protected readonly teamTarget = signal<TeamTarget | null>(null);
   protected readonly jobTeamSeats = computed(() => jobSeats(this.dataService.hiringTeam(), this.job()));

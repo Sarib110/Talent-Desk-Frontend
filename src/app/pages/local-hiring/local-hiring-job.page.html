@@ -91,7 +91,11 @@
             [syncedAt]="job()?.hrSyncedAt || job()?.applicantStats?.lastReadAt" />
         }
         <app-talk-actions [context]="applicantsContext()" />
-        @if (jobFromHr()) {
+        @if (!mayEdit()) {
+          @if (job()) {
+            <app-view-only-tag />
+          }
+        } @else if (jobFromHr()) {
           <!-- A Oracle vacancy's applicants come from Oracle: adding one by hand is kept in a menu. -->
           <div class="relative">
             <button type="button" class="more-button" (click)="$event.stopPropagation(); moreOpen.set(!moreOpen())"
@@ -457,6 +461,7 @@
                         <span>{{ 'localHiring.table.view' | translate }}</span>
                       </button>
                       <button
+                        *ngIf="access.isAdmin()"
                         type="button"
                         (click)="onDeleteApplicant($event, app)"
                         class="w-full px-3 py-1.5 text-xs text-rose-400 hover:bg-rose-500/10 flex items-center gap-2 cursor-pointer">
