@@ -2,42 +2,88 @@
 
 # TalentDesk
 
-**The recruitment workspace: read CVs, screen applicants and onboard candidates with an AI assistant at your side.**
+**The recruitment workspace: read CVs, screen applicants and bring new hires on board, with an AI assistant beside you.**
 
 ![Angular](https://img.shields.io/badge/Angular-21-DD0031?logo=angular&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![RxJS](https://img.shields.io/badge/RxJS-7.8-B7178C?logo=reactivex&logoColor=white)
-![nginx](https://img.shields.io/badge/Served%20by-nginx-009639?logo=nginx&logoColor=white)
+![Tests](https://img.shields.io/badge/Tests-Vitest-6E9F18?logo=vitest&logoColor=white)
 ![i18n](https://img.shields.io/badge/Languages-English%20%7C%20Arabic-0A66C2)
+![nginx](https://img.shields.io/badge/Served%20by-nginx-009639?logo=nginx&logoColor=white)
 
-[Features](#features) · [Architecture](#architecture) · [Project structure](#project-structure) · [Getting started](#getting-started) · [Configuration](#configuration) · [Build and deploy](#build-and-deploy)
+[Screens](#screens) · [Features](#features) · [Quick start](#quick-start) · [Architecture](#architecture) · [Configuration](#configuration) · [Deployment](#deployment) · [API](https://github.com/Sarib110/Talent-Desk-Backend)
+
+<img src="docs/screenshots/overview.jpg" alt="Overview: CVs to check, applicants to screen and review, new hires and the next two weeks" width="900">
 
 </div>
 
----
+## Screens
 
-## Overview
+Every screen is built around one question: **what needs me now?** All names and records below are sample data.
 
-TalentDesk is the web app recruiters work in every day. It talks to the [TalentDesk API](https://github.com/Sarib110/Talent-Desk-Backend) and runs on its own or embedded inside the company portal.
+### A job and its applicants
+
+Folder tabs follow the work (to screen, with the reviewer, decided). The list groups people by what stands out, and the panel beside it sums up the one you picked.
+
+<img src="docs/screenshots/job.jpg" alt="Job page: applicants grouped by what needs checking, with a summary of the selected person" width="900">
+
+### One applicant
+
+What to check on the left, the document or requirement in the middle, what was found on the right, and your verdict always at the bottom.
+
+<img src="docs/screenshots/applicant.jpg" alt="Applicant page: checklist, requirements table and verdict bar" width="900">
+
+### Arabic and dark mode
+
+The whole app mirrors for right-to-left and has light and dark themes.
+
+<img src="docs/screenshots/overview-arabic-dark.jpg" alt="The overview in Arabic, right to left, in dark mode" width="900">
+
+### Sign in
+
+<img src="docs/screenshots/sign-in.jpg" alt="Sign-in page" width="900">
 
 ## Features
 
 | Area | What recruiters can do |
 | --- | --- |
-| **Home** | See open work at a glance: batches, jobs, applicants waiting for screening or review. |
-| **CV extraction** | Upload CV batches, define positions, compare candidates side by side and review AI scores with evidence. |
-| **Local hiring** | Browse jobs and adverts synced from Oracle, screen applicants, check documents with highlighted findings, and send decisions back to Oracle. |
-| **Hiring team** | Manage admins, screeners, reviewers and viewers and the jobs each one can see. Actions a person may not do are hidden. |
-| **Onboarding** | Track candidate documents and resolve differences between documents. |
-| **Assistant** | A floating copilot plus page chat that understands the current screen, answers questions, and proposes edits you can apply or discard. Voice input included. |
-| **Experience** | English and Arabic with full RTL, light and dark themes, PDF viewer with highlights, and session handling. |
+| **Overview** | See who is waiting at each step, what is urgent (late new hires, sent-back verdicts, closing adverts) and the next two weeks. |
+| **General hiring** | Upload CV batches, define positions, compare candidates and review AI scores with their evidence. |
+| **Local hiring** | Browse adverts and jobs from Oracle, screen applicants, check documents with highlighted findings and send verdicts for review. |
+| **Onboarding** | Follow each new hire's documents and resolve differences between them. |
+| **Team** | Manage admins, screeners, reviewers and viewers and what each can see. Actions a person may not take are hidden. |
+| **Assistant** | A copilot and a per-page chat that understand the current screen, answer questions and propose edits you apply or discard, by text or voice. |
+| **Everywhere** | English and Arabic, light and dark, phone to desktop, a PDF viewer with highlights. |
+
+## Quick start
+
+**You need:** Node.js 20.19+, 22.12+ or 24, and a running [TalentDesk API](https://github.com/Sarib110/Talent-Desk-Backend#quick-start). The API's quick start runs on your machine with sample data and no cloud account.
+
+```bash
+npm ci
+npm start
+```
+
+Open `http://localhost:4200`. The development build calls the API at `http://localhost:8080`.
+
+There are no default accounts. Make the first admin's one-time link from the API's command line with `python -m talentdesk.invite you@example.com`, open it and choose a password.
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Development server with live reload |
+| `npm test` | Unit tests (Vitest) |
+| `npm run build` | Production build into `dist/talentdesk/` |
+| `npm run build -- --configuration embedded` | Build for the company portal |
 
 ## Architecture
 
+A standalone Angular app: standalone components, signals for state, zoneless change detection, and no UI library beyond a small shared kit.
+
 ```mermaid
 flowchart LR
-    subgraph HOST["Host"]
+    subgraph HOST["Where it runs"]
         direction TB
         SA["Standalone<br/>browser"]
         PT["Company portal<br/>embedded build"]
@@ -45,9 +91,9 @@ flowchart LR
 
     subgraph APP["TalentDesk web app"]
         direction TB
-        L["Workspace layout<br/>header · navigation"]
-        PG["Pages<br/>home · CV extraction · local hiring · onboarding"]
-        CP["Shared components<br/>file viewer · talk · Oracle decision · team"]
+        L["Layouts<br/>top band · navigation"]
+        PG["Pages<br/>overview · general hiring · local hiring · onboarding"]
+        CP["Shared components<br/>file viewer · talk · decision · team · UI kit"]
         SV["Services<br/>API · session · talk · translation · theme"]
         L --> PG --> CP
         PG --> SV
@@ -58,7 +104,7 @@ flowchart LR
 
     SA --> L
     PT -- "portal context and token" --> SV
-    SV -- "HTTPS + JWT" --> API
+    SV -- "HTTPS" --> API
 
     classDef host fill:#F1F5F9,stroke:#64748B,color:#0F172A
     classDef app fill:#EEF2FF,stroke:#6366F1,color:#1E1B4B
@@ -68,100 +114,91 @@ flowchart LR
     class API api
 ```
 
-### Screens
+### Routes
 
-```mermaid
-flowchart TB
-    H["Home"] --> CV["CV extraction"]
-    H --> LH["Local hiring"]
-    H --> OB["Onboarding"]
-    CV --> B["Batch"] --> P["Position"]
-    B --> R["Review"]
-    LH --> J["Job"] --> A["Applicant"]
-    LH --> AD["Advert"]
-    LH --> C["Create job"]
-    LH --> T["Hiring team"]
-    OB --> OC["Candidate"]
+| Path | Screen |
+| --- | --- |
+| `/home` | Overview |
+| `/cv-extraction` | CV batches, then `/:id` for one batch, `/:id/positions/:positionId` and `/:id/review` |
+| `/local-hiring` | Adverts and jobs, with `/create`, `/advert/:advertKey` and `/team` |
+| `/local-hiring/:id` | A job, then `/applicant/:applicantId` for one person |
+| `/onboarding` | New hires, then `/:id` for one |
+| `/login`, `/set-password` | Sign in, and choose a password from a one-time link |
 
-    classDef page fill:#F8FAFC,stroke:#334155,color:#0F172A
-    class H,CV,LH,OB,B,P,R,J,A,AD,C,T,OC page
-```
-
-## Project structure
+### Project structure
 
 ```text
 src/
 ├── app/
-│   ├── layout/          Workspace layout and header
+│   ├── layout/          Top band, navigation, page header
 │   ├── pages/
-│   │   ├── home/
+│   │   ├── home/            Overview
 │   │   ├── cv-extraction/   Batches, positions, review
 │   │   ├── local-hiring/    Jobs, adverts, applicants, team
 │   │   ├── onboarding/
-│   │   ├── sign-in/         Sign in, and choosing a password from a one-time link
-│   │   └── lockdown/        Access blocked screen (portal only)
-│   ├── components/      File viewer, PDF highlights, talk, floating assistant,
-│   │                    Oracle decision, hiring team, Oracle sync, pager, toasts
-│   ├── services/        API client, session, auth guard, talk, translation,
-│   │                    theme, portal integration, loading
+│   │   ├── sign-in/         Sign in and set password
+│   │   └── lockdown/        Access blocked (portal only)
+│   ├── components/      File viewer, PDF highlights, talk, Oracle decision,
+│   │                    hiring team, shared UI
+│   ├── services/        API client, session, auth guard, talk, translation, theme,
+│   │                    portal integration
 │   ├── pipes/
 │   └── utils/
 ├── environments/        development · production · embedded
-public/                  Static assets
+├── styles.css           Global styles and theme colours
+└── ui.css               The shared kit (the td-* classes)
+public/
+└── locales/             en.json · ar.json
 nginx.conf               Production web server config
 ```
 
-## Getting started
-
-**Prerequisites:** Node.js 20+ and a running [TalentDesk API](https://github.com/Sarib110/Talent-Desk-Backend).
-
-```bash
-npm ci
-npm start
-```
-
-Open `http://localhost:4200`. The development build calls the API at `http://localhost:8080`.
-
 ## Configuration
-
-Each build reads its settings from `src/environments/`:
 
 | File | Build | Used for |
 | --- | --- | --- |
-| `environment.ts` | development | Local work |
-| `environment.prod.ts` | production | Standalone deployment |
-| `environment.embedded.ts` | embedded | Loaded inside the company portal, which supplies the user's token |
+| `src/environments/environment.ts` | development | Local work |
+| `src/environments/environment.prod.ts` | production | Standalone deployment |
+| `src/environments/environment.embedded.ts` | embedded | Inside the company portal |
 
 | Setting | Purpose |
 | --- | --- |
-| `baseUrl` | Address of the TalentDesk API. Empty means the same origin as the web app (behind a reverse proxy). Set it to the deployed API URL for the embedded build. |
+| `baseUrl` | Address of the API. Empty means the same origin as the web app |
 | `apiPrefix` | API path prefix, `/api` |
+
+`public/runtime-config.js` is read when the page loads, so it changes without a rebuild. Set `AI_PROVIDER` there to `'gemini'` (default) or `'copilot'` to pick the assistant's name and icon.
 
 ### Signing in
 
-People sign in with their email and a password. An admin adds them on the Team page and sends them the one-time link it shows; with it they choose their password. The session is an HTTP-only cookie set by the API, so the page never holds a token. When the API is on another origin, that origin must share the site (for example `app.example.com` and `api.example.com`) and list the web app in `CORS_ORIGINS`.
-
-The first admin gets a link from the API's command line: see the [API README](https://github.com/Sarib110/Talent-Desk-Backend#signing-in).
+People sign in with email and password. An admin adds them on the Team page and sends them the one-time link it shows. The session is an HTTP-only cookie set by the API, so the page never holds a token. If the API is on another origin, it must share the site (for example `app.example.com` and `api.example.com`) and list the web app in `CORS_ORIGINS`.
 
 ### Portal embedding
 
-The embedded build registers `window.__agentBootstrap_talentdesk(container)`. Register the agent in the portal with the key `talentdesk`; the portal provides the user context and token.
+The embedded build registers `window.__agentBootstrap_talentdesk(container)`. Register the agent in the portal with the key `talentdesk`; the portal provides the user, the token and the API address.
 
-## Build and deploy
+### Translations
 
-```bash
-npm run build -- --configuration production    # or: embedded
-npm test
-```
+All text lives in `public/locales/en.json` and `ar.json`. Add every new key to both.
 
-Container image, served by nginx on port 8080:
+## Deployment
 
 ```bash
-docker build -t talentdesk-web --build-arg CONFIGURATION=production .
+docker build -t talentdesk-web .                 # or: --build-arg CONFIGURATION=embedded
 docker run -p 4200:8080 talentdesk-web
 ```
 
-`CONFIGURATION` accepts `production` or `embedded`.
+The image serves the build with nginx on port 8080. The production build calls `/api` on its own origin, and the included `nginx.conf` only serves files, so either put a reverse proxy in front that sends `/api` to the API, or add this to `nginx.conf` with your API's address:
+
+```nginx
+location ^~ /api/ {
+    proxy_pass http://talentdesk-api:8080;
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    client_max_body_size 100m;     # CV and document uploads
+    proxy_read_timeout 300s;       # AI reads can take minutes
+}
+```
+
+To call an API on another origin instead, set `baseUrl` in `environment.prod.ts` and build again. Serve both over HTTPS in production.
 
 ## Related
 
